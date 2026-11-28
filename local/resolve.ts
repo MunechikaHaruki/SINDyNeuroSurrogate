@@ -3,7 +3,7 @@
 // 系列の掃引の点ごとの `<実験>/sim/<系列>/original/<点>.json`（元のモデル）と `<実験>/sim/<系列>/<モデル>/<点>.json`、`<実験>/bench/<GPU の実測>.json`。
 // 点の名前は掃引の `<パラメータ>=<値>` か単発の single（shared/spec.ts の pointsOf）で、1 ファイルが入力 1 本の run 1 本。宣言のモデル 1 つは、群ごとの学習器・それを組んだモデルの spec に分かれる。
 // 学習データは、実験の系列に足した学習の系列（experiments.ts の withTraining）の元のモデルの run で、学習器はその入力を鍵で指す。
-// KAM のモデル（全部の群が kam）は学習器を持たず、群と学習の入力（元のモデルと縮約を描くのに使う）をモデルの spec が直に持つ。KAM と学習器を混ぜたモデルは組まない。
+// KAM の群も学習器（学習しないので学習の入力を指さず、群のゲートと区画の型だけで決まる）。KAM と学習した学習器を混ぜたモデルは組まない。
 // 学習器の名前は中身から付け、同じ中身は実験の中で 1 ファイルにまとめ、同じ名前に違う中身が来たら投げる（名前に出ない違いがある）。
 //   bun local/resolve.ts write        resolved/ を今の宣言から書き直す
 //   … check                                          resolved/ が今の宣言と同じか（違えば挙げて終了コード 1。local/remote.sh up が送る前に見る）
@@ -11,13 +11,7 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import {
-  MEASURES,
-  TESTS,
-  trainSeries,
-  type ModelDecl,
-  type Series,
-} from './experiments/schema/base.ts';
+import { MEASURES, TESTS, trainSeries, type ModelDecl, type Series } from './experiments/schema/base.ts';
 import { EXPERIMENTS, GROUPS, type GroupedPlan } from './experiments/schema/experiments.ts';
 import { hashOf, inputKey } from '../shared/hash.ts';
 import { FORMATS, pointsOf, type Device, type Group, type Input, type Plans, type Spec } from '../shared/spec.ts';
@@ -44,17 +38,17 @@ export function isKam(group: Group): boolean {
   return group.compressor === 'kam';
 }
 
-/** KAM のモデルか（全部の群が kam）。KAM と学習器を混ぜたモデルは投げる。 */
+/** KAM のモデルか（全部の群が kam）。KAM と学習した学習器を混ぜたモデルは投げる。 */
 export function kamModel(model: ModelDecl): boolean {
   const kam = model.config.groups.filter(isKam).length;
   if (kam > 0 && kam < model.config.groups.length) throw new Error(`${model.name} は KAM と学習器を混ぜている`);
   return kam > 0;
 }
 
-/** 群 1 つの学習器の spec。学習の入力を鍵で指す。KAM の群は学習器を持たない。 */
+/** 群 1 つの学習器の spec。学習の入力を鍵で指す。KAM は学習しないので CPU で組み、学習の入力も学習区画も持たない。 */
 export function partSpec(model: ModelDecl, group: Group): Spec {
-  if (isKam(group)) throw new Error(`${model.name} の KAM の群は学習器を持たない`);
   const { cell, form, train_comp } = model.config;
+  if (isKam(group)) return { format: FORMATS.part, device: 'cpu', kind: 'part', cell, form, group };
   return {
     format: FORMATS.part,
     device: trainDevice(model),
@@ -67,9 +61,10 @@ export function partSpec(model: ModelDecl, group: Group): Spec {
   };
 }
 
-/** モデルの spec。組むだけなので CPU。学習器を組むモデルは学習器の並び（群の順）を、KAM のモデルは群と学習の入力を持つ。 */
+/** モデルの spec。組むだけなので CPU。学習器の並び（群の順）を持つ。KAM と学習した学習器を混ぜたモデルは投げる。 */
 export function modelSpec(model: ModelDecl): Spec {
-  const { cell, form, absorbed, groups, train_comp } = model.config;
+  kamModel(model);
+  const { cell, form, absorbed, groups } = model.config;
   const base = {
     format: FORMATS.model,
     device: 'cpu' as const,
@@ -78,7 +73,6 @@ export function modelSpec(model: ModelDecl): Spec {
     form,
     ...(absorbed ? { absorbed } : {}),
   };
-  if (kamModel(model)) return { ...base, parts: [], kam: { groups, input: trainKey(model), train_comp } };
   return { ...base, parts: groups.map(group => hashOf(partSpec(model, group))) };
 }
 
@@ -123,8 +117,7 @@ export function resolved(plan: GroupedPlan): Record<string, Spec> {
     return hashOf(modelSpec(model));
   };
   for (const m of plan.models) {
-    if (!kamModel(m))
-      for (const group of m.config.groups) put(`${plan.id}/parts/${partName(group)}.json`, partSpec(m, group));
+    for (const group of m.config.groups) put(`${plan.id}/parts/${partName(group)}.json`, partSpec(m, group));
     put(`${plan.id}/models/${m.name}.json`, modelSpec(m));
   }
   for (const [name, s] of Object.entries(plan.series))

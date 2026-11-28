@@ -201,11 +201,11 @@ export function learnedRun(runs: string, id: string, name: string): string {
   return run.id;
 }
 
-/** 実験のモデルが学習した入力（学習の系列）の名前。 */
-export function trainOf(runs: string, id: string, model: string): string {
+/** 実験のモデルが学習した入力（学習の系列）の名前。学習しない KAM のモデルは null。 */
+export function trainOf(runs: string, id: string, model: string): string | null {
   const built = experimentStatus(runs, planOf(plans(), id).id).models.find(m => m.model === model);
   if (!built) throw new Error(`${id} にモデル ${model} が無い`);
-  return built.train.name;
+  return built.train?.name ?? null;
 }
 
 /** 実験 1 つの設定と、回す組の状態。並びは宣言の順。 */
@@ -226,7 +226,7 @@ export function experiment(runs: string, id: string): ExperimentView {
     inputs: Object.keys(plan.series),
     models: plan.models.map(m => {
       const built = found.models.find(f => f.model === m.name)!;
-      return { name: m.name, train: built.train.name, parts: built.parts.map(p => p.name) };
+      return { name: m.name, train: built.train?.name ?? null, parts: built.parts.map(p => p.name) };
     }),
     parts: learnedOf(plan, found),
     pairs,

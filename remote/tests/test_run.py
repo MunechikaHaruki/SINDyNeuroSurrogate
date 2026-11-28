@@ -142,23 +142,28 @@ def test_runs_hold_what_the_figures_read(runs: Path) -> None:
     )
 
 
-def test_a_kam_model_holds_what_kepler_draws(tmp_path: Path) -> None:
-    """KAM のモデルは学習器を持たず、学習の入力を指して、条件 (kam.json) と、
-    元のモデルの等価電位 (equivalent/) と、同じ電流で回した縮約 (reduced/) を書く。"""
+def test_a_kam_learner_needs_no_training_input(tmp_path: Path) -> None:
+    """KAM の学習器は学習の入力を指さずに回り、式(6)の重みと式(10)の左辺、decode と
+    右辺の格子を書く (fit/ は無い)。それを組んだモデルは演算コストだけを書く。"""
     config = declared_config("_test_traub_kam")
-    _put(tmp_path, "inputs/T/original", _train(config))
-    kam = {"groups": config["groups"], "input": "T", "train_comp": None}
+    part = {"kind": "part", "cell": config["cell"], "form": config["form"]}
+    keys = []
+    for i, group in enumerate(config["groups"]):
+        root = _put(tmp_path, f"parts/K{i}", {**part, "group": group})
+        own = json.loads((root / "compressor/own.json").read_text())
+        assert own["kind"] == "kam" and len(own["weights"]) == len(group["gates"])
+        assert (root / "compressor/decode.json").exists()
+        assert (root / "rhs/field.json").exists()
+        assert not (root / "fit").exists()
+        keys.append(f"K{i}")
     model = {"kind": "model", "cell": config["cell"], "form": config["form"]}
-    root = _put(tmp_path, "models/K", {**model, "parts": [], "kam": kam})
-    files = json.loads((root / "kam.json").read_text())
-    assert [g["gates"] for g in files["groups"]] == [["N", "H"], ["A", "C"]]
-    equivalent = json.loads((root / "equivalent/meta.json").read_text())
-    assert equivalent["names"] == {"soma": 0}
-    assert [v for _, v, _ in equivalent["features"]][:3] == ["V", "N", "H"]
-    reduced = json.loads((root / "reduced/meta.json").read_text())
-    data = json.loads((tmp_path / "runs/inputs/T/original/waves/meta.json").read_text())
-    assert reduced["n"] == data["n"]
+    root = _put(tmp_path, "models/K", {**model, "parts": keys})
     assert "cost/surr-orig/mul" in json.loads((root / "summary.json").read_text())
+    assert sorted(p.name for p in root.iterdir()) == [
+        "meta.json",
+        "spec.json",
+        "summary.json",
+    ]
 
 
 def _unreplaceable() -> dict:

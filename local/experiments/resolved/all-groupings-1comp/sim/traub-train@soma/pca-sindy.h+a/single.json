@@ -13,7 +13,7 @@
     }
   },
   "model": {
-    "surrogate": "a2c23c344997",
+    "surrogate": "b2704fa22b61",
     "replace_targets": [
       "soma"
     ]

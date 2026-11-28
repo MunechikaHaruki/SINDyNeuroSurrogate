@@ -43,7 +43,7 @@ const INPUT = { spec: { ...SIM, stim: 'soma' } };
 const SWEPT = { ...INPUT, sweep: { param: 'amplitude', values: [2, 10] }, replace_targets: ['soma'] };
 /** 系列 v：amplitude を 3 と 4 に振るが、置換系は 1 点しか回していない（組はまだ）。 */
 const HALF = { ...INPUT, sweep: { param: 'amplitude', values: [3, 4] }, replace_targets: ['soma'] };
-/** 系列 s の元のモデル。単発の入力で、学習器と KAM のモデルの学習データも兼ねる（学習の系列）。 */
+/** 系列 s の元のモデル。単発の入力で、学習器の学習データも兼ねる（学習の系列）。 */
 const ORIGINAL: Spec = { format: FORMATS.sim, device: 'cpu', kind: 'sim', input: INPUT, model: null };
 const TRAIN = inputKey({ format: FORMATS.sim, device: 'cpu', input: INPUT });
 const PART: Spec = {
@@ -64,7 +64,7 @@ const MODEL: Spec = {
   form: 'hybrid',
   parts: [hashOf(PART)],
 };
-/** KAM のモデル。学習器を持たず、群と学習の入力（図を描く軌道）を spec に直に持つ。 */
+/** KAM の学習器とそれを組んだモデル。KAM の学習器は学習しないので学習の入力を指さない。 */
 const KAM_GROUP = {
   gates: ['M', 'H'],
   compressor: 'kam' as const,
@@ -73,11 +73,15 @@ const KAM_GROUP = {
   compressor_params: {},
   rhs_params: {},
 };
-const KAM_MODEL: Spec = {
-  ...MODEL,
-  parts: [],
-  kam: { groups: [KAM_GROUP], input: TRAIN, train_comp: null },
-} as Spec;
+const KAM_PART: Spec = {
+  format: FORMATS.part,
+  device: 'cpu',
+  kind: 'part',
+  cell: 'hh',
+  form: 'hybrid',
+  group: KAM_GROUP,
+};
+const KAM_MODEL: Spec = { ...MODEL, parts: [hashOf(KAM_PART)] } as Spec;
 const REPLACED: Spec = { ...ORIGINAL, model: { surrogate: hashOf(MODEL), replace_targets: ['soma'] } };
 const PLANS: Plans = {
   groups: [{ name: 'g', description: '群' }],
@@ -142,19 +146,6 @@ function waves(dir: string, meta: WaveMeta, shift: number): void {
   write(join(dir, '0/I_ext.f64'), Buffer.from(new Float64Array(N).fill(1).buffer));
 }
 
-/** 変数 variables（先頭は膜電位）の波形。膜電位は 2 ms ごとに 0 mV を越え、ほかは i / N。 */
-function manyWaves(dir: string, variables: string[]): void {
-  const values = new Float64Array(variables.length * N);
-  for (let i = 0; i < N; i++) {
-    values[i] = i % 20 === 0 ? 30 : -65;
-    for (let k = 1; k < variables.length; k++) values[k * N + i] = i / N;
-  }
-  const features = variables.map((v, k) => [0, v, k > 0] as [number, string, boolean]);
-  write(join(dir, 'meta.json'), JSON.stringify({ t0: 0, dt: DT, n: [N], features, nodes: null, names: { soma: 0 } }));
-  write(join(dir, '0/comp0.f64'), Buffer.from(values.buffer));
-  write(join(dir, '0/I_ext.f64'), Buffer.from(new Float64Array(N).fill(1).buffer));
-}
-
 /** spec の run を置く。 */
 function put(spec: Spec, kind: string, files: Record<string, unknown> = {}): string {
   const dir = join(runs, dirOf(spec));
@@ -185,6 +176,7 @@ for (const [path, spec] of Object.entries({
   'e/sim/s/original/single': ORIGINAL,
   'e/sim/s/m/single': REPLACED,
   'k/sim/s/original/single': ORIGINAL,
+  'k/parts/kam.m+h': KAM_PART,
   'k/models/n': KAM_MODEL,
 }))
   write(join(resolved, `${path}.json`), JSON.stringify(spec));
@@ -221,16 +213,25 @@ put(PART, 'part', {
   },
   'fit/0/summary.json': { reconstruction_mse: 0.01, reconstruction_mse_ratio: 0.1 },
 });
-const kamRun = put(KAM_MODEL, 'model', {
-  'summary.json': {},
-  'kam.json': {
-    comp: 'soma',
-    absorbed: [],
-    groups: [{ gates: ['M', 'H'], latent: 'm+h.z1', weights: [0.4, 0.6], criterion: 0.2 }],
+put(KAM_PART, 'part', {
+  'compressor/decode.json': {
+    gates: ['M', 'H'],
+    order: ['M', 'H', 'N'],
+    axes: [
+      {
+        latent: 'm+h.z1',
+        z: [-80, 20],
+        gates: [
+          [0, 1],
+          [1, 0],
+        ],
+      },
+    ],
   },
+  'compressor/own.json': { kind: 'kam', weights: [0.4, 0.6], criterion: 0.2 },
+  'rhs/own.json': { kind: 'kam' },
 });
-manyWaves(join(kamRun, 'equivalent'), ['V', 'M', 'H', 'm+h.z1']);
-manyWaves(join(kamRun, 'reduced'), ['V', 'm+h.z1']);
+put(KAM_MODEL, 'model', { 'summary.json': {} });
 for (const file of ['latent', 'recon_rmse'])
   write(join(runs, dirOf(PART), `fit/0/${file}.f64`), Buffer.from(new Float64Array(N).fill(0.5).buffer));
 const cost = Object.fromEntries(
@@ -379,11 +380,19 @@ test('the learner page reads its run by declared name, with the training trail i
   expect(reply.trail).toEqual({ comps: ['soma'], shown: ['soma'], duration: N * DT, window: [10, 50] });
   expect(reply.gateOrder).toEqual(['M', 'H', 'N']);
   expect(reply.gates).toEqual(['H']);
-  expect(reply.field?.latents[0].steady.map(l => l.label)).toEqual(['元のモデル', '学習器']);
-  expect(reply.field?.latents[0].steady[1].points).toEqual([
+  // 元のゲートの言葉で：z∞ を decode の曲線で戻したゲートと、z の時定数を、元のゲート（区画の型の式）と並べる
+  const [gate] = reply.field?.gates ?? [];
+  expect(gate.gate).toBe('H');
+  expect(gate.steady.map(l => l.label)).toEqual(['元のゲート', '学習器']);
+  expect(gate.steady[1].points).toEqual([
     { x: -60, y: 1 },
     { x: -40, y: 1 },
   ]);
+  expect(gate.tau[1].points).toEqual([
+    { x: -60, y: 1 },
+    { x: -40, y: 1 },
+  ]);
+  expect(gate.steady[0].points.every(p => p.y > 0 && p.y < 1)).toBe(true);
   expect(reply.space?.axes).toEqual([{ latent: 'h.z1', points: [[0], [1]], z: [-1, 1] }]);
   expect(reply.space?.data.map(d => d.label)).toEqual(['soma']);
   expect(reply.space?.levels).toEqual([]);
@@ -400,26 +409,20 @@ test('the learner page reads its run by declared name, with the training trail i
   if (reply.rhs?.kind !== 'sindy') throw new Error('SINDy の右辺のはず');
   expect(reply.rhs.nnz).toBe(1);
   expect(reply.rhs.equations).toEqual([{ target: 'z', groups: [{ rate: '', terms: [{ monomial: '1', xi: 0.5 }] }] }]);
-  expect((await post<PartsReply>('parts', { experiment: 'e', part: name })).reply.trail.shown).toEqual(['soma']);
+  expect((await post<PartsReply>('parts', { experiment: 'e', part: name })).reply.trail?.shown).toEqual(['soma']);
 });
 
-test('a KAM model has no learners, points to its training input and answers its conditions and Kepler-style figures', async () => {
+test('a KAM learner is a part with no training input: its model has no training series and the part answers its eq. (6) weights and eq. (10) criterion', async () => {
   const view = (await post<ExperimentView>('experiment', { experiment: 'k' })).reply;
-  expect(view.models[0].parts).toEqual([]);
-  expect(view.models[0].train).toBe('s');
-  const { reply } = await post<ModelsReply>('models', { experiment: 'k', model: 'n', window: [0, 50] });
-  expect(reply.parts).toEqual([]);
-  expect(reply.kam?.groups).toEqual([{ gates: ['M', 'H'], latent: 'm+h.z1', weights: [0.4, 0.6], criterion: 0.2 }]);
-  const figures = reply.kam?.figures;
-  expect(figures?.window).toEqual([0, 50]);
-  expect(figures?.train).toBe('s');
-  expect(figures?.current.map(l => l.label)).toEqual(['I']);
-  expect(figures?.membrane.map(l => l.label)).toEqual(['V']);
-  expect(figures?.potentials.map(p => p.lines.map(l => l.label))).toEqual([['v_m', 'v_h', 'ψ']]);
-  expect(figures?.voltage.map(l => l.label)).toEqual(['元のモデル', '縮約']);
-  expect(figures?.phase[0].lines.every(l => l.points.length > 0)).toBe(true);
-  const plain = (await post<ModelsReply>('models', { experiment: 'e', model: 'm' })).reply;
-  expect(plain.kam).toBeNull();
+  expect(view.models[0].parts).toEqual(['kam.m+h']);
+  expect(view.models[0].train).toBeNull();
+  const { reply } = await post<PartsReply>('parts', { experiment: 'k', part: 'kam.m+h' });
+  expect(reply.train).toBeNull();
+  expect(reply.trail).toBeNull();
+  expect(reply.space.data).toEqual([]);
+  expect(reply.compressor).toEqual({ kind: 'kam', weights: [0.4, 0.6], criterion: 0.2 });
+  expect(reply.rhs).toEqual({ kind: 'kam' });
+  expect((await post<ModelsReply>('models', { experiment: 'k', model: 'n' })).reply.parts).toEqual(['kam.m+h']);
 });
 
 test('unknown ops and unknown jobs are refused', async () => {
@@ -454,6 +457,7 @@ test('each place opens only its own run and the runs its spec points to by hash'
     [dirOf(ORIGINAL), dirOf(PART)].sort(),
   );
   expect(read(ctx => models(ctx, { experiment: 'k', model: 'n' }))).toEqual([dirOf(KAM_MODEL)]);
+  expect(read(ctx => parts(ctx, { experiment: 'k', part: 'kam.m+h' }))).toEqual([dirOf(KAM_PART)]);
   expect(read(ctx => models(ctx, { experiment: 'e', model: 'm' }))).toEqual([dirOf(MODEL)]);
   const pair = { input: 's', pair: { model: 'm', point: 0 }, whole: { point: 0, comps: ['soma'] } };
   // 1 組の潜在空間は、置換系の spec が指すモデルと、その spec が指す学習器の decoder も読む（入力の上の圧縮）

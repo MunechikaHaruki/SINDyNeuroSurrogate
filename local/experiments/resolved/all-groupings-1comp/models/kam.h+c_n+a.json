@@ -1,36 +1,11 @@
 {
-  "format": 14,
+  "format": 15,
   "device": "cpu",
   "kind": "model",
   "cell": "traub",
   "form": "hybrid",
-  "parts": [],
-  "kam": {
-    "groups": [
-      {
-        "gates": [
-          "H",
-          "C"
-        ],
-        "compressor": "kam",
-        "d": 1,
-        "rhs": "kam",
-        "compressor_params": {},
-        "rhs_params": {}
-      },
-      {
-        "gates": [
-          "N",
-          "A"
-        ],
-        "compressor": "kam",
-        "d": 1,
-        "rhs": "kam",
-        "compressor_params": {},
-        "rhs_params": {}
-      }
-    ],
-    "input": "2117e28b1ae0",
-    "train_comp": null
-  }
+  "parts": [
+    "af8658ec3883",
+    "9e9540389414"
+  ]
 }

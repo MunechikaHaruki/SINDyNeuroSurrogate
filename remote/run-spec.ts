@@ -43,10 +43,10 @@ export function runSpec(runs: string, path: string): void {
   if (ensure(runs, spec, name) === undefined) console.log(`${name}: 置換できないので回さない`);
 }
 
-/** spec が指す run の置き場（runs/ の下のパス）。学習器は学習の入力の元のモデルを、モデルは学習器を（KAM のモデルは学習の入力の元のモデルを）、評価と GPU の実測はモデルを指す。 */
+/** spec が指す run の置き場（runs/ の下のパス）。学習器は学習の入力の元のモデルを（学習しない KAM は何も指さない）、モデルは学習器を、評価と GPU の実測はモデルを指す。 */
 function pointsTo(spec: Spec): string[] {
-  if (spec.kind === 'part') return [`inputs/${spec.input}/original`];
-  if (spec.kind === 'model') return spec.kam ? [`inputs/${spec.kam.input}/original`] : spec.parts.map(h => `parts/${h}`);
+  if (spec.kind === 'part') return spec.input === undefined ? [] : [`inputs/${spec.input}/original`];
+  if (spec.kind === 'model') return spec.parts.map(h => `parts/${h}`);
   if ((spec.kind === 'sim' || spec.kind === 'bench') && spec.model !== null) return [`models/${spec.model.surrogate}`];
   return [];
 }

@@ -34,7 +34,6 @@ from neurosurrogate.surrogate.model import (
     Surrogate,
     applicable,
     describe_group,
-    describe_kam,
     fit,
     fit_group,
     group_latents,
@@ -418,27 +417,31 @@ def test_an_ae_grid_covers_every_gate_on_one_common_range() -> None:
         assert len(plane["latents"]) == group.d
 
 
-def test_kam_model_describes_itself_like_kepler() -> None:
-    """KAM のモデルは、群ごとに式(6)の重み (和が 1) と式(10)の条件を持ち、
-    学習データの元のモデルの軌道を等価電位にしたもの (V、群のゲートの等価電位、
-    群の ψ) と、同じ電流を縮約で回した軌道を返す。静止状態では等価電位がどれも
-    V にそろい、ψ も V になる。"""
+def test_a_kam_learner_describes_itself_without_training_data() -> None:
+    """KAM の学習器は学習データを読まずに書き出す。
+
+    圧縮器は群ごとの式(6)の重み (和が 1) と式(10)の左辺を持ち、decode は ψ の範囲を
+    掃き、右辺の格子は学習器と元のモデルの ψ の速さを (V, ψ) の上に持つ (どちらも
+    有限な値が大半)。学習区画の CompFit は無い。
+    """
     s = fit_declared("_test_traub_kam")
-    data = s.training_data
-    files, equivalent, reduced = describe_kam(s, data)
-    assert files["comp"] == "soma" and files["absorbed"] == []
-    assert [g["gates"] for g in files["groups"]] == [g.gates for g in s.config.groups]
-    for group in files["groups"]:
-        assert sum(group["weights"]) == pytest.approx(1.0)
-        assert group["criterion"] >= 0
-    names = [str(v) for _, v, _ in equivalent.indexes["features"]]
-    latents = [g["latent"] for g in files["groups"]]
-    assert names == ["V", "N", "H", "A", "C", *latents]
-    first = equivalent["vars"].isel(time=0).to_numpy()
-    assert first[1:] == pytest.approx([first[0]] * (len(names) - 1), abs=0.5)
-    reduced_names = {str(v) for _, v, _ in reduced.indexes["features"]}
-    assert set(latents) <= reduced_names
-    assert reduced.sizes["time"] == data.sizes["time"]
+    for group, part in zip(s.config.groups, s.parts, strict=True):
+        alone = Config.from_dict(
+            {**s.config.to_dict(), "data": None, "groups": [group.__dict__]}
+        )
+        files, fits = describe_group(alone, group, part, None)
+        assert fits == {}
+        own = files["compressor/own.json"]
+        assert own["kind"] == "kam"
+        assert sum(own["weights"]) == pytest.approx(1.0)
+        assert own["criterion"] >= 0
+        [axis] = files["compressor/decode.json"]["axes"]
+        assert (axis["z"][0], axis["z"][-1]) == part[0].psi_range
+        [field] = files["rhs/field.json"]["latents"]
+        for key in ("learned", "original"):
+            values = np.asarray(field[key], dtype=float)
+            assert values.shape == (len(field["z"]), len(files["rhs/field.json"]["V"]))
+            assert np.isfinite(values).mean() > 0.5
 
 
 def test_a_learner_does_not_depend_on_the_other_groups() -> None:

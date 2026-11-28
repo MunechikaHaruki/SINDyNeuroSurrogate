@@ -1,0 +1,20 @@
+{
+  "format": 23,
+  "device": "cpu",
+  "kind": "part",
+  "cell": "traub",
+  "form": "hybrid",
+  "group": {
+    "gates": [
+      "H",
+      "N",
+      "A",
+      "C"
+    ],
+    "compressor": "kam",
+    "d": 1,
+    "rhs": "kam",
+    "compressor_params": {},
+    "rhs_params": {}
+  }
+}

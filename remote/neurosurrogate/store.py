@@ -3,8 +3,8 @@
 置き場は `runs/parts/<ハッシュ>/` (学習器 1 つ) と `runs/models/<ハッシュ>/` (学習器の
 並びを組んだモデル)。どれも spec.json を持ち、学習器の spec は学習の入力を鍵で、モデルの
 spec は学習器をハッシュで指す。学習データは学習の入力の元のモデル
-`runs/inputs/<鍵>/original/` (単発の入力なので点は 1 つ)。KAM のモデルは学習器を持たず、
-群を spec に直に持ち、学習の入力 (図を描く軌道) を鍵で指す。
+`runs/inputs/<鍵>/original/` (単発の入力なので点は 1 つ)。KAM の学習器は学習しないので
+学習の入力を指さず、群のゲートと区画の型だけで決まる。
 """
 
 import json
@@ -13,7 +13,7 @@ from typing import Any
 
 import joblib
 
-from .surrogate.model import Config, Surrogate, fit_group
+from .surrogate.model import Config, Surrogate
 
 PART_FILE = "learner.joblib"
 
@@ -36,8 +36,11 @@ def _train_data(runs: Path, key: str) -> dict:
 
 
 def part_config(runs: Path, part: dict) -> Config:
-    """学習器の spec を群 1 つの設定にする (学習データの電流は指す学習の入力から)。"""
-    data = _train_data(runs, part["input"])
+    """学習器の spec を群 1 つの設定にする。
+
+    学習データの電流は指す学習の入力から (学習しない KAM は持たない)。
+    """
+    data = _train_data(runs, part["input"]) if "input" in part else None
     return Config.from_dict(
         {
             "cell": part["cell"],
@@ -56,27 +59,14 @@ def save_part(folder: Path, part: tuple[Any, Any]) -> None:
 def assemble(runs: Path, model: dict) -> Surrogate:
     """モデルの spec が並べた学習器を読み、サロゲートに組む。
 
-    学習器は同じ区画の型・形で、同じ学習の入力・学習区画で学習したものに限る。
-    KAM のモデルは群ごとの KAM の縮約を区画の型の式から組む (学習しない)。
+    学習器は同じ区画の型・形で、同じ学習の入力・学習区画で学習したもの (KAM は学習の
+    入力を持たない) に限る。
     """
-    if "kam" in model:
-        kam = model["kam"]
-        config = Config.from_dict(
-            {
-                "cell": model["cell"],
-                "form": model["form"],
-                "data": _train_data(runs, kam["input"]),
-                "groups": kam["groups"],
-                "train_comp": kam["train_comp"],
-                "absorbed": model.get("absorbed", []),
-            }
-        )
-        return Surrogate(config, [fit_group(config, g, None) for g in config.groups])
     parts = [_spec(runs, "parts", key) for key in model["parts"]]
     kinds = {(p["cell"], p["form"]) for p in parts}
     if kinds != {(model["cell"], model["form"])}:
         raise ValueError(f"学習器の区画の型・形がそろわない: {kinds}")
-    if len({(p["input"], p["train_comp"]) for p in parts}) > 1:
+    if len({(p.get("input"), p.get("train_comp")) for p in parts}) > 1:
         raise ValueError("学習器の学習の入力・学習区画がそろわない")
     base = part_config(runs, parts[0])
     config = Config.from_dict(

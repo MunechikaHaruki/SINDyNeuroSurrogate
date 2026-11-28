@@ -37,14 +37,14 @@ export type Experiments = {
 
 /** 設定の表の 1 行。label は軸、items は宣言の名前と、その名前が指す値。 */
 export type SetupRow = { label: string; items: { name: string; value: string }[] };
-/** 実験 1 つ。並びは宣言の順。rerun は実験が使う run の計算にかかった秒の和と、回した数・全部の数。models はモデルごとに学習した入力（学習の系列。inputs の一つ）と組んだ学習器の名前、pairs は入力 × モデルの評価、benches は GPU の実測。 */
+/** 実験 1 つ。並びは宣言の順。rerun は実験が使う run の計算にかかった秒の和と、回した数・全部の数。models はモデルごとに学習した入力（学習の系列。inputs の一つ。学習しない KAM のモデルは null）と組んだ学習器の名前、pairs は入力 × モデルの評価、benches は GPU の実測。 */
 export type ExperimentView = {
   id: string;
   group: string;
   setup: SetupRow[];
   rerun: { seconds: number; done: number; total: number };
   inputs: string[];
-  models: { name: string; train: string; parts: string[] }[];
+  models: { name: string; train: string | null; parts: string[] }[];
   parts: NamedRun[];
   pairs: { input: string; model: string; state: State }[];
   benches: NamedRun[];
@@ -78,7 +78,14 @@ export type InputView = {
 };
 /** 入力を 1 つのモデルで置き換えて、全部の点で回し終えた列。reduced は ExperimentView と同じ、runs は点ごとの run の id（掃引の点の順）。
  * criterion はモデルの群分けの Kepler 1992 の式(10)の左辺の、群をまたいだ最大（区画の型の静止状態で読む。仕方に依らない。小さいほど群を 1 本にまとめてよい。読めなければ null）。 */
-export type ColumnView = { model: string; method: string; grouping: string; reduced: number; criterion: number | null; runs: string[] };
+export type ColumnView = {
+  model: string;
+  method: string;
+  grouping: string;
+  reduced: number;
+  criterion: number | null;
+  runs: string[];
+};
 /** 電位の線 1 本。model は列のモデルの名前で、原系は null。 */
 export type VoltageLine = Line & { model: string | null };
 /** 入力の頼み方。comp は比べる区画（省けば置き換えた区画のうち刺激する区画、無ければ最初に置き換える区画）、models は重ねるモデル（省けば回し終えた全部）、window は線の時間の範囲、waves が false なら線を返さない（指標だけを使う実験のページ）。
@@ -103,9 +110,9 @@ export type PairCompare = {
   /** 原系の軌道の上の潜在の傾きの比べ（列の学習器の右辺と正解）。置き換えていない区画か、右辺を評価しない形（form=sindy）なら null。error は掃引の点の全区間。 */
   slopes: SlopeCompare | null;
   /** この入力の上での圧縮：列の学習器ごとの群のゲートの、元のモデルの時系列と、それを列の圧縮器で写した z から decoder で作り直した時系列。
-   * order は区画の型の状態の並び（ゲートの色をほかのページと揃える）。KAM のモデル（学習器を持たない）と、置き換えていない区画では空。 */
+   * order は区画の型の状態の並び（ゲートの色をほかのページと揃える）。置き換えていない区画では空。 */
   rebuilt: GateRebuild[];
-  /** 時系列の範囲。KAM のモデルでも決まる。 */
+  /** 時系列の範囲。 */
   zoom: Window;
   order: string[];
   /** 同じ入力の上の、群のゲートごとの再構成誤差（掃引の点 point の全区間。原系のゲートと、射影した z から作り直したゲートの差の RMSE と、ゲートの振れ幅）。学習の系列の入力では学習データの上の値。 */
@@ -129,28 +136,10 @@ export type InputsReply = {
 };
 
 /** モデルのページの頼み方。model は宣言の名前（実験の models の一覧）。 */
-export type ModelsRequest = { experiment: string; model: string; window?: Window };
+export type ModelsRequest = { experiment: string; model: string };
 /** 組んだ 1 刻みの演算の回数の 1 行。op は演算（exp・div・pm・mul）、diff は置換系 − 元のモデル。 */
 export type CostRow = { op: string; surrogate: number; original: number; diff: number };
-/** KAM のモデルの群 1 つ。gates は群のゲート、latent は等価電位をまとめた ψ の名前（h+n.z1）。
- * 回し終えていれば、weights は Kepler 1992 の式(6)の重み α_i（gates の順。どれも正であること）、criterion は式(10)の左辺の最大（小さいこと）。どれも区画の型の静止状態で読む。 */
-export type KamGroup = { gates: string[]; latent: string; weights: number[] | null; criterion: number | null };
-/** KAM のモデルの図（Kepler 1992 の図 2〜4 にあたる）。学習の入力 train（学習の系列の名前）の元のモデルの区画 comp で、時間の範囲 window（系列の長さ duration [ms]）の線。
- * current は区画に入る電流（単一区画では注入電流）、membrane は膜電位と吸収したゲートの等価電位（元のモデル）、potentials は群ごとの、群のゲートの等価電位とそれをまとめた ψ（元のモデル）、
- * voltage は同じ電流での膜電位（元のモデルと縮約）、phase は群ごとの (V, ψ) の軌跡（元のモデルと縮約）。等価電位は v_i = x̄_i⁻¹(x_i) [mV]。 */
-export type KamFigures = {
-  train: string;
-  comp: string;
-  duration: number;
-  window: Window;
-  current: Line[];
-  membrane: Line[];
-  potentials: { latent: string; lines: Line[] }[];
-  voltage: Line[];
-  phase: { latent: string; lines: Line[] }[];
-};
-/** モデル 1 本（モデルの run と、KAM はその spec が指す学習の入力の元のモデル）。cell・form・absorbed は組み立て、parts は組んだ学習器の名前（群の順。KAM は空）、cost は組んだ 1 刻みの演算の回数（まだ回していなければ null）。
- * kam は KAM のモデルだけ：groups は群、figures は図（まだ回していなければ null）。 */
+/** モデル 1 本（モデルの run）。cell・form・absorbed は組み立て、parts は組んだ学習器の名前（群の順）、cost は組んだ 1 刻みの演算の回数（まだ回していなければ null）。 */
 export type ModelsReply = {
   model: string;
   run: { state: State; run: string };
@@ -159,7 +148,6 @@ export type ModelsReply = {
   absorbed: string[];
   parts: string[];
   cost: CostRow[] | null;
-  kam: { groups: KamGroup[]; figures: KamFigures | null } | null;
 };
 
 /** 学習器の頼み方。part は宣言の名前（実験の parts の一覧）、comps はゲートの空間に学習データの軌道を描く区画（省けば学習した最初の区画）、window はその時間の範囲（省けば全体）。 */
@@ -183,26 +171,24 @@ export type SlopeCompare = {
 /** 圧縮器に固有の中身（compressor/own.json）。PCA は寄与率（捨てた成分も）と保持した数と、保持した成分の寄与率の和 explained と、主成分の向き components（保持した成分 × 群のゲート）と平均 mean（群のゲートごと）、AE は隠れ層の幅。 */
 export type CompressorOwn =
   | { kind: 'pca'; ratios: number[]; kept: number; explained: number; components: number[][]; mean: number[] }
-  | { kind: 'ae'; hidden: number };
+  | { kind: 'ae'; hidden: number }
+  | { kind: 'kam'; weights: number[]; criterion: number };
 /** 右辺に固有の中身（rhs/own.json）。SINDy は項ライブラリ、ほかの設定、0 でない係数の数と全係数の数、対象ごとの式。UDE は層の形と学習の損失。 */
 export type RhsOwn =
   | { kind: 'sindy'; library: string[]; settings: string[]; nnz: number; size: number; equations: SindyEquation[] }
-  | { kind: 'ude'; layers: number[][]; losses: Record<string, number | null> };
+  | { kind: 'ude'; layers: number[][]; losses: Record<string, number | null> }
+  | { kind: 'kam' };
 /** 学習器の右辺を関数として見るもの（rhs/field.json）。V は膜電位の格子 [mV]、latents は潜在ごとに、z の格子と、学習器の右辺 learned と元のモデルの潜在の速さ original の
- * (V, z) の格子（z の行 × V の列、有限でなければ null。元のモデルは群のゲートを decoder の曲線の上に置き、元のゲートの式で動かしたもの）、
- * steady は V を固定したとき z が落ち着く先 z∞(V)（右辺が z の増える向きに正から負へ 0 を横切る所）、tau はそこへ戻る時定数 τ(V) = −1/(∂f/∂z) [ms]。
- * steady と tau の線は元のモデルと学習器の 2 本。潜在が 2 本以上ならほかの潜在を学習データの平均に置いた断面。 */
+ * (V, z) の格子（z の行 × V の列、有限でなければ null。元のモデルは群のゲートを decoder の曲線の上に置き、元のゲートの式で動かしたもの）。潜在が 2 本以上ならほかの潜在を学習データの平均に置いた断面。
+ * gates は群のゲートごとに、膜電位を V に固定したときの元のゲートとの比べ（GateField）。仕方によらず元のゲートの言葉で読めるように、潜在が 1 本の学習器だけが持つ（2 本以上は null）。 */
 export type RhsField = {
   V: number[];
-  latents: {
-    latent: string;
-    z: number[];
-    learned: (number | null)[][];
-    original: (number | null)[][];
-    steady: Line[];
-    tau: Line[];
-  }[];
+  latents: { latent: string; z: number[]; learned: (number | null)[][]; original: (number | null)[][] }[];
+  gates: GateField[] | null;
 };
+/** 群のゲート 1 本の、膜電位を V に固定したときの比べ。steady は元のゲートの定常値 x̄(V) と、学習器の z が落ち着く先 z∞(V)（右辺が正から負へ 0 を横切る所）を
+ * decoder でゲートに戻した値、tau は元のゲートの時定数 τ(V) = 1/(α + β) と、学習器の z がそこへ戻る時定数 −1/(∂f/∂z)（潜在が 1 本なので、戻したどのゲートもこの速さで戻る）[ms]。 */
+export type GateField = { gate: string; steady: Line[]; tau: Line[] };
 /** 群のゲートの空間（座標は gates の順）。圧縮器がゲートの動きをどの軸へ潰すかを見る。
  * axes は潜在の軸ごとの圧縮の軸：decode の曲線（ほかの軸は学習データの平均）をゲートの空間の点の並びにしたもの（z はその点の潜在の値、z の増える順）。
  * data は学習データの軌道を描いた区画ごとに、時間の範囲で間引いた点。
@@ -221,21 +207,21 @@ export type GateSpace = {
 };
 /** 学習器 1 本。欄は学習器の run の置き場に 1 つずつ対応する：組み立て（spec.json）の label・setup・latents・gates、ゲートの空間（compressor/decode.json と学習データ）、
  * 圧縮器に固有の中身（compressor/own.json）、右辺に固有の中身（rhs/own.json）、右辺の格子（rhs/field.json）。学習データの上の作り直しと z は、学習の系列 train の入力のページが見せる。
- * label は群の名前（h+n）、setup は組み立ての表、gates は群のゲート、train は学習した入力（学習の系列の名前）、gateOrder は区画の型の状態の並び（ゲートの色をほかのページと揃えるのに使う）、space は群のゲートの空間の軌道と圧縮の軸、field は右辺を関数として見るもの（膜電位も同定する形は null）。
- * trail はゲートの空間に描いた学習データの軌道の、学習した区画 comps と描いた区画 shown、学習データの長さ duration [ms] と描いた時間の範囲 window。 */
+ * label は群の名前（h+n）、setup は組み立ての表、gates は群のゲート、train は学習した入力（学習の系列の名前。学習しない KAM は null）、gateOrder は区画の型の状態の並び（ゲートの色をほかのページと揃えるのに使う）、space は群のゲートの空間の軌道と圧縮の軸、field は右辺を関数として見るもの（膜電位も同定する形は null）。
+ * trail はゲートの空間に描いた学習データの軌道の、学習した区画 comps と描いた区画 shown、学習データの長さ duration [ms] と描いた時間の範囲 window（学習データを持たない KAM は null で、space.data も空）。 */
 export type PartsReply = {
   run: string;
   label: string;
   setup: { label: string; value: string }[];
   latents: string[];
   gates: string[];
-  train: string;
+  train: string | null;
   gateOrder: string[];
   space: GateSpace;
   compressor: CompressorOwn;
   rhs: RhsOwn;
   field: RhsField | null;
-  trail: { comps: string[]; shown: string[]; duration: number; window: Window };
+  trail: { comps: string[]; shown: string[]; duration: number; window: Window } | null;
 };
 
 /** GPU の実測の頼み方。files ならツールの出力のファイルそのものも返す。 */

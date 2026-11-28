@@ -1,25 +1,10 @@
 {
-  "format": 14,
+  "format": 15,
   "device": "cpu",
   "kind": "model",
   "cell": "traub",
   "form": "hybrid",
-  "parts": [],
-  "kam": {
-    "groups": [
-      {
-        "gates": [
-          "H",
-          "N"
-        ],
-        "compressor": "kam",
-        "d": 1,
-        "rhs": "kam",
-        "compressor_params": {},
-        "rhs_params": {}
-      }
-    ],
-    "input": "ce2cf4e9aefc",
-    "train_comp": null
-  }
+  "parts": [
+    "8c6d3958ea53"
+  ]
 }

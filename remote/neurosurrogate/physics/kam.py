@@ -150,11 +150,11 @@ class KamCompressor:
     psi_range = _RANGE  # decode の曲線を描く ψ の範囲 [mV]
 
     def describe(self) -> dict[str, Any]:
-        """KAM の条件 (区画の型の静止状態で)。"""
-        return {
-            "kind": "kam",
-            "criterion": criterion(self.cell, self.gates, self.params),
-        }
+        """KAM の条件 (区画の型の静止状態で)。
+
+        式(6) の重み weights と式(10) の左辺 criterion。
+        """
+        return {"kind": "kam", **conditions(self.cell, self.gates, self.params)}
 
     def opcost(self) -> OpCost:
         """decode: ゲートごとに ψ でのレートの組と x̄ の割り算。"""
@@ -230,14 +230,39 @@ class KamRhs:
         return total(per_gate) + OpCost(div=1)
 
 
-def main(header: str) -> None:
-    """群の並び header ([{"cell", "gates"}] の JSON) の式(10) の左辺を、同じ順に標準出力へ書く。"""
-    found = []
+def gate_curves(cell: str, gate: str, volts: list[float], params: Any) -> dict:
+    """ゲート 1 本の、膜電位を固定したときの定常値 x̄(V) と時定数 τ(V) = 1/(α + β) [ms]。
+
+    ゲートの式 dx/dt = α(V)(1 − x) − β(V) x の、x = 0 と x = 1 での値から
+    α と β を読む。
+    """
+    derivs = CELLS[cell].derivs
+    assert derivs is not None
+    v = jnp.asarray(volts)
+    opening = derivs[gate](params, v, {gate: jnp.zeros_like(v)})
+    closing = derivs[gate](params, v, {gate: jnp.ones_like(v)})
+    speed = opening - closing
+    return {
+        "steady": np.asarray(opening / speed).tolist(),
+        "tau": np.asarray(1.0 / speed).tolist(),
+    }
+
+
+def main(kind: str, header: str) -> None:
+    """頼みの並び header (JSON) の答えを、同じ順に標準出力へ JSON の並びで書く。
+
+    kind が criterion なら [{"cell", "gates"}] の群ごとに式(10) の左辺を、gates なら
+    [{"cell", "gate", "V"}] のゲートごとに gate_curves を返す。
+    """
+    found: list[Any] = []
     for g in json.loads(header):
         params = CELLS[g["cell"]].param_cls()  # type: ignore[misc]
-        found.append(criterion(g["cell"], g["gates"], params))
+        if kind == "criterion":
+            found.append(criterion(g["cell"], g["gates"], params))
+        else:
+            found.append(gate_curves(g["cell"], g["gate"], g["V"], params))
     json.dump(found, sys.stdout)
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    main(sys.argv[1], sys.argv[2])

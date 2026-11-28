@@ -86,4 +86,3 @@ def test_traub19_dimensions_follow_the_paper() -> None:
     areas = [traub19_params(i).area for i in range(19)]
     assert areas[:TRAUB19_SOMA] == [1.673e-5] * 8
     assert areas[TRAUB19_SOMA + 1 :] == [2.188e-5] * 10
-

@@ -1,5 +1,5 @@
 {
-  "format": 14,
+  "format": 15,
   "device": "cpu",
   "kind": "model",
   "cell": "traub",
@@ -7,22 +7,7 @@
   "absorbed": [
     "M"
   ],
-  "parts": [],
-  "kam": {
-    "groups": [
-      {
-        "gates": [
-          "N",
-          "A"
-        ],
-        "compressor": "kam",
-        "d": 1,
-        "rhs": "kam",
-        "compressor_params": {},
-        "rhs_params": {}
-      }
-    ],
-    "input": "2117e28b1ae0",
-    "train_comp": null
-  }
+  "parts": [
+    "9e9540389414"
+  ]
 }

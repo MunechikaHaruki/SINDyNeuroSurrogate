@@ -48,7 +48,7 @@ export type SurrogateConfig = {
  * spec の形式の版。spec の種類ごとに持ち、neurosurrogate/run.py の _FORMATS と揃える（remote/run/places.test.ts が確かめる）。
  * spec に入るので、変えるとその種類の鍵が変わり、その run と、ハッシュでそれを指す後ろの run（学習器なら、モデル・置換系・GPU の実測）だけが回し直される。
  */
-export const FORMATS = { part: 23, model: 14, sim: 14, bench: 12 } as const;
+export const FORMATS = { part: 23, model: 15, sim: 14, bench: 12 } as const;
 
 /** 回す backend。同じ spec でも計算の順序が変わって結果がずれるので、spec に入れて run を分ける。 */
 export type Device = 'cpu' | 'gpu';
@@ -60,7 +60,7 @@ export type Model = { surrogate: string; replace_targets: string[] };
 
 /**
  * run.py に渡す spec.json。学習の入力の元のモデル → 学習器 → モデル → シミュレーションの順に、後ろの spec が前の run を鍵で指す。
- * 学習器（群 1 つの圧縮器と右辺）は runs/parts/ に、学習器の並びを組んだモデル（KAM は学習器を持たず、群と学習の入力を指す）は runs/models/ に、
+ * 学習器（群 1 つを潜在へまとめる圧縮器と右辺。KAM も学習しない学習器）は runs/parts/ に、学習器の並びを組んだモデルは runs/models/ に、
  * 入力 × モデルは runs/inputs/<入力の鍵>/ に、GPU の実測は runs/bench/ に置く。sim と bench の model が null なら元のモデル。
  * 学習データは置き場を持たず、学習の入力（学習用の電流の単発の入力）の元のモデル runs/inputs/<入力の鍵>/original/ がそれにあたる。
  */
@@ -72,9 +72,9 @@ export type Spec =
       cell: string;
       form: SurrogateConfig['form'];
       group: Group;
-      /** 学習の入力の鍵（runs/inputs/<鍵>/original/ が学習データ）と、学習を絞る区画。 */
-      input: string;
-      train_comp: string | null;
+      /** 学習の入力の鍵（runs/inputs/<鍵>/original/ が学習データ）と、学習を絞る区画。学習しない KAM は持たない。 */
+      input?: string;
+      train_comp?: string | null;
     }
   | {
       format: number;
@@ -84,11 +84,8 @@ export type Spec =
       form: SurrogateConfig['form'];
       /** 膜電位へ吸収するゲート。書かなければ無い。 */
       absorbed?: string[];
-      /** 学習器（runs/parts/）のハッシュの並び（群の順）。KAM のモデルは空。 */
+      /** 学習器（runs/parts/）のハッシュの並び（群の順）。 */
       parts: string[];
-      /** KAM のモデル（Kepler 1992 の縮約。学習せず、区画の型の式から群を等価電位 1 本ずつにまとめる）だけが持つ。groups は群（圧縮器と右辺はどちらも kam）、
-       * input と train_comp は、元のモデルと縮約したモデルの等価電位と膜電位を描く学習の入力の鍵（runs/inputs/<鍵>/original/）と区画。 */
-      kam?: { groups: Group[]; input: string; train_comp: string | null };
     }
   | { format: number; device: Device; kind: 'sim'; input: Input; model: Model | null }
   | {
@@ -186,7 +183,7 @@ export type PointRun = { point: string; run: RunStatus };
 export type ExperimentStatus = {
   name: string;
   /** モデルごとの組み立ての run と、組んだ学習器（群の順）と、学習した入力の元のモデル（学習の系列の単発の点の original。name は学習の系列の名前）。state は学習器と学習の入力も見た状態。 */
-  models: { model: string; state: State; run: RunStatus; parts: RunStatus[]; train: RunStatus }[];
+  models: { model: string; state: State; run: RunStatus; parts: RunStatus[]; train: RunStatus | null }[];
   series: { series: string; points: PointRun[] }[];
   /** state は点を合わせた状態（どれかが回っていれば計算中、どれかが置換できなければ置換できない、全部済めば済み）。 */
   pairs: { series: string; model: string; state: State; points: PointRun[] }[];

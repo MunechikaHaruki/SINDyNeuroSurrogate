@@ -30,20 +30,26 @@ test('a learner is shared by every model that has its group, whatever the other 
   expect(model.parts).toHaveLength(2);
 });
 
-test('a KAM model has no learners and holds its groups and training input itself, and KAM is not mixed with learners', () => {
+test('a KAM group is a learner with no training input, shared by every model that has the same group, and KAM is not mixed with trained learners', () => {
   const kam = modelFrom('kam.h+n_a+c', learnerOf('kam'), 'h+n_a+c');
   const model = modelSpec(kam);
   if (model.kind !== 'model') throw new Error('model でない');
-  expect(model.parts).toEqual([]);
-  expect(model.kam?.groups.map(g => g.gates)).toEqual([
-    ['H', 'N'],
-    ['A', 'C'],
-  ]);
-  expect(() => partSpec(kam, kam.config.groups[0])).toThrow();
+  expect(model.parts).toHaveLength(2);
+  const part = partSpec(kam, kam.config.groups[0]);
+  if (part.kind !== 'part') throw new Error('part でない');
+  expect([part.input, part.train_comp, part.device]).toEqual([undefined, undefined, 'cpu']);
+  const alone = modelFrom('kam.h+n', learnerOf('kam'), 'h+n');
+  expect(hashOf(partSpec(alone, alone.config.groups[0]))).toBe(hashOf(part));
   const plan = EXPERIMENTS.find(e => e.models.some(m => m.method === 'kam'))!;
-  const paths = Object.keys(resolved(plan));
-  expect(paths.some(path => path.startsWith(`${plan.id}/parts/kam`))).toBe(false);
-  expect(model.kam?.input).toBe(trainKey(kam));
+  expect(Object.keys(resolved(plan)).some(path => path.startsWith(`${plan.id}/parts/kam.`))).toBe(true);
+  const mixed = {
+    ...kam,
+    config: {
+      ...kam.config,
+      groups: [kam.config.groups[0], { ...kam.config.groups[1], compressor: 'pca' as const, rhs: 'sindy' as const }],
+    },
+  };
+  expect(() => modelSpec(mixed)).toThrow();
 });
 
 test('the training data is the original run of a training series the experiment runs, and every model is also run on it', () => {
@@ -149,7 +155,9 @@ test('a learner is declared by its name, and a name has one spelling', () => {
 
 test('a series is named from what it holds: cell, kind of current and the compartments it replaces', () => {
   expect(inputOf({}).name).toBe('traub-steady@soma');
-  expect(inputOf({ spec: { target: 'traub19' }, replace_targets: ['c05', 'soma'] }).name).toBe('traub19-steady@c05+soma');
+  expect(inputOf({ spec: { target: 'traub19' }, replace_targets: ['c05', 'soma'] }).name).toBe(
+    'traub19-steady@c05+soma',
+  );
   expect(inputOf({ spec: { current_type: 'random&kistler' }, sweep: { sigma: [10] } }).name).toBe('traub-kistler@soma');
 });
 

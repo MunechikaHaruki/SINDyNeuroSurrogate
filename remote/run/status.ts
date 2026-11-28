@@ -82,10 +82,14 @@ export function experimentStatus(runs: string, name: string): ExperimentStatus {
     const run = runStatus(runs, path, model);
     const own = spec.parts.map(hash => parts.get(hash)!);
     const pointed = own.map(p => specAt(p.spec)).find(s => s.kind === 'part');
-    const key = spec.kam?.input ?? (pointed?.kind === 'part' ? pointed.input : undefined);
-    const train = originals.flatMap(s => s.points).find(p => p.run.id === `inputs/${key}/original`)?.run;
-    if (!train) throw new Error(`resolved/${path} の学習の入力を回す系列が無い`);
-    result.models.push({ model, state: modelState(runs, run, [...own, train]), run, parts: own, train });
+    // 学習しない KAM の学習器は学習の入力を指さないので、KAM のモデルは学習の入力を持たない
+    const key = pointed?.kind === 'part' ? pointed.input : undefined;
+    const train =
+      key === undefined
+        ? null
+        : (originals.flatMap(s => s.points).find(p => p.run.id === `inputs/${key}/original`)?.run ?? null);
+    if (key !== undefined && !train) throw new Error(`resolved/${path} の学習の入力を回す系列が無い`);
+    result.models.push({ model, state: modelState(runs, run, train ? [...own, train] : own), run, parts: own, train });
   }
   for (const { series, points } of originals) {
     result.series.push({ series, points });

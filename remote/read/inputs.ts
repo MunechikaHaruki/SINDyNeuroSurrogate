@@ -23,11 +23,18 @@ import {
   type DecodeJson,
   type WaveMeta,
 } from '../../shared/runs.ts';
-import { pointsOf, type ExperimentStatus, type PlanEntry, type PointRun, type RunStatus, type Spec } from '../../shared/spec.ts';
+import {
+  pointsOf,
+  type ExperimentStatus,
+  type PlanEntry,
+  type PointRun,
+  type RunStatus,
+  type Spec,
+} from '../../shared/spec.ts';
 import { experimentStatus } from '../run/status.ts';
 import { type Context, modelOf, planOf, plans, reducedOf, stimulusOf } from './experiments.ts';
 import { errorOf, rebuiltOf, reconstructor } from './comparison.ts';
-import { PROJECT, PYTHON } from '../run/places.ts';
+import { criteriaOf } from './physics.ts';
 import { arrayLine, isFraction, line, slopeCompare, trajectory, zoomOf, type Span } from './waves.ts';
 
 /** run の波形の点の番号。run 1 本は入力 1 本なので、波形の点は 0 だけ。 */
@@ -107,21 +114,6 @@ export function compOf(input: InputView, comp: string | undefined): string {
   return chosen;
 }
 
-/** 群（区画の型とゲート）ごとの式(10)の左辺。区画の型の式だけで決まるので、API が立っている間は覚えておく。 */
-const criteria = new Map<string, number | null>();
-
-/** 群の並びの式(10)の左辺（Python の neurosurrogate.physics.kam を、まだ知らない群の分だけ一度起こす）。読めなければ null。 */
-function criteriaOf(groups: { cell: string; gates: string[] }[]): (number | null)[] {
-  const key = (g: { cell: string; gates: string[] }) => `${g.cell}|${g.gates.join(',')}`;
-  const unknown = [...new Map(groups.filter(g => !criteria.has(key(g))).map(g => [key(g), g])).values()];
-  if (unknown.length > 0) {
-    const done = Bun.spawnSync([...PYTHON, '-m', 'neurosurrogate.physics.kam', JSON.stringify(unknown)], { cwd: PROJECT, env: { ...process.env, JAX_PLATFORMS: 'cpu' } });
-    const values = done.exitCode === 0 ? (JSON.parse(done.stdout.toString()) as number[]) : unknown.map(() => null);
-    unknown.forEach((g, i) => criteria.set(key(g), values[i] ?? null));
-  }
-  return groups.map(g => criteria.get(key(g)) ?? null);
-}
-
 /** 系列を全部の点で回し終えたモデルの列（宣言の順）。runs は点ごとの run（宣言の点の順）。models で絞る。 */
 function columnsOf(plan: PlanEntry, found: ExperimentStatus, input: string, models?: string[]): ColumnView[] {
   const list: ColumnView[] = [];
@@ -155,7 +147,7 @@ function columnsOf(plan: PlanEntry, found: ExperimentStatus, input: string, mode
 }
 
 /** 列 run（置換系）のモデルが持つ学習器の decoder（compressor/decode.json）と圧縮器の中身（compressor/own.json）。置換系の spec が指すモデルの run の spec から、
- * それが指す学習器の run を引く。KAM のモデルは学習器を持たないので空。 */
+ * それが指す学習器の run を引く（KAM の学習器も decoder を持つ）。 */
 function learnersOf(ctx: Context, run: string): { decode: DecodeJson; own: CompressorJson }[] {
   const sim = ctx.files.json<Spec>(run, RUN.spec);
   if (sim.kind !== 'sim' || !sim.model) return [];
@@ -236,7 +228,9 @@ function pairOf(
   const close = { ...span, start: window[0], end: window[1] };
   const latents: Record<string, Line[]> = {};
   for (const name of names) {
-    latents[name] = [{ label: '原系', points: line(ctx.files, compArray(run, root, projected!, WAVE, id, name), close) }];
+    latents[name] = [
+      { label: '原系', points: line(ctx.files, compArray(run, root, projected!, WAVE, id, name), close) },
+    ];
     if (replaced && ownNames.includes(name))
       latents[name].push({
         label: '置換系',
@@ -248,7 +242,10 @@ function pairOf(
     const v = compArray(run, root, projected, WAVE, id, 'V');
     for (const name of names) {
       phases[name] = [
-        { label: '原系（射影）', points: trajectory(ctx.files, v, compArray(run, root, projected, WAVE, id, name), span) },
+        {
+          label: '原系（射影）',
+          points: trajectory(ctx.files, v, compArray(run, root, projected, WAVE, id, name), span),
+        },
       ];
       if (replaced && ownNames.includes('V') && ownNames.includes(name))
         phases[name].push({
@@ -315,7 +312,7 @@ export function inputs(ctx: Context, request: InputsRequest): InputsReply {
   const plan = planOf(all, request.experiment);
   const found = experimentStatus(ctx.runs, plan.id);
   const originals = originalsOf(plan, found, request.input);
-  const trained = found.models.filter(m => originals.some(o => o.id === m.train.id)).map(m => m.model);
+  const trained = found.models.filter(m => m.train && originals.some(o => o.id === m.train?.id)).map(m => m.model);
   const input = inputView(ctx, plan, request.input, originals, trained);
   if (!input) throw new Error(`${plan.id} の ${request.input} の元のモデルをまだ回していない点がある`);
   const comp = compOf(input, request.comp);
@@ -351,7 +348,12 @@ export function inputs(ctx: Context, request: InputsRequest): InputsReply {
         points: line(ctx.files, compArray(c.runs[k], RUN.waves, own, WAVE, id, 'V'), span),
       });
     }
-    return { current: line(ctx.files, currentArray(original.id, RUN.waves, meta, WAVE), span), voltages, diverged, lost };
+    return {
+      current: line(ctx.files, currentArray(original.id, RUN.waves, meta, WAVE), span),
+      voltages,
+      diverged,
+      lost,
+    };
   });
   const pointOf = (k: number) => Math.min(Math.max(0, k), originals.length - 1);
   const paired = request.pair && columns.find(c => c.model === request.pair!.model);

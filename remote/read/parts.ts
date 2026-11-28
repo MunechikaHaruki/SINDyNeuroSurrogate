@@ -1,6 +1,7 @@
-// 学習器（runs/parts/<学習器>/）の答え。学習器の run と、その spec が指す学習の入力の元のモデルの run（inputs/<spec.input>/original/）だけを読む。KAM は学習器を持たず、モデルの答え（models.ts）が持つ。
+// 学習器（runs/parts/<学習器>/）の答え。学習器の run と、その spec が指す学習の入力の元のモデルの run（inputs/<spec.input>/original/。学習しない KAM は持たない）だけを読む。
 // 答えの欄は学習器の run の置き場に 1 つずつ対応する：組み立て（spec.json）、ゲートの空間（compressor/decode.json の曲線、学習データの軌道、AE は compressor/plane.json の encoder の格子）、圧縮器と右辺に固有の中身
 // （compressor/own.json・rhs/own.json）、右辺の格子（rhs/field.json）。学習データの上の作り直しと z の時系列は、学習の系列の入力の答え（inputs.ts）が返す。
+import { gateCurvesOf } from './physics.ts';
 import type {
   CompressorOwn,
   GateSpace,
@@ -38,13 +39,12 @@ export function latentNames(spec: PartSpec): string[] {
 /** ゲートの空間の学習データの軌道と、その区画と時間の範囲。 */
 type Trail = PartsReply['trail'] & { points: GateSpace['data'] };
 
-/** 学習器が学習した入力（学習の系列）の、実験の中の名前。 */
-function trainName(runs: string, experiment: string, run: string): string {
+/** 学習器が学習した入力（学習の系列）の、実験の中の名前。学習しない KAM は null。 */
+function trainName(runs: string, experiment: string, run: string): string | null {
   const model = experimentStatus(runs, experiment).models.find(m => m.parts.some(p => p.id === run));
   if (!model) throw new Error(`${experiment} に ${run} を使うモデルが無い`);
-  return model.train.name;
+  return model.train?.name ?? null;
 }
-
 
 /** 設定の値の並び（{ threshold: 0.1 } → threshold 0.1）。 */
 function params(values: Record<string, unknown>): string[] {
@@ -146,17 +146,46 @@ export function steadyOf(
   return { steady, tau };
 }
 
-/** 右辺の格子（rhs/field.json）に、学習器と元のモデルの z∞(V) と τ(V) を添える。無ければ（膜電位も同定する形）null。 */
-export function fieldOf(field: FieldJson | null): RhsField | null {
+/** decode の曲線（z の増える順）の上で、潜在の値 z に対応するゲートの値を線形に補う。曲線の外なら null。 */
+export function decodeAt(axis: DecodeJson['axes'][number], gate: number, z: number): number | null {
+  const zs = axis.z;
+  for (let i = 0; i + 1 < zs.length; i++) {
+    if (z < zs[i] || z > zs[i + 1]) continue;
+    const t = zs[i + 1] === zs[i] ? 0 : (z - zs[i]) / (zs[i + 1] - zs[i]);
+    return axis.gates[gate][i] + t * (axis.gates[gate][i + 1] - axis.gates[gate][i]);
+  }
+  return null;
+}
+
+/** 右辺の格子（rhs/field.json）に、群のゲートごとの元のゲートとの比べを添える。無ければ（膜電位も同定する形）null。
+ * 学習器の z∞(V) と τ(V) を右辺の格子から求め、z∞ を decode の曲線でゲートに戻す。元のゲートの x̄(V) と τ(V) は区画の型の式から（physics.ts）。 */
+export function fieldOf(field: FieldJson | null, decode: DecodeJson, cell: string): RhsField | null {
   if (!field) return null;
-  return {
-    V: field.V,
-    latents: field.latents.map(entry => {
-      const learned = steadyOf(field.V, entry.z, entry.learned, '学習器');
-      const original = steadyOf(field.V, entry.z, entry.original, '元のモデル');
-      return { ...entry, steady: [original.steady, learned.steady], tau: [original.tau, learned.tau] };
-    }),
-  };
+  const latents = field.latents.map(({ latent, z, learned, original }) => ({ latent, z, learned, original }));
+  if (field.latents.length !== 1 || decode.axes.length !== 1) return { V: field.V, latents, gates: null };
+  const [entry] = field.latents;
+  const [axis] = decode.axes;
+  const learned = steadyOf(field.V, entry.z, entry.learned, '学習器');
+  const curves = gateCurvesOf(cell, decode.gates, field.V);
+  const gates = decode.gates.map((gate, j) => {
+    const own = curves[j];
+    const rebuilt = learned.steady.points.flatMap(p => {
+      const y = decodeAt(axis, j, p.y);
+      return y === null ? [] : [{ x: p.x, y }];
+    });
+    return {
+      gate,
+      steady: [
+        { label: '元のゲート', points: own ? field.V.map((x, i) => ({ x, y: own.steady[i] })) : [] },
+        { label: '学習器', points: rebuilt },
+      ],
+      tau: [
+        { label: '元のゲート', points: own ? field.V.map((x, i) => ({ x, y: own.tau[i] })) : [] },
+        { label: '学習器', points: learned.tau.points },
+      ],
+    };
+  });
+  return { V: field.V, latents, gates };
 }
 
 /** run の中の .json の文字を読む。無ければ null。 */
@@ -207,7 +236,14 @@ export function rhsOf(spec: PartSpec, own: RhsJson): RhsOwn {
 }
 
 /** ゲートの空間の学習データの軌道。学習の入力の元のモデルの run の目録 meta の上で、区画 comps（省けば学習した最初の区画。学習した区画は学習器の run の fit/ の区画）の時間の範囲の点を間引いて返す。 */
-function trailOf(ctx: Context, request: PartsRequest, run: string, data: string, meta: WaveMeta, gates: string[]): Trail {
+function trailOf(
+  ctx: Context,
+  request: PartsRequest,
+  run: string,
+  data: string,
+  meta: WaveMeta,
+  gates: string[],
+): Trail {
   const nameOf = (id: number) => Object.entries(meta.names ?? {}).find(([, v]) => v === id)?.[0] ?? String(id);
   const comps = ctx.files
     .dirs(run, RUN.fit)
@@ -248,8 +284,9 @@ export function parts(ctx: Context, request: PartsRequest): PartsReply {
   if (spec.kind !== 'part') throw new Error(`${run} は学習器の run でない`);
   const decode = ctx.files.json<DecodeJson>(run, RUN.decode);
   const own = ctx.files.json<CompressorJson>(run, RUN.compressor);
-  const data = `inputs/${spec.input}/original`;
-  const trail = trailOf(ctx, request, run, data, wavesOf(ctx, data), decode.gates);
+  // 学習しない KAM は学習データを持たないので、ゲートの空間に軌道を描かない
+  const data = spec.input === undefined ? null : `inputs/${spec.input}/original`;
+  const trail = data === null ? null : trailOf(ctx, request, run, data, wavesOf(ctx, data), decode.gates);
   return {
     run,
     label: spec.group.gates.map(gate => gate.toLowerCase()).join('+'),
@@ -260,12 +297,12 @@ export function parts(ctx: Context, request: PartsRequest): PartsReply {
     gateOrder: decode.order,
     space: {
       axes: axesOf(decode),
-      data: trail.points,
+      data: trail?.points ?? [],
       levels: levelsOf(jsonOrNull<PlaneJson>(ctx.files.text(run, RUN.plane)), decode.gates),
     },
-    field: fieldOf(jsonOrNull<FieldJson>(ctx.files.text(run, RUN.field))),
+    field: fieldOf(jsonOrNull<FieldJson>(ctx.files.text(run, RUN.field)), decode, spec.cell),
     compressor: compressorOf(own),
     rhs: rhsOf(spec, ctx.files.json<RhsJson>(run, RUN.rhs_own)),
-    trail: { comps: trail.comps, shown: trail.shown, duration: trail.duration, window: trail.window },
+    trail: trail && { comps: trail.comps, shown: trail.shown, duration: trail.duration, window: trail.window },
   };
 }

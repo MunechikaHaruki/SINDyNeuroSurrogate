@@ -9,12 +9,12 @@ spec の種類は 4 つ (`kind`)。学習の入力の元のモデル → 学習�
 持たず、学習の入力 (学習用の電流の単発の入力) の元のモデル
 `runs/inputs/<入力の鍵>/original/` がそれにあたる:
 
-- `part`  学習器 1 つ (群 1 つの圧縮器と右辺)。`input` は学習の入力の鍵で、
-          `cell`・`form`・`train_comp`・`group` で学習する。
+- `part`  学習器 1 つ (群 1 つを潜在へまとめる圧縮器と右辺)。`input` は学習の
+          入力の鍵で、`cell`・`form`・`train_comp`・`group` で学習する。KAM は学習しないので
+          `input` と `train_comp` を持たず、`cell` と `group` だけで決まる。
           置き場は `runs/parts/<ハッシュ>/`
 - `model` 学習器の並びを組んだモデル。`parts` は学習器のハッシュの並び (群の順)、
-          `cell`・`form`・`absorbed`。学習はせず、組んだ演算コストを書く。KAM の
-          モデルは `parts` が空で、`kam` に群と学習の入力の鍵と区画を持つ。
+          `cell`・`form`・`absorbed`。学習はせず、組んだ演算コストを書く。
           置き場は `runs/models/<ハッシュ>/`
 - `sim`   入力 × モデルのシミュレーション。`input` は電流 1 本 (`{spec}`。掃引は
           手元が点ごとの入力に開いて送る)。`model` は
@@ -46,14 +46,11 @@ JSON の nan は null):
                encoder が返す潜在の格子)、rhs/field.json (学習器の右辺と、元のモデルの
                潜在の速さの (V, z) の格子)、compressor/own.json と
                rhs/own.json (圧縮器と右辺に固有の中身。kind で形が変わる。PCA は
-               向きと平均も)、fit/<comp_id>/ に {latent,recon_rmse}.f64 と
-               summary.json (再構成の MSE と分散比)
-    model      summary.json (組んだ 1 刻みの演算コスト。学習器の中身は学習器の
-               run)。KAM のモデルは加えて kam.json (区画、吸収したゲート、群ごとの
-               ゲートと潜在の名前と Kepler 1992 の式(6)の重みと式(10)の条件)、
-               equivalent/ (学習の入力の区画の元のモデルの軌道を等価電位にしたもの:
-               V、吸収したゲートと群のゲートの等価電位、群ごとの ψ。waves と同じ形)、
-               reduced/ (同じ電流を縮約で回した waves)
+               向きと平均も、KAM は Kepler 1992 の式(6)の重みと式(10)の左辺)、
+               学習した学習器だけ fit/<comp_id>/ に {latent,recon_rmse}.f64 と
+               summary.json (再構成の MSE と分散比)。KAM は学習データを持たないので、
+               decode と右辺の格子を ψ の範囲と区画の型の静止状態で書く
+    model      summary.json (組んだ 1 刻みの演算コスト。学習器の中身は学習器の run)
     sim        waves/。置き換えたモデルは加えて、projected/<comp>/ (置換した comp の
                original/ のゲートを潜在へ射影したもの。waves と同じ形) と、その上の
                その上の潜在の傾きの正解 (射影の前進差分) slope/<comp>/ と、学習器の
@@ -110,7 +107,6 @@ from .surrogate.model import (
     Surrogate,
     applicable,
     describe_group,
-    describe_kam,
     fit_group,
     group_latents,
     latent_slopes,
@@ -120,7 +116,7 @@ from .surrogate.model import (
 
 # spec の種類ごとの形式の版。段取りが spec に入れる = 形式を変えたらその種類の鍵が変わる
 # (shared/spec.ts の FORMATS と揃える)
-_FORMATS = {"part": 23, "model": 14, "sim": 14, "bench": 12}
+_FORMATS = {"part": 23, "model": 15, "sim": 14, "bench": 12}
 _NOT_REPLACEABLE = 3
 _RUNNING = 4
 _CLAIM_GRACE = 60.0  # [s] 書きかけを作ってから pid を置くまでの猶予 (これより古く pid の無いものは残骸)
@@ -233,10 +229,15 @@ def _names(series: EvalSeries) -> dict[str, int]:
 
 
 def _part(root: Path, spec: dict) -> dict:
-    """学習の入力の元のモデルの波形を読んで学習器 1 つを学習し、その中身を書く。"""
+    """学習の入力の元のモデルの波形を読んで学習器 1 つを学習し、その中身を書く。
+    KAM は学習しないので学習の入力を持たず、区画の型の式から組んで書く。"""
     runs = root.parents[1]
     config = part_config(runs, spec)
-    [data] = _read_waves(train_root(runs, spec["input"]) / "waves")
+    data = (
+        _read_waves(train_root(runs, spec["input"]) / "waves")[0]
+        if "input" in spec
+        else None
+    )
     group = config.groups[0]
     part = fit_group(config, group, data)
     save_part(root, part)
@@ -253,20 +254,9 @@ def _part(root: Path, spec: dict) -> dict:
 
 
 def _model(root: Path, spec: dict) -> dict:
-    """学習器を組み、組んだモデルの演算コストを書く。KAM のモデルは加えて、学習の入力の
-    元のモデルの軌道を等価電位にしたものと、同じ電流で回した縮約の軌道と、条件を書く。"""
-    runs = root.parents[1]
-    surrogate = assemble(runs, spec)
+    """学習器を組み、組んだモデルの演算コストを書く。"""
+    surrogate = assemble(root.parents[1], spec)
     _write_json(root / "summary.json", summary(surrogate))
-    if "kam" in spec:
-        [data] = _read_waves(train_root(runs, spec["kam"]["input"]) / "waves")
-        files, equivalent, reduced = describe_kam(surrogate, data)
-        names = {c.name: i for i, c in enumerate(surrogate.config._net().nodes)}
-        _write_json(root / "kam.json", files)
-        _write_waves(
-            root / "equivalent", [equivalent], {files["comp"]: names[files["comp"]]}
-        )
-        _write_waves(root / "reduced", [reduced], names)
     return {}
 
 
