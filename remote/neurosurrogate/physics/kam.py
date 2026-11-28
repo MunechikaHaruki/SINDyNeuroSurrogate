@@ -8,6 +8,8 @@ dψ/dt = Σ_i D_i ẋ_i / Σ_j D_j x̄_j'(ψ)、D_i = ∂(dV/dt)/∂x_i で動�
 導き方は Kepler, Abbott & Marder 1992 (https://doi.org/10.1007/BF00197717)。
 """
 
+import json
+import sys
 from typing import Any
 
 import jax
@@ -226,3 +228,16 @@ class KamRhs:
         assert costs is not None
         per_gate = [costs[g] * 3 + OpCost(pm=2, mul=4) for g in self.gates]
         return total(per_gate) + OpCost(div=1)
+
+
+def main(header: str) -> None:
+    """群の並び header ([{"cell", "gates"}] の JSON) の式(10) の左辺を、同じ順に標準出力へ書く。"""
+    found = []
+    for g in json.loads(header):
+        params = CELLS[g["cell"]].param_cls()  # type: ignore[misc]
+        found.append(criterion(g["cell"], g["gates"], params))
+    json.dump(found, sys.stdout)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1])

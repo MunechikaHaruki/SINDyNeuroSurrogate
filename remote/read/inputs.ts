@@ -27,6 +27,7 @@ import { pointsOf, type ExperimentStatus, type PlanEntry, type PointRun, type Ru
 import { experimentStatus } from '../run/status.ts';
 import { type Context, modelOf, planOf, plans, reducedOf, stimulusOf } from './experiments.ts';
 import { errorOf, rebuiltOf, reconstructor } from './comparison.ts';
+import { PROJECT, PYTHON } from '../run/places.ts';
 import { arrayLine, isFraction, line, slopeCompare, trajectory, zoomOf, type Span } from './waves.ts';
 
 /** run の波形の点の番号。run 1 本は入力 1 本なので、波形の点は 0 だけ。 */
@@ -106,6 +107,21 @@ export function compOf(input: InputView, comp: string | undefined): string {
   return chosen;
 }
 
+/** 群（区画の型とゲート）ごとの式(10)の左辺。区画の型の式だけで決まるので、API が立っている間は覚えておく。 */
+const criteria = new Map<string, number | null>();
+
+/** 群の並びの式(10)の左辺（Python の neurosurrogate.physics.kam を、まだ知らない群の分だけ一度起こす）。読めなければ null。 */
+function criteriaOf(groups: { cell: string; gates: string[] }[]): (number | null)[] {
+  const key = (g: { cell: string; gates: string[] }) => `${g.cell}|${g.gates.join(',')}`;
+  const unknown = [...new Map(groups.filter(g => !criteria.has(key(g))).map(g => [key(g), g])).values()];
+  if (unknown.length > 0) {
+    const done = Bun.spawnSync([...PYTHON, '-m', 'neurosurrogate.physics.kam', JSON.stringify(unknown)], { cwd: PROJECT, env: { ...process.env, JAX_PLATFORMS: 'cpu' } });
+    const values = done.exitCode === 0 ? (JSON.parse(done.stdout.toString()) as number[]) : unknown.map(() => null);
+    unknown.forEach((g, i) => criteria.set(key(g), values[i] ?? null));
+  }
+  return groups.map(g => criteria.get(key(g)) ?? null);
+}
+
 /** 系列を全部の点で回し終えたモデルの列（宣言の順）。runs は点ごとの run（宣言の点の順）。models で絞る。 */
 function columnsOf(plan: PlanEntry, found: ExperimentStatus, input: string, models?: string[]): ColumnView[] {
   const list: ColumnView[] = [];
@@ -119,8 +135,21 @@ function columnsOf(plan: PlanEntry, found: ExperimentStatus, input: string, mode
       method: model.method,
       grouping: model.grouping,
       reduced: reducedOf(model),
+      criterion: null,
       runs: ordered(plan, input, status.points).map(r => r.id),
     });
+  }
+  // 群分けの式(10)は群をまたいだ最大。群の並びはモデルの学習の設定から引く
+  const groupsOf = (name: string) => {
+    const config = modelOf(plan, name).config;
+    return config.groups.map(g => ({ cell: config.cell, gates: g.gates }));
+  };
+  const flat = list.flatMap(c => groupsOf(c.model));
+  const values = criteriaOf(flat);
+  let at = 0;
+  for (const c of list) {
+    const mine = values.slice(at, (at += groupsOf(c.model).length));
+    c.criterion = mine.some(v => v === null) ? null : Math.max(...(mine as number[]));
   }
   return list;
 }
