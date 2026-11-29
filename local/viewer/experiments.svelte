@@ -1,11 +1,11 @@
-<!-- 実験のページ。宣言（config/experiments.yaml）の実験 1 つをそのまま見せる：説明と設定（束ねた元のモデル・群分け・仕方・系列の名前と、回し直しの目安）、その下に run の置き場ごとのタブ。
+<!-- 左の experiments を開いたページ。宣言（config/experiments.yaml）の実験 1 つをそのまま見せる：説明と設定（束ねた元のモデル・群分け・仕方・系列の名前と、回し直しの目安）、その下に run の置き場ごとのタブ。
   inputs は入力を選び、その入力の比べ（./inputs.svelte：全モデルの比べ → 選んだモデルの入力と応答 → 1 組 → run の一覧）。比べのカードで詳しく見るモデルを選ぶ。
   models はそのモデルの組み立てと演算の回数（./models.svelte）、parts はそのモデルの学習器の中身（./parts.svelte）で、学習器が 2 つ以上なら parts の中のタブで 1 つずつ開く。
   bench は GPU の実測（./bench.svelte）で、実測を持つ実験にだけ出す。実験を移っても開いているタブを保つ。 -->
 <script lang="ts" module>
-  import type { Experiments, ExperimentView } from '../../../shared/api.ts';
+  import type { Experiments, ExperimentView } from '../../shared/api.ts';
   import { marked } from 'marked';
-  import Section from '../lib/section.svelte';
+  import Section from './lib/section.svelte';
 
   /** 実験のページが受け取るもの。実験（計算する機械が組んだ設定と組の状態。読み直すたびに入れ替わる）、run の数（増えたら読み直す）、比べ方の物差し。 */
   export type ExperimentProps = {
@@ -30,10 +30,10 @@
 </script>
 
 <script lang="ts">
-  import Inputs from './inputs.svelte';
-  import Models from './models.svelte';
-  import Parts from './parts.svelte';
-  import Bench from './bench.svelte';
+  import Inputs from './runs/inputs.svelte';
+  import Models from './runs/models.svelte';
+  import Parts from './runs/parts.svelte';
+  import Bench from './runs/bench.svelte';
 
   let { view, version, measures }: ExperimentProps = $props();
   const tabs = $derived(TABS.filter(t => t !== 'bench' || view.benches.length > 0));

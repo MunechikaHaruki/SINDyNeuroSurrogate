@@ -1,6 +1,6 @@
 <!--
   ビューアの入口と左の目次。置く画面は endpoint（中継の URL。./lib/api.ts）を渡して、このコンポーネントを置くだけにする。
-  ディレクトリは画面と一対一：左の「全体」は ./overview.svelte（run と仕事の一覧）、experiments は ./experiment/（宣言 config/experiments.yaml の実験 1 つのページ page.svelte とタブ）、
+  ディレクトリは画面と一対一：左の「全体」は ./overview.svelte（run と仕事の一覧）、experiments は ./experiments.svelte（宣言 config/experiments.yaml の実験 1 つのページ。タブの部品は run の置き場と同じ名前で ./runs/）、
   reports は ./reports/（実験から結果を抜き出す Svelte の report <名前>.svelte と、YAML で書く report <名前>.yaml。YAML の report の図と計算は同じ名前のディレクトリ <名前>/）。
   画面に出ない仕組み（API への口、URL の # の読み取り、描く部品、report の約束、YAML の report を描く処理）は ./lib/。
   URL の # で開くものを選ぶ：無ければ全体、#<実験の id> で実験、#<report の名前> で report（YAML の report の中の飛び先は #<名前>/<飛び先>）。
@@ -14,7 +14,7 @@
   import type { Experiments, ExperimentView, Job } from '../../shared/api.ts';
   import type { Report, ReportProps } from './lib/report.ts';
   import Overview from './overview.svelte';
-  import Experiment from './experiment/page.svelte';
+  import Experiment from './experiments.svelte';
   import Page from './lib/yaml-page.svelte';
   import { parsePage } from './lib/yaml-page.ts';
 

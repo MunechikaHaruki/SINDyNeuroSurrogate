@@ -1,4 +1,4 @@
-// ビューアの置き方の検査：ディレクトリは画面と一対一（experiment/・reports/）と、画面に出ない仕組みの lib/ だけ。実験と report の名前は URL の # で重ならず、
+// ビューアの置き方の検査：ディレクトリは実験のページのタブの部品 runs/、report の reports/、画面に出ない仕組みの lib/ だけ。実験と report の名前は URL の # で重ならず、
 // Svelte の report は在る実験を読み、YAML の report は型と飛び先が合い、実験のページのタブは run の置き場の名前で、
 // ビューアの外から引くのは口の型と元のモデルの物理定数と、local/package.json の依存だけ。
 import { expect, test } from 'bun:test';
@@ -8,7 +8,7 @@ import type { Plans } from '../../shared/spec.ts';
 import { anchorsOf, labelsOf, linksOf, parsePage, refsOf, textsOf } from './lib/yaml-page.ts';
 import type { Report } from './lib/report.ts';
 
-/** run の置き場（runs/ の直下）の名前。実験のページ experiment/ は page とこの名前のタブだけを置く。 */
+/** run の置き場（runs/ の直下）の名前。タブの部品 runs/ はこの名前だけを置く。 */
 const KINDS = ['parts', 'models', 'inputs', 'bench'];
 /** 研究コードの repo。 */
 const CODE = resolve(import.meta.dir, '../..');
@@ -49,9 +49,9 @@ function svelteReport(name: string): Report {
   return new Function(`return ${source.slice(start, source.indexOf('};', start) + 1)}`)() as Report;
 }
 
-test('the directories follow the screen (experiment/, reports/) with the invisible machinery in lib/', () => {
+test('the directories are the tabs runs/, the reports reports/ and the invisible machinery lib/', () => {
   const dirs = readdirSync(import.meta.dir, { withFileTypes: true }).filter(e => e.isDirectory());
-  expect(dirs.map(e => e.name).sort()).toEqual(['experiment', 'lib', 'reports']);
+  expect(dirs.map(e => e.name).sort()).toEqual(['lib', 'reports', 'runs']);
 });
 
 test('reports/ holds Svelte reports, YAML reports and the figure directories of YAML reports only', () => {
@@ -99,9 +99,8 @@ test('each YAML report fits the type, its references and links point at what exi
   expect(problems).toEqual([]);
 });
 
-test('experiment/ holds the page and tabs named after the places of runs (parts, models, inputs, bench)', () => {
-  for (const name of names('experiment'))
-    expect([...KINDS, 'page'], `experiment/${name} は run の置き場の名前でない`).toContain(name);
+test('runs/ holds the tabs named after the places of runs (parts, models, inputs, bench)', () => {
+  for (const name of names('runs')) expect(KINDS, `runs/${name} は run の置き場の名前でない`).toContain(name);
 });
 
 /** ビューアの外で引いてよいもの：口の型と、元のモデルの物理定数（その場で計算する図が使う）。 */

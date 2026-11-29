@@ -19,7 +19,7 @@ HH 型マルチコンパートメントニューロンの一部ノードを SIND
 | 入口。送る spec を組んで `local/experiments/resolved/` に書く（write）、古くないか確かめる（check） | `local/resolve.ts` |
 | 手元の側の通信。計算する機械へ ssh でコードを送り、イメージを用意して API を立て、段取りとテストを回す script | `local/remote.sh` |
 | 入口で、使う側の一つ。エージェント用の CLI（API の実験の目次を読み、実験を状態ごとに並べて書く） | `local/cli.ts` |
-| 使う側の一つ。結果を描くビューア（Svelte のコンポーネント）。入口と左の目次 `local/viewer/viewer.svelte` を、中継の URL を渡して画面に置く。ディレクトリは画面と一対一：左の「全体」（run と仕事の一覧）は `local/viewer/overview.svelte`、experiments は `local/viewer/experiment/`（宣言の実験 1 つのページ `page.svelte` と、run の置き場と同じ名前のタブ）、reports は `local/viewer/reports/`（実験から結果を抜き出す `<名前>.svelte` と YAML で書く `<名前>.yaml`。YAML の report の図と計算は同じ名前のディレクトリ）。画面に出ない仕組み（API への口 `api.ts`、描く部品、report の約束、YAML の report を描く処理）は `local/viewer/lib/`。置き方は `local/viewer/viewer.test.ts` | `local/viewer/` |
+| 使う側の一つ。結果を描くビューア（Svelte のコンポーネント）。入口と左の目次 `local/viewer/viewer.svelte` を、中継の URL を渡して画面に置く。ディレクトリは画面と一対一：左の「全体」（run と仕事の一覧）は `local/viewer/overview.svelte`、experiments は `local/viewer/experiments.svelte`（宣言の実験 1 つのページ。タブの部品は run の置き場と同じ名前で `local/viewer/runs/`）、reports は `local/viewer/reports/`（実験から結果を抜き出す `<名前>.svelte` と YAML で書く `<名前>.yaml`。YAML の report の図と計算は同じ名前のディレクトリ）。画面に出ない仕組み（API への口 `api.ts`、描く部品、report の約束、YAML の report を描く処理）は `local/viewer/lib/`。置き方は `local/viewer/viewer.test.ts` | `local/viewer/` |
 | 手元の TS の npm の依存（宣言のスキーマと、ビューアの Svelte と図） | `local/package.json`、`local/bun.lock` |
 | 宣言から組んだ、送る spec.json そのものと、テスト専用の学習の設定 `tests.json` と、宣言の写し `plans.json`（生成物。手で書き換えない。計算する機械の側は `SINDY_RESOLVED` でその場所を受け取る） | `local/experiments/resolved/` |
 | 手元と計算する機械が受け渡す形（行きの spec と run の一覧と状態 `spec.ts`、spec の鍵 `hash.ts`、API の口と返事 `api.ts`、run のファイルの形と置き場と読み方 `runs.ts`（読むのは計算する機械だけ）） | `shared/` |
