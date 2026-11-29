@@ -131,8 +131,17 @@ export type InputsReply = {
   spikes: { original: SpikeTrain[]; columns: Record<string, SpikeTrain[]> };
   pair: PairCompare | null;
   whole: WholeWaves | null;
-  /** 列ごと（キーはモデルの名前）・掃引の点ごとの、選んだ区画の発火の比べ。count は 0 mV を上向きに横切った数（原系・列）、gamma は Γ とその式の各項（どちらも発火しないか、原系か列が発散した点では null）、diverged は列が発散したか。 */
-  crossings: Record<string, { count: [number, number]; gamma: Coincidence | null; diverged: boolean }[]>;
+  /** 列ごと（キーはモデルの名前）・掃引の点ごとの、選んだ区画の発火の比べ。count は 0 mV を上向きに横切った数（原系・列）、gamma は Γ とその式の各項（どちらも発火しないか、原系か列が発散した点では null）、peak は山（0 mV を越えた発火の最大値）の平均の差 [mV]（置換系 − 原系）、lastShift は両方にある最後の山の時刻のずれの大きさ [ms]（決まらなければ null）、diverged は列が発散したか。 */
+  crossings: Record<
+    string,
+    {
+      count: [number, number];
+      gamma: Coincidence | null;
+      peak: number | null;
+      lastShift: number | null;
+      diverged: boolean;
+    }[]
+  >;
 };
 
 /** モデルのページの頼み方。model は宣言の名前（実験の models の一覧）。 */

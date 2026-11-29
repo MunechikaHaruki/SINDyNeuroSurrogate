@@ -402,6 +402,8 @@ export function inputs(ctx: Context, request: InputsRequest): InputsReply {
         (metrics.crossings[c.model] ?? []).map((row, k) => ({
           count: row.count,
           gamma: row.gamma,
+          peak: row.peak,
+          lastShift: row.lastShift,
           diverged: metrics.pairs[c.model]?.[k]?.diverged ?? false,
         })),
       ]),
