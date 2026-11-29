@@ -1,6 +1,6 @@
-<!-- theory のページ（theory.yaml）の NEURO2026 の節の図。図の名前 name を受けて描く：発表した形の 1 刻みを mermaid で。回し直しの結果は実験のページ（../neuro2026.svelte）がその場で読んで見せる。 -->
+<!-- YAML の report theory（../theory.yaml）の NEURO2026 の節の図。図の名前 name を受けて描く：発表した形の 1 刻みを mermaid で。回し直しの結果は Svelte の report（../neuro2026.svelte）がその場で読んで見せる。 -->
 <script lang="ts">
-  import { mermaid } from '../kit/mermaid.ts';
+  import { mermaid } from '../../lib/mermaid.ts';
 
   /** 描く図の名前（../theory.yaml の NEURO2026 の節の figure）。 */
   let { name }: { name: string } = $props();

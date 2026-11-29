@@ -12,10 +12,10 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { MEASURES, TESTS, trainSeries, type ModelDecl, type Series } from './experiments/schema/base.ts';
-import { EXPERIMENTS, GROUPS, type GroupedPlan } from './experiments/schema/experiments.ts';
+import { EXPERIMENTS } from './experiments/schema/experiments.ts';
 import { hashOf, inputKey } from '../shared/hash.ts';
 import { FORMATS, pointsOf, type Device, type Group, type Input, type Plans, type Spec } from '../shared/spec.ts';
-import type { Bench } from './experiments/schema/schema.ts';
+import type { Bench, Plan } from './experiments/schema/schema.ts';
 
 /** 送る spec.json の置き場。 */
 export const RESOLVED = fileURLToPath(new URL('./experiments/resolved', import.meta.url));
@@ -103,7 +103,7 @@ export function benchSpec(series: Series, surrogate: string | null, bench: Bench
 }
 
 /** 実験が送る spec.json を、resolved/ の下のパス → 中身で並べる。 */
-export function resolved(plan: GroupedPlan): Record<string, Spec> {
+export function resolved(plan: Plan): Record<string, Spec> {
   const files: Record<string, Spec> = {};
   /** パスに spec を置く。同じパスに違う中身が来たら投げる（名前に出ない違いがあり、片方が黙って消えて指す側が引けなくなるのを防ぐ）。 */
   const put = (path: string, spec: Spec) => {
@@ -143,10 +143,9 @@ function testConfigs(): Record<string, ModelDecl['config']> {
   return Object.fromEntries(Object.entries(TESTS).map(([name, train]) => [name, train.config]));
 }
 
-/** 宣言の写し。実験群と実験を宣言の順に、比べ方の物差しと一緒に。 */
+/** 宣言の写し。実験を宣言の順に、比べ方の物差しと一緒に。 */
 export function plans(): Plans {
   return {
-    groups: Object.entries(GROUPS).map(([name, description]) => ({ name, description })),
     experiments: EXPERIMENTS,
     measures: MEASURES,
   };
@@ -204,7 +203,7 @@ function main([name]: string[]): void {
         `テスト: ${Object.keys(TESTS).join(' ')}`,
         ...EXPERIMENTS.map(
           e =>
-            `${e.group} の ${e.id}: モデル ${e.models.map(m => m.name).join(' ')}／系列 ${Object.keys(e.series).join(' ')}`,
+            `${e.id}: モデル ${e.models.map(m => m.name).join(' ')}／系列 ${Object.keys(e.series).join(' ')}`,
         ),
       ].join('\n'),
     );

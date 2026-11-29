@@ -3,16 +3,11 @@
 // 手元の側の中心。resolve.ts（送る spec を組む）と画面は、ここが返す解決済みの実験だけを使う。計算する機械（../../../remote/）は読まない。
 import { trainSeries, type Series } from './base.ts';
 import { pointsOf } from '../../../shared/spec.ts';
-import { groupPlans, type Plan } from './schema.ts';
+import { plansOf, type Plan } from './schema.ts';
 import declared from '../config/experiments.yaml';
 
-/** 実験 1 つ。解決済みの実験に、宣言を置いた実験群の名前を添える。画面は実験群ごとに実験を並べる。 */
-export type GroupedPlan = Plan & { group: string };
-
-/** 実験群の名前 → description。 */
-export const GROUPS: Record<string, string> = {};
-/** 実験。実験群の順、実験群の中は書いた順。 */
-export const EXPERIMENTS: GroupedPlan[] = [];
+/** 実験。書いた順。 */
+export const EXPERIMENTS: Plan[] = [];
 
 /** 鍵を並べ替えた JSON。差分の書き順で中身の比較がずれないようにする。 */
 function sorted(value: unknown): string {
@@ -42,11 +37,7 @@ export function withTraining(plan: Plan): Plan {
   return { ...plan, series: { ...train, ...plan.series }, pairs: [...pairs, ...plan.pairs] };
 }
 
-for (const group of groupPlans(declared)) {
-  GROUPS[group.name] = group.description;
-  for (const plan of group.plans.map(withTraining)) {
-    if (EXPERIMENTS.some(e => e.id === plan.id))
-      throw new Error(`${group.name} の ${plan.id}：実験の id がほかの実験と重なる`);
-    EXPERIMENTS.push({ ...plan, group: group.name });
-  }
+for (const plan of plansOf(declared).map(withTraining)) {
+  if (EXPERIMENTS.some(e => e.id === plan.id)) throw new Error(`${plan.id}：実験の id がほかの実験と重なる`);
+  EXPERIMENTS.push(plan);
 }

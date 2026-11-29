@@ -1,4 +1,4 @@
-<!-- theory のページ（theory.yaml）の、縮約モデル群を足切りする図。ページ（page.svelte）が図の名前 name を渡し、その図を描く。計算は隣の Traub（traub.ts）。 -->
+<!-- YAML の report theory（../theory.yaml）の、縮約モデル群を足切りする図。ページ（../../lib/yaml-page.svelte）が図の名前 name を渡し、その図を描く。計算は隣の TS の Traub（traub.ts）。 -->
 <script lang="ts">
   import { equilibria, psiPartitions, type GateName, type Partition } from './traub.ts';
 

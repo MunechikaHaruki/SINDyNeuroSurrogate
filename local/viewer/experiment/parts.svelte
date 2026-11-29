@@ -1,4 +1,4 @@
-<!-- 学習器 1 本（runs/parts/<学習器>/）の部品。実験群のページがモデル 1 本の下に並べる。学習器が答える問いの順に、上から：
+<!-- 学習器 1 本（runs/parts/<学習器>/）の部品。実験のページが parts のタブに置く。学習器が答える問いの順に、上から：
   組み立て（spec.json。学習器の式（潜在の微分と decoder）と圧縮器の式、設定の表（PCA は寄与率、AE は隠れ層の幅も）、この学習器を使うモデルと学習した入力の名前）、
   圧縮「ゲート空間のどの向きへ潰すか」（学習データの軌道と圧縮の軸、AE は encoder の等高線）、
   右辺「z の動きを式で表せるか」（学習した式、定常値と時定数、(V, z) 平面の流れ）。
@@ -7,15 +7,15 @@
   ゲート空間の学習データの軌道は、描く区画と時間の範囲（幅と始まり）を圧縮のカードの操作欄で選び、最初は学習した最初の区画の先頭 1000 ms。 -->
 <script lang="ts" module>
   import type { ExperimentView, GateField, GateRebuild, PartsReply, RhsField } from '../../../shared/api.ts';
-  import { ask } from '../api.ts';
-  import { later, SETTLE, span } from '../frame/selection.svelte.ts';
+  import { ask } from '../lib/api.ts';
+  import { later, SETTLE, span } from '../lib/selection.svelte.ts';
   import * as Plot from '@observablehq/plot';
-  import { lineChart } from '../kit/charts.ts';
-  import { math } from '../kit/tex.ts';
-  import { axis, plot, PLOT_BASE, type Size } from '../kit/plot.ts';
-  import { PALETTE, SERIES } from '../kit/palette.ts';
-  import Card from '../kit/Card.svelte';
-  import { summaryValue } from '../frame/text.ts';
+  import { lineChart } from '../lib/charts.ts';
+  import { math } from '../lib/tex.ts';
+  import { axis, plot, PLOT_BASE, type Size } from '../lib/plot.ts';
+  import { PALETTE, SERIES } from '../lib/palette.ts';
+  import Card from '../lib/Card.svelte';
+  import { summaryValue } from '../lib/text.ts';
   import { equationTex, gateColor, gateDomain, gateTex, gridEdges, levelsOn, partTex, pcaTex, spaceOn, WIDTHS, windowOf, arcTicks, flatRows, symmetricLimit } from './parts.ts';
 
   /**

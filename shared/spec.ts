@@ -125,7 +125,8 @@ export type PlanBench = { name: string; model: string | null; series: string; ce
 /** 宣言の実験 1 つ。groupings と methods は画面が絞り込みに使う名前。モデルと系列の名前は実験の中で一意。 */
 export type PlanEntry = {
   id: string;
-  group: string;
+  /** 何を回して何を見るかの一文。 */
+  description: string;
   groupings: string[];
   methods: string[];
   models: PlanModel[];
@@ -135,10 +136,9 @@ export type PlanEntry = {
 };
 /**
  * 宣言の写し（resolved/plans.json）。手元が宣言から書き、計算する機械が実験の画面の答え（設定、目次、並びの順）を組むのに読む。run の同一性には入らない。
- * groups と experiments は宣言の順、measures は比べ方の物差し（Γ の許容幅 Δ [ms]）。
+ * experiments は宣言の順、measures は比べ方の物差し（Γ の許容幅 Δ [ms]）。
  */
 export type Plans = {
-  groups: { name: string; description: string }[];
   experiments: PlanEntry[];
   measures: { coincidence_window: number };
 };

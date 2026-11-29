@@ -80,31 +80,27 @@ function runningOf(found: ExperimentStatus): number {
   return [...found.models, ...found.pairs].filter(r => r.state === 'running').length;
 }
 
-/** 実験の目次。実験群と実験は宣言の順。 */
+/** 実験の目次。実験は宣言の順。 */
 export function experiments(runs: string): Experiments {
   const all = plans();
   let running = 0;
-  const groups = all.groups.map(group => ({
-    ...group,
-    experiments: all.experiments
-      .filter(e => e.group === group.name)
-      .map(plan => {
-        const found = experimentStatus(runs, plan.id);
-        running += runningOf(found);
-        return {
-          id: plan.id,
-          progress: progressOf(plan, found),
-          runs: {
-            parts: learnedOf(plan, found).map(r => r.name),
-            models: plan.models.map(m => m.name),
-            inputs: Object.keys(plan.series),
-            bench: plan.benches.map(b => b.name),
-          },
-        };
-      }),
-  }));
+  const entries = all.experiments.map(plan => {
+    const found = experimentStatus(runs, plan.id);
+    running += runningOf(found);
+    return {
+      id: plan.id,
+      description: plan.description,
+      progress: progressOf(plan, found),
+      runs: {
+        parts: learnedOf(plan, found).map(r => r.name),
+        models: plan.models.map(m => m.name),
+        inputs: Object.keys(plan.series),
+        bench: plan.benches.map(b => b.name),
+      },
+    };
+  });
   return {
-    groups,
+    experiments: entries,
     running,
     runs: scan(runs).length,
     measures: { coincidenceWindow: all.measures.coincidence_window, gammaLine: GAMMA_LINE },
@@ -220,7 +216,7 @@ export function experiment(runs: string, id: string): ExperimentView {
   }
   return {
     id,
-    group: plan.group,
+    description: plan.description,
     setup: setupOf(plan, all.measures.coincidence_window),
     rerun: rerunCost(found, scan(runs)),
     inputs: Object.keys(plan.series),

@@ -1,6 +1,6 @@
-// theory のページの宣言 theory.yaml の型（zod）と、ラベル・参照・リンクの拾い方。ページ（page.svelte）と置き方の検査（../viewer.test.ts）が使うので、Svelte も CSS も引かない。
+// YAML の report（../reports/<名前>.yaml）の型（zod）と、ラベル・参照・リンクの拾い方。ページ（yaml-page.svelte）と置き方の検査（../viewer.test.ts）が使うので、Svelte も CSS も引かない。
 // 宣言は頭の文書（道案内と原典）と、本文（節の題 → 部品の並び。書いた順に描く）からなる。
-// 部品は式・定義・定理・図・表だけで、図は名前で同じ名前のディレクトリの figures.svelte に描かせる（実験群は run の答えの図、theory はその場で計算する図）。
+// 部品は式・定義・定理・図・表だけで、図は名前で同じ名前のディレクトリの figures.svelte に描かせる（YAML の report の、その場で計算する図）。
 import { parseAllDocuments } from 'yaml';
 import { z } from 'zod';
 
@@ -37,19 +37,16 @@ export type Block = z.infer<typeof Block>;
 
 /** 本文。節の題 → 部品の並び。 */
 const Body = z.record(z.string(), z.array(Block));
-/** 頭の文書。道案内 description、原典 sources、実験群のページなら実験ごとの説明 experiments（実験の id → 何を回して何を見るかの一文）。 */
+/** 頭の文書。道案内 description と原典 sources。 */
 const Front = z.strictObject({
   description: text,
   sources: z.array(text).optional(),
-  experiments: z.record(z.string(), text).optional(),
 });
 
 export type Page = {
   /** 頭の文書の道案内。 */
   description: string;
   sources: string[];
-  /** 実験の id → 説明。実験群のページだけが持つ。 */
-  experiments: Record<string, string>;
   /** 節を書いた順に。 */
   sections: [title: string, blocks: Block[]][];
 };
@@ -65,7 +62,6 @@ export function parsePage(source: string): Page {
   return {
     description: front.description,
     sources: front.sources ?? [],
-    experiments: front.experiments ?? {},
     sections: Object.entries(Body.parse(docs[1])),
   };
 }

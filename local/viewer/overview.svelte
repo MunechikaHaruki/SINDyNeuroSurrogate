@@ -1,6 +1,6 @@
 <!-- run の一覧のページ（実験を選んでいないとき）。比べ方の物差し、計算中と失敗の仕事、計算する機械の runs/ の全 run。 -->
 <script lang="ts" module>
-  import type { Experiments, Job, JobState, RegistryReply, RunKind } from '../../../shared/api.ts';
+  import type { Experiments, Job, JobState, RegistryReply, RunKind } from '../../shared/api.ts';
 
   /** run の置き場（runs/ の直下）。左の目次と URL と同じ名前で絞る。 */
   const PLACES: RunKind[] = ['parts', 'models', 'inputs', 'bench'];
@@ -15,9 +15,9 @@
 </script>
 
 <script lang="ts">
-  import Card from '../kit/Card.svelte';
-  import { call } from '../api.ts';
-  import { later } from './selection.svelte.ts';
+  import Card from './lib/Card.svelte';
+  import { call } from './lib/api.ts';
+  import { later } from './lib/selection.svelte.ts';
 
   let { tick, measures, launch }: { tick: number; measures: Experiments['measures']; launch: (job: Job) => void } = $props();
 

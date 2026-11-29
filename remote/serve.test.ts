@@ -84,11 +84,10 @@ const KAM_PART: Spec = {
 const KAM_MODEL: Spec = { ...MODEL, parts: [hashOf(KAM_PART)] } as Spec;
 const REPLACED: Spec = { ...ORIGINAL, model: { surrogate: hashOf(MODEL), replace_targets: ['soma'] } };
 const PLANS: Plans = {
-  groups: [{ name: 'g', description: '群' }],
   experiments: [
     {
       id: 'e',
-      group: 'g',
+      description: '実験 e',
       groupings: ['h'],
       methods: ['pca'],
       models: [
@@ -109,7 +108,7 @@ const PLANS: Plans = {
     },
     {
       id: 'k',
-      group: 'g',
+      description: '実験 k',
       groupings: ['m+h'],
       methods: ['kam'],
       models: [
@@ -278,13 +277,14 @@ async function post<T>(op: string, body: unknown): Promise<{ status: number; rep
 
 test('the experiments come in the declared order with their progress and run names', async () => {
   const { reply } = await post<Experiments>('experiments', {});
-  expect(reply.groups.map(g => g.name)).toEqual(['g']);
-  expect(reply.groups[0].experiments[0]).toMatchObject({
+  expect(reply.experiments.map(e => e.id)).toEqual(['e', 'k']);
+  expect(reply.experiments[0]).toMatchObject({
     id: 'e',
+    description: '実験 e',
     progress: '途中',
     runs: { models: ['m'], inputs: ['s', 'w', 'v'], bench: [] },
   });
-  expect(reply.groups[0].experiments[0].runs.parts).toHaveLength(1);
+  expect(reply.experiments[0].runs.parts).toHaveLength(1);
   expect(reply.measures.coincidenceWindow).toBe(2);
 });
 

@@ -1,9 +1,9 @@
 <!--
-  実験群のページの部品の並びを描く。形は ./page.ts が縛る。文の欄は数式・太字・リンク・@ラベル を HTML にし、図は渡された figure に名前を渡して描かせる。
+  YAML の report の部品の並びを描く。形は ./yaml-page.ts が縛る。文の欄は数式・太字・リンク・@ラベル を HTML にし、図は渡された figure に名前を渡して描かせる。
 -->
 <script lang="ts" module>
   import { marked } from 'marked';
-  import { math, texText } from '../kit/tex.ts';
+  import { math, texText } from './tex.ts';
 
   /** ラベルの表示と飛び先。 */
   export type Names = Map<string, { text: string; href: string }>;
@@ -39,8 +39,8 @@
 
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import Card from '../kit/Card.svelte';
-  import type { Block } from './page.ts';
+  import Card from './Card.svelte';
+  import type { Block } from './yaml-page.ts';
 
   let {
     blocks,
@@ -128,7 +128,7 @@
 {/each}
 
 <style>
-  /* 色は ../kit/palette.ts と同じ値 */
+  /* 色は ./palette.ts と同じ値 */
   .def {
     padding: 0.5rem 1rem 0.25rem;
   }

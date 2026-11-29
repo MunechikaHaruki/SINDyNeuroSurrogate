@@ -1,6 +1,6 @@
-// 実験の宣言（config/experiments.yaml）。frontmatter（description）の文書と、群 → 実験の文書の二つ。群はビューアのページの単位で、道案内の一文 description と実験の並び experiments を持つ。
+// 実験の宣言（config/experiments.yaml）。frontmatter（description）の文書と、実験の並び experiments の文書の二つ。
 // 実験は欄を全部自分で書く。学習器は名前（base.ts の learnerDiff の文法）で、系列は基準からの差分で指し、系列の名前は中身から付く（seriesName）。実験どうしで同じものは YAML のアンカー（&名前・*名前・<<:）で使い回し、ここは上書きの規則を持たない。
-// 書ける欄はここの Setting、差分に書ける欄は送る形（base.ts の型）が決める。何を回して何を見る実験かの説明はビューアの側（local/viewer/pages/）が持つ。
+// 書ける欄はここの Setting、差分に書ける欄は送る形（base.ts の型）が決める。実験ごとに、何を回して何を見るかの一文 description を書く（測った数値は書かない）。
 // 返すのはモデルと系列を値で持つ解決済みの実験（Plan）だけで、resolve.ts と画面は宣言の形を知らない。
 import { z } from 'zod';
 import { Patch, SeriesRef, groupings, inputOf, learnerOf, modelFrom, parsed, type ModelDecl, type Series } from './base.ts';
@@ -8,11 +8,18 @@ import { Patch, SeriesRef, groupings, inputOf, learnerOf, modelFrom, parsed, typ
 /** 細胞の数。1 刻みのカーネルのブロック（128 細胞）の倍数。 */
 const Cells = z.array(z.number().int().positive().multipleOf(128)).nonempty();
 
-/** 実験の欄。learners は学習器の名前（kam、pca-sindy など）、train は学習の電流（学習器の data）への差分で、実験のどのモデルも同じ学習の入力を使う。
+/** 測った数値の書き方。説明には書かず、結果はビューアが runs から出す。 */
+const MEASURED = /\d\s*(mV|ms|µA|%|回|分|秒)/;
+
+/** 実験の欄。description は何を回して何を見るかの一文、learners は学習器の名前（kam、pca-sindy など）、train は学習の電流（学習器の data）への差分で、実験のどのモデルも同じ学習の入力を使う。
  * groupings は群分けの名前の並びか `{ all: ゲート }`（その全部の群分け）、inputs は評価の系列の基準からの差分（掃引 sweep と置き換える区画 replace_targets もここに書く）。
  * bench の series は系列の名前（中身から付いたもの）。
  * bench は GPU の実測で、系列 series ごとに元のモデルと全部のモデルを細胞の数 cells で測る（ncu なら Nsight Compute で 1 刻みのカーネルも）。 */
 const Setting = z.strictObject({
+  description: z
+    .string()
+    .min(1)
+    .refine(d => !MEASURED.test(d), '説明に測った数値がある（結果はビューアが出す）'),
   learners: z.array(z.string()).nonempty(),
   train: Patch.optional(),
   groupings: z.union([
@@ -34,6 +41,7 @@ export type Model = ModelDecl & { method: string; grouping: string };
  * groupings と methods は画面が絞り込みに使う名前の並び。名前は実験の中で一意。 */
 export type Plan = {
   id: string;
+  description: string;
   groupings: string[];
   methods: string[];
   models: Model[];
@@ -43,20 +51,17 @@ export type Plan = {
   benches: Bench[];
 };
 
-/** 群 1 つ。 */
-const Group = z.strictObject({
-  description: z.string().min(1),
-  experiments: z.record(z.string(), Setting).refine(e => Object.keys(e).length > 0, 'experiments が空'),
-});
 /** 宣言のファイルの二つの文書。 */
 const Document = z.tuple([
   z.strictObject({ description: z.string().min(1) }),
-  z.strictObject({ groups: z.record(z.string(), Group).refine(g => Object.keys(g).length > 0, 'groups が空') }),
+  z.strictObject({
+    experiments: z.record(z.string(), Setting).refine(e => Object.keys(e).length > 0, 'experiments が空'),
+  }),
 ]);
 
 /** 解決済みの実験を組む。回す組は 学習器 × 群分け × 系列 の直積。 */
 export function build(where: string, id: string, setting: Setting): Plan {
-  const { learners, train, groupings: grouping, inputs, bench } = setting;
+  const { description, learners, train, groupings: grouping, inputs, bench } = setting;
   const groupingList = Array.isArray(grouping) ? grouping : groupings(grouping.all);
   const series: Record<string, Series> = {};
   for (const ref of inputs) {
@@ -77,16 +82,12 @@ export function build(where: string, id: string, setting: Setting): Plan {
     for (const model of [null, ...models.map(m => m.name)])
       benches.push({ name: `${model ?? 'original'}@${s}`, model, series: s, cells: bench!.cells, ncu: bench!.ncu });
   }
-  return { id, groupings: groupingList, methods: learners, models, series, pairs, benches };
+  return { id, description, groupings: groupingList, methods: learners, models, series, pairs, benches };
 }
 
-/** 宣言を群ごとの解決済みの実験にする（群も実験も書いた順）。doc は宣言の YAML を読んだ二つの文書。 */
-export function groupPlans(doc: unknown): { name: string; description: string; plans: Plan[] }[] {
+/** 宣言を解決済みの実験の並びにする（書いた順）。doc は宣言の YAML を読んだ二つの文書。 */
+export function plansOf(doc: unknown): Plan[] {
   const where = 'config/experiments.yaml';
   const [, body] = parsed(Document, where, doc);
-  return Object.entries(body.groups).map(([name, group]) => ({
-    name,
-    description: group.description,
-    plans: Object.entries(group.experiments).map(([id, setting]) => build(`${where} の ${name} の ${id}`, id, setting)),
-  }));
+  return Object.entries(body.experiments).map(([id, setting]) => build(`${where} の ${id}`, id, setting));
 }

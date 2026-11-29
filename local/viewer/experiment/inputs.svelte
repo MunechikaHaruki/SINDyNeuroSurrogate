@@ -1,4 +1,4 @@
-<!-- 入力 1 本の部品。実験群のページが入力の切り替えの下に置く。実験の系列 1 つ（runs/inputs/<入力>/ の、元のモデルと置き換えた列の run）で、問い「この入力で、置換系は元の発火を保つか」を、全体のざっくりした値から 1 本ずつの詳しい図の順に、上から：
+<!-- 入力 1 本の部品。実験のページが inputs のタブの入力の切り替えの下に置く。実験の系列 1 つ（runs/inputs/<入力>/ の、元のモデルと置き換えた列の run）で、問い「この入力で、置換系は元の発火を保つか」を、全体のざっくりした値から 1 本ずつの詳しい図の順に、上から：
   元の発火を保つか（回し終えたモデル × 掃引の値の Γ のヒートマップ。全部の点で Γ が値以上か、群分けの KAM の式(10)が値以下か、減らした状態の数でモデルを間引く。下で重ねるモデルと詳しく見るモデルを選ぶ操作もここにまとめる）、
   入力と応答（掃引の点と区画を操作欄で選び、元の発火を保つかで選んだモデルを重ねて、注入電流、同じ時間軸の膜電位、発火の帯、その点の発火の数と Γ の各項。元のモデルの全区画の波形は畳んで同じカードに）、
   1 組（元の発火を保つかで選んだ詳しく見るモデル 1 本の、同じ時間の範囲で、潜在ごとに z と (V, z) 平面、その直下に元の状態を右辺に入れた傾き、下に圧縮で元のゲートに戻せるか）。傾きと圧縮は「何が小さいか」を見るもので、ずれの原因の判定ではない。
@@ -9,13 +9,13 @@
   import { gammaCurves, keepsGamma, type GammaPoint } from './inputs.ts';
   import { rebuiltChart, ZOOMS } from './parts.svelte';
   import * as Plot from '@observablehq/plot';
-  import { axis, plot, PLOT_BASE, type Size } from '../kit/plot.ts';
-  import { PALETTE } from '../kit/palette.ts';
-  import { later, Selection, SETTLE } from '../frame/selection.svelte.ts';
-  import { ask } from '../api.ts';
-  import { lineChart, pathChart, responseChart, seriesLegend, spikeRowChart, stimulusChart, valueExtent, type SpikeMark, type Trace } from '../kit/charts.ts';
-  import Card from '../kit/Card.svelte';
-  import { summaryValue } from '../frame/text.ts';
+  import { axis, plot, PLOT_BASE, type Size } from '../lib/plot.ts';
+  import { PALETTE } from '../lib/palette.ts';
+  import { later, Selection, SETTLE } from '../lib/selection.svelte.ts';
+  import { ask } from '../lib/api.ts';
+  import { lineChart, pathChart, responseChart, seriesLegend, spikeRowChart, stimulusChart, valueExtent, type SpikeMark, type Trace } from '../lib/charts.ts';
+  import Card from '../lib/Card.svelte';
+  import { summaryValue } from '../lib/text.ts';
 
   let {
     view,
@@ -28,7 +28,7 @@
     input: string;
     version: number;
     measures: Experiments['measures'];
-    /** 詳しく見るモデル（元の発火を保つかで選んだもの）の名前を外へ渡す。実験群のページがモデルと学習器を描くのに使う。 */
+    /** 詳しく見るモデル（元の発火を保つかで選んだもの）の名前を外へ渡す。実験のページが models と parts のタブで使う。 */
     focused?: string;
   } = $props();
 

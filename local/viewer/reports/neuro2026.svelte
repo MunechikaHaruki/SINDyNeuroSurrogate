@@ -1,21 +1,24 @@
-<!-- 実験群 neuro2026 のページ。NEURO2026 で発表した形を今の研究コードで回し直した結果を、計算する機械からその場で読んで見せる（19 区画の soma を置き換えた系列、学習の系列でない最初の入力）：
-  原系との差の表（掃引の点ごとの Γ、発火回数、山の高さの差、最後の山の時刻のずれ）と、点ごとの膜電位（原系と置換系）。発表した形の式と、発表時との比べの表は theory のページ（theory.yaml の NEURO2026 の節）にある。 -->
+<!-- report。NEURO2026 で発表した形を今の研究コードで回し直した結果（実験 neuro2026-rerun）を、計算する機械からその場で読んで見せる（19 区画の soma を置き換えた系列、学習の系列でない最初の入力）：
+  原系との差の表（掃引の点ごとの Γ、発火回数、山の高さの差、最後の山の時刻のずれ）と、点ごとの膜電位（原系と置換系）。発表した形の式と、発表時との比べの表は YAML の report theory（theory.yaml の NEURO2026 の節）にある。 -->
 <script lang="ts" module>
-  /** 実験群 neuro2026 の実験の id → 何を回して何を見るかの一文。実験のページの頭に出す。 */
-  export const experiments: Record<string, string> = {
-    'neuro2026-rerun': 'NEURO2026 で発表した形（6 ゲートを 1 つの AutoEncoder で潜在 5 本へ縮め、右辺を SINDy で同定する。19 区画の軌道で学習する）を今の研究コードで回し直し、19 区画の soma を置き換えて発表時の結果と比べる。',
+  import type { Report } from '../lib/report.ts';
+
+  export const report: Report = {
+    description: 'NEURO2026 の形を回し直した結果を、発表時と同じ物差しで並べる',
+    experiments: ['neuro2026-rerun'],
   };
 </script>
 
 <script lang="ts">
   import type { InputsReply } from '../../../shared/api.ts';
-  import { lineChart } from '../kit/charts.ts';
-  import { plot } from '../kit/plot.ts';
-  import Card from '../kit/Card.svelte';
-  import { ask } from '../api.ts';
-  import type { ExperimentProps } from '../frame/experiment.svelte';
+  import { lineChart } from '../lib/charts.ts';
+  import { plot } from '../lib/plot.ts';
+  import Card from '../lib/Card.svelte';
+  import { ask } from '../lib/api.ts';
+  import type { ReportProps } from '../lib/report.ts';
 
-  let { view, version, measures }: ExperimentProps = $props();
+  let { views, version, measures }: ReportProps = $props();
+  const view = $derived(views[0]!);
 
   /** 見せる系列：学習の系列でない最初の入力。列はそれを回し終えたモデル。 */
   const trains = $derived(new Set(view.models.map(m => m.train).filter((t): t is string => t !== null)));

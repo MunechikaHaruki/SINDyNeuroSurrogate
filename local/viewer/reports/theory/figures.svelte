@@ -1,4 +1,4 @@
-<!-- theory のページ（theory.yaml）の図。ページ（page.svelte）が図の名前 name を渡し、その場で計算する図を描く：Traub と KAM の式の図は kam.svelte、縮約との比較は comparison.svelte、足切りは screening.svelte、NEURO2026 で発表した形の 1 刻みは neuro2026.svelte。 -->
+<!-- YAML の report theory（../theory.yaml）の図。ページ（../../lib/yaml-page.svelte）が図の名前 name を渡し、その場で計算する図を描く：Traub と KAM の式の図は kam.svelte、縮約との比較は comparison.svelte、足切りは screening.svelte、NEURO2026 で発表した形の 1 刻みは neuro2026.svelte。 -->
 <script lang="ts">
   import Kam from './kam.svelte';
   import Comparison from './comparison.svelte';

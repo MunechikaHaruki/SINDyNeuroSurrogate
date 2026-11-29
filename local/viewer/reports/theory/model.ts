@@ -1,4 +1,4 @@
-// 実験群 1comp の手法の図（kam.svelte）の計算。隣の Traub（traub.ts）で、ゲートの速さ・定常値・傾き・感度・式(10)(11)・定常 I-V 曲線をその場で計算する。
+// YAML の report theory の手法の図（kam.svelte）の計算。隣の Traub（traub.ts）で、ゲートの速さ・定常値・傾き・感度・式(10)(11)・定常 I-V 曲線をその場で計算する。
 import {
   equilibria,
   flatRanges,

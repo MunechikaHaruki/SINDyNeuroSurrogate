@@ -1,29 +1,39 @@
 <!--
-  ビューアの入口。置く画面は endpoint（中継の URL。./api.ts）を渡して、このコンポーネントを置くだけにする。
-  URL の # で開くものを選ぶ：無ければ全体（比べ方・仕事・run の一覧 ./frame/registry.svelte）、#<実験> で実験、#theory で式と導出のページ。
-  実験は枠（./frame/experiment.svelte。説明と設定）の下に、その群のページ ./pages/<群>.svelte（研究コードの宣言の群と同じ名前）を置く。
-  群のページは確かめたいことに合わせて描き、module の experiments に実験の id → 何を回して何を見るかの一文を持つ。
-  目次・実験・run の一覧は API が組んで返し、ビューアは宣言も run の形も読まない。目次と開いている実験は 5 秒ごとに読み直し、
+  ビューアの入口と左の目次。置く画面は endpoint（中継の URL。./lib/api.ts）を渡して、このコンポーネントを置くだけにする。
+  ディレクトリは画面と一対一：左の「全体」は ./overview.svelte（run と仕事の一覧）、experiments は ./experiment/（宣言 config/experiments.yaml の実験 1 つのページ page.svelte とタブ）、
+  reports は ./reports/（実験から結果を抜き出す Svelte の report <名前>.svelte と、YAML で書く report <名前>.yaml。YAML の report の図と計算は同じ名前のディレクトリ <名前>/）。
+  画面に出ない仕組み（API への口、URL の # の読み取り、描く部品、report の約束、YAML の report を描く処理）は ./lib/。
+  URL の # で開くものを選ぶ：無ければ全体、#<実験の id> で実験、#<report の名前> で report（YAML の report の中の飛び先は #<名前>/<飛び先>）。
+  目次・実験・run の一覧は API が組んで返し、ビューアは宣言も run の形も読まない。目次と開いているものは 5 秒ごとに読み直し、
   run が増えたときだけ図の答えを忘れて読み直させる（version）。置き方は ./viewer.test.ts が確かめる。
 -->
 <script lang="ts">
   import { onMount, type Component } from 'svelte';
-  import { hash as readHash } from './frame/hash.svelte.ts';
-  import { call, connect, forget } from './api.ts';
+  import { hash as readHash } from './lib/hash.svelte.ts';
+  import { call, connect, forget } from './lib/api.ts';
   import type { Experiments, ExperimentView, Job } from '../../shared/api.ts';
-  import Registry from './frame/registry.svelte';
-  import Experiment, { type ExperimentProps } from './frame/experiment.svelte';
-  import Sidebar from './frame/sidebar.svelte';
+  import type { Report, ReportProps } from './lib/report.ts';
+  import Overview from './overview.svelte';
+  import Experiment from './experiment/page.svelte';
+  import Page from './lib/yaml-page.svelte';
+  import { parsePage } from './lib/yaml-page.ts';
 
-  import Page from './theory/page.svelte';
-  import TheoryFigures from './theory/figures.svelte';
-  import { parsePage } from './theory/page.ts';
+  /** Svelte の report ./reports/<名前>.svelte。module の report が道案内の一文と読む実験を出す。 */
+  const SVELTE_REPORTS = import.meta.glob<{ default: Component<ReportProps>; report: Report }>('./reports/*.svelte', { eager: true });
+  /** YAML の report ./reports/<名前>.yaml（宣言の文字列）。 */
+  const YAML_REPORTS = import.meta.glob<string>('./reports/*.yaml', { eager: true, query: '?raw', import: 'default' });
+  /** YAML の report の図 ./reports/<名前>/figures.svelte（図の名前 name を受けて描く）。 */
+  const FIGURES = import.meta.glob<{ default: Component<{ name: string }> }>('./reports/*/figures.svelte', { eager: true });
 
-  /** theory のページの宣言（その図は ./theory/figures.svelte）。 */
-  import THEORY from './theory/theory.yaml?raw';
-
-  /** 群のページ ./pages/<群>.svelte。実験の説明 experiments を module から出す。 */
-  const GROUPS = import.meta.glob<{ default: Component<ExperimentProps>; experiments: Record<string, string> }>('./pages/*.svelte', { eager: true });
+  /** パス ./reports/<名前>.<拡張子> から report の名前。 */
+  const nameOf = (path: string) => path.replace(/^\.\/reports\/|\.(svelte|yaml)$/g, '');
+  const svelteReports = Object.entries(SVELTE_REPORTS).map(([path, m]) => ({ name: nameOf(path), ...m.report, page: m.default }));
+  const yamlReports = Object.entries(YAML_REPORTS).map(([path, source]) => ({
+    name: nameOf(path),
+    description: parsePage(source).description,
+    source,
+    figures: FIGURES[`./reports/${nameOf(path)}/figures.svelte`]?.default,
+  }));
 
   /** 中継の URL（{ op, body } を POST すると API の口 op の答えを返す）。 */
   let { endpoint }: { endpoint: string } = $props();
@@ -35,19 +45,27 @@
 
   /** 実験の目次（読み直すたびに入れ替わる）。 */
   let nav = $state.raw<Experiments | null>(null);
-  /** 開いている実験（読み直すたびに入れ替わる）。 */
-  let view = $state.raw<ExperimentView | null>(null);
+  /** 開いているものが読む実験（実験ならそれ 1 つ、Svelte の report なら report.experiments の順）。読み直すたびに入れ替わる。 */
+  let views = $state.raw<ExperimentView[]>([]);
   /** 読み直した回数（仕事の一覧を読み直す合図）。 */
   let ticks = $state(0);
   /** 完成した run の数。増えたら図の答えを忘れて読み直させる。 */
   let version = $state(0);
   let error = $state('');
 
-  /** URL の # の、実験と run。 */
-  const hash = $derived(readHash());
-  const all = $derived(nav?.groups.flatMap(g => g.experiments) ?? []);
-  const experiment = $derived(all.find(e => e.id === hash.split('/')[0]));
-  /** 目次と開いている実験を読み直す。run が増えていれば図の答えを忘れる。 */
+  /** URL の # の頭（実験の id か report の名前）。 */
+  const opened = $derived(readHash().split('/')[0]);
+  const experiment = $derived(nav?.experiments.find(e => e.id === opened));
+  const svelteReport = $derived(svelteReports.find(r => r.name === opened));
+  const yamlReport = $derived(yamlReports.find(r => r.name === opened));
+
+  /** # の頭が読む実験の id。 */
+  function wanted(current: Experiments, head: string): string[] {
+    if (current.experiments.some(e => e.id === head)) return [head];
+    return svelteReports.find(r => r.name === head)?.experiments ?? [];
+  }
+
+  /** 目次と開いているものが読む実験を読み直す。run が増えていれば図の答えを忘れる。 */
   async function refresh(): Promise<void> {
     const current = await call('experiments', {});
     if (current.runs !== version) {
@@ -55,8 +73,7 @@
       version = current.runs;
     }
     nav = current;
-    const id = readHash().split('/')[0];
-    view = current.groups.some(g => g.experiments.some(e => e.id === id)) ? await call('experiment', { experiment: id }) : null;
+    views = await Promise.all(wanted(current, readHash().split('/')[0]).map(id => call('experiment', { experiment: id })));
     ticks += 1;
     error = '';
   }
@@ -76,48 +93,76 @@
     const timer = setInterval(read, POLL);
     return () => clearInterval(timer);
   });
-  /** 開いている実験の id（目次を読み直しても、id が変わらなければ変わらない）。 */
-  const openedId = $derived(experiment?.id);
-  // 実験を開き直したらすぐ読む
+  // 開くものを替えたらすぐ読む
   $effect(() => {
-    void openedId;
+    void opened;
     void read();
   });
 
-  /** 開いている実験の実験群のページと、実験の説明（ページの experiments から引く）。 */
-  const group = $derived(view ? GROUPS[`./pages/${view.group}.svelte`] : undefined);
-  const description = $derived(view && group ? group.experiments[view.id] : undefined);
-  /** theory のページを開いているか（#theory か #theory/<飛び先>）。 */
-  const theory = $derived(hash.split('/')[0] === 'theory');
-  /** theory の宣言の道案内（左の目次に出す）。 */
-  const THEORY_DESCRIPTION = parsePage(THEORY).description;
+  /** 左の目次の三つ（実験の層の experiments と、集約の層の Svelte と YAML の reports）。 */
+  const layers = $derived([
+    { title: 'experiments', note: '宣言の実験をそのまま見る', items: (nav?.experiments ?? []).map(e => ({ name: e.id, description: e.description })) },
+    { title: 'reports', note: 'Svelte で実験から結果を抜き出す', items: svelteReports },
+    { title: 'reports', note: 'YAML で書く', items: yamlReports },
+  ]);
+  /** 全体を開いているか。 */
+  const home = $derived(!layers.some(l => l.items.some(i => i.name === opened)));
+
+  /** 開いているものの実験が読めているか。 */
+  const ready = $derived((ids: string[]) => ids.length === views.length && ids.every((id, k) => views[k]?.id === id));
 </script>
 
 <div class="wide-book">
   <div class="with-sidebar">
-    <Sidebar {nav} {error} poll={POLL} {theory} theoryDescription={THEORY_DESCRIPTION} experiment={experiment?.id} />
+    <aside class="sidebar">
+      {#if error}<p class="note" aria-live="polite">停止：{error}</p>{/if}
+      <a href="#all" class={['text-sm', home ? 'font-semibold text-green' : 'text-muted-foreground hover:text-green']}>全体</a>
+      {#if nav}<p class="note">計算中 {nav.running} 件、run {nav.runs} 本。{POLL / 1000} 秒ごとに読み直す。</p>{/if}
+      {#each layers as layer (layer.note)}
+        <section>
+          <h3>{layer.title} <small class="font-normal text-neutral">{layer.note}</small></h3>
+          <ol class="flex flex-col gap-0.5 text-sm">
+            {#each layer.items as item (item.name)}
+              {@const on = item.name === opened}
+              <li>
+                <a href={`#${item.name}`} title={item.description || undefined} class={['block rounded-md px-2 py-1 font-mono leading-6', on ? 'bg-green/10 font-semibold text-green' : 'text-ink hover:bg-line/40']}>{item.name}</a>
+              </li>
+            {/each}
+          </ol>
+        </section>
+      {/each}
+    </aside>
 
     <div class="flex min-w-0 flex-col gap-6">
-      {#if theory}
-        <h2 class="!mt-0 font-mono">theory</h2>
-        <Page source={THEORY} id="theory">
-          {#snippet figure(name: string)}<TheoryFigures {name} />{/snippet}
+      {#if yamlReport}
+        <h2 class="!mt-0 font-mono">{yamlReport.name}</h2>
+        <Page source={yamlReport.source} id={yamlReport.name}>
+          {#snippet figure(name: string)}
+            {@const Draw = yamlReport.figures}
+            {#if Draw}<Draw {name} />{:else}<p class="note">図 {name} を描く reports/{yamlReport.name}/figures.svelte が無い。</p>{/if}
+          {/snippet}
         </Page>
-      {:else if !experiment}
-        {#if nav}<Registry tick={ticks} measures={nav.measures} {launch} />{/if}
-      {:else if !view || view.id !== experiment.id || !nav}
-        <p class="note">実験を読んでいる。</p>
+      {:else if !nav}
+        <p class="note">目次を読んでいる。</p>
+      {:else if experiment}
+        {#if ready([experiment.id])}
+          {#key experiment.id}<Experiment view={views[0]!} {version} measures={nav.measures} />{/key}
+        {:else}
+          <p class="note">実験を読んでいる。</p>
+        {/if}
+      {:else if svelteReport}
+        {@const ReportPage = svelteReport.page}
+        <header>
+          <h2 class="!mt-0 font-mono">{svelteReport.name}</h2>
+          <p>{svelteReport.description}</p>
+        </header>
+        {#if ready(svelteReport.experiments)}
+          {#key svelteReport.name}<ReportPage {views} {version} measures={nav.measures} />{/key}
+        {:else}
+          <p class="note">実験 {svelteReport.experiments.join('・')} を読んでいる。</p>
+        {/if}
       {:else}
-        {#key experiment.id}
-          {#if group}
-            {@const GroupPage = group.default}
-            <Experiment {view} {description} />
-            <GroupPage {view} {version} measures={nav.measures} />
-          {:else}
-            <p class="note">群 {view.group} のページ pages/{view.group}.svelte が無い。</p>
-            <Experiment {view} description={undefined} />
-          {/if}
-        {/key}
+        <Overview tick={ticks} measures={nav.measures} {launch} />
       {/if}
     </div>
   </div>

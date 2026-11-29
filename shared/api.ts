@@ -19,17 +19,18 @@ export type Window = [number, number];
 export type Progress = '結果あり' | '計算中' | '途中' | '未着手';
 /** run の置き場（runs/ の直下）の名前。目次も画面の URL もこの名前で run を分ける。 */
 export type RunKind = 'parts' | 'models' | 'inputs' | 'bench';
-/** 目次の実験 1 つ。runs は置き場ごとの、実験の run の名前（宣言の順。parts は使うモデルの宣言の順。inputs は学習の系列が先）。 */
+/** 目次の実験 1 つ。description は何を回して何を見るかの一文、runs は置き場ごとの、実験の run の名前（宣言の順。parts は使うモデルの宣言の順。inputs は学習の系列が先）。 */
 export type ExperimentEntry = {
   id: string;
+  description: string;
   progress: Progress;
   runs: Record<RunKind, string[]>;
 };
 /** 宣言の名前で引く run 1 本と、その状態。 */
 export type NamedRun = { name: string; state: State };
-/** 実験の目次。実験群と実験は宣言の順。running は回っている run の数、runs は完成した run の数（増えたら図を読み直す）。measures は比べ方の物差し。 */
+/** 実験の目次。実験は宣言の順。running は回っている run の数、runs は完成した run の数（増えたら図を読み直す）。measures は比べ方の物差し。 */
 export type Experiments = {
-  groups: { name: string; description: string; experiments: ExperimentEntry[] }[];
+  experiments: ExperimentEntry[];
   running: number;
   runs: number;
   measures: { coincidenceWindow: number; gammaLine: number };
@@ -40,7 +41,7 @@ export type SetupRow = { label: string; items: { name: string; value: string }[]
 /** 実験 1 つ。並びは宣言の順。rerun は実験が使う run の計算にかかった秒の和と、回した数・全部の数。models はモデルごとに学習した入力（学習の系列。inputs の一つ。学習しない KAM のモデルは null）と組んだ学習器の名前、pairs は入力 × モデルの評価、benches は GPU の実測。 */
 export type ExperimentView = {
   id: string;
-  group: string;
+  description: string;
   setup: SetupRow[];
   rerun: { seconds: number; done: number; total: number };
   inputs: string[];

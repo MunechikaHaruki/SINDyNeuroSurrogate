@@ -1,11 +1,11 @@
-<!-- 宣言のページの本体。宣言（形は ./page.ts）を節の題ごとに節（./section.svelte）にして書いた順に並べ、部品は ./blocks.svelte が描く。
+<!-- YAML の report のページの本体。宣言（形は ./yaml-page.ts）を節の題ごとに節（./section.svelte）にして書いた順に並べ、部品は ./yaml-blocks.svelte が描く。
   図は渡された figure に図の名前を渡して描かせる。#<id>/<飛び先>（ラベル、節の題）に変わったら、その飛び先へ移る。 -->
 <script lang="ts">
   import { tick, type Snippet } from 'svelte';
-  import { hash } from '../frame/hash.svelte.ts';
-  import Section from '../frame/section.svelte';
-  import Blocks, { type Names } from './blocks.svelte';
-  import { anchorOf, labelsOf, parsePage } from './page.ts';
+  import { hash } from './hash.svelte.ts';
+  import Section from './section.svelte';
+  import Blocks, { type Names } from './yaml-blocks.svelte';
+  import { anchorOf, labelsOf, parsePage } from './yaml-page.ts';
 
   let {
     source,

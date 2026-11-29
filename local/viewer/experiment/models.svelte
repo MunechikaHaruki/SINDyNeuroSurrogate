@@ -1,13 +1,13 @@
-<!-- モデル 1 本（runs/models/<モデル>/）の部品。実験群のページが 1 組の下に並べる。モデルの run が持つものだけを出す：組み立て（置換系の 1 刻みの ODE と、細胞・形・膜電位へ吸収したゲートと、組んだ学習器と学習した入力の名前）と、組んだ 1 刻みの演算の回数。
+<!-- モデル 1 本（runs/models/<モデル>/）の部品。実験のページが models のタブに置く。モデルの run が持つものだけを出す：組み立て（置換系の 1 刻みの ODE と、細胞・形・膜電位へ吸収したゲートと、組んだ学習器と学習した入力の名前）と、組んだ 1 刻みの演算の回数。
   ODE の学習器の行は、組んだ学習器の答え（runs/parts/）から種類と群のゲートと潜在の数を読んで書く。KAM も学習器で、群ごとの重みと式(10)は学習器の部品にある。
   原系との比べ（入力の系列での発火の一致）はこのモデルの run に無いので、入力の部品（inputs.svelte）が持ち、ここは入力の名前だけ。 -->
 <script lang="ts">
   import type { ExperimentView, ModelsReply } from '../../../shared/api.ts';
-  import { math } from '../kit/tex.ts';
+  import { math } from '../lib/tex.ts';
   import { modelTex, type Learner } from './parts.ts';
-  import { later, SETTLE } from '../frame/selection.svelte.ts';
-  import Card from '../kit/Card.svelte';
-  import { ask } from '../api.ts';
+  import { later, SETTLE } from '../lib/selection.svelte.ts';
+  import Card from '../lib/Card.svelte';
+  import { ask } from '../lib/api.ts';
 
   let { view, model, version }: { view: ExperimentView; model: string; version: number } = $props();
   /** このモデルが学習した入力（学習の系列）。 */

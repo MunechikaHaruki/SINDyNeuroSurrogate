@@ -1,9 +1,9 @@
-<!-- theory のページ（theory.yaml）の手法の図。ページ（page.svelte）が図の名前 name を渡し、その図（操作欄とグラフ）を描く。計算は model.ts（研究コードの Traub を使う）。 -->
+<!-- YAML の report theory（../theory.yaml）の手法の図。ページ（../../lib/yaml-page.svelte）が図の名前 name を渡し、その図（操作欄とグラフ）を描く。計算は隣の model.ts。 -->
 <script lang="ts">
   import * as Plot from '@observablehq/plot';
-  import { axis, plot, PLOT_BASE } from '../kit/plot.ts';
-  import { PALETTE } from '../kit/palette.ts';
-  import { lineChart } from '../kit/charts.ts';
+  import { axis, plot, PLOT_BASE } from '../../lib/plot.ts';
+  import { PALETTE } from '../../lib/palette.ts';
+  import { lineChart } from '../../lib/charts.ts';
   import { criterion10Rows, criterion11Curves, flatSummary, GATE_DOMAIN, ordered, rankGroups, RECOVERY_GATES, REST, restAt, sensitivityCurves, slopeCurves, speedCurves, steadyCurves, steadyIV, VOLTAGE_DOMAIN, VOLTAGE_GATES, VOLTAGE_LABEL, type GateName } from './model.ts';
 
   /** 描く図の名前（theory.yaml の figure）。 */
