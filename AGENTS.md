@@ -10,7 +10,7 @@ HH 型マルチコンパートメントニューロンの一部ノードを SIND
 
 ## 持つもの
 
-最上位は、手元の側 `local/`、計算する機械の側 `remote/`、両方が使う形 `shared/` の 3 つだけ。`local/` と `remote/` の直下は、人やエージェントが直に走らせる入口（手元は spec を書き出す `resolve.ts`、送って回す `remote.sh`、実験の状態を出す `cli.ts`。計算する機械は API `serve.ts` と、spec を回す `run-spec.ts`）と、入口が使う部品の役割ごとのディレクトリと、依存やイメージを決めるファイルだけ。手元は 前処理 `local/experiments/`（人が書く宣言 `local/experiments/config/`、それを解くスキーマ `local/experiments/schema/`、解決済みの spec `local/experiments/resolved/` の 3 つ）→ 通信、計算する機械は 通信 → 段取りと計算 → 統計量 `remote/read/` の順に並ぶ。結果を読むのは使う側（`local/cli.ts` と repo の外の冊）で、それぞれ API を直に叩き、宣言と API の実験の状態から自分で組み立てる。
+最上位は、手元の側 `local/`、計算する機械の側 `remote/`、両方が使う形 `shared/` の 3 つだけ。`local/` と `remote/` の直下は、人やエージェントが直に走らせる入口（手元は spec を書き出す `resolve.ts`、送って回す `remote.sh`、実験の状態を出す `cli.ts`、結果を描くビューア `local/viewer/viewer.svelte`。計算する機械は API `serve.ts` と、spec を回す `run-spec.ts`）と、入口が使う部品の役割ごとのディレクトリと、依存やイメージを決めるファイルだけ。手元は 前処理 `local/experiments/`（人が書く宣言 `local/experiments/config/`、それを解くスキーマ `local/experiments/schema/`、解決済みの spec `local/experiments/resolved/` の 3 つ）→ 通信、計算する機械は 通信 → 段取りと計算 → 統計量 `remote/read/` の順に並ぶ。結果を読むのは使う側（`local/cli.ts` とビューア `local/viewer/`）で、それぞれ API を直に叩き、宣言と API の実験の状態から自分で組み立てる。
 
 | 中身 | 場所 |
 | --- | --- |
@@ -19,7 +19,8 @@ HH 型マルチコンパートメントニューロンの一部ノードを SIND
 | 入口。送る spec を組んで `local/experiments/resolved/` に書く（write）、古くないか確かめる（check） | `local/resolve.ts` |
 | 手元の側の通信。計算する機械へ ssh でコードを送り、イメージを用意して API を立て、段取りとテストを回す script | `local/remote.sh` |
 | 入口で、使う側の一つ。エージェント用の CLI（API の実験の目次を読み、実験を状態ごとに並べて書く） | `local/cli.ts` |
-| 手元の TS の npm の依存 | `local/package.json`、`local/bun.lock` |
+| 使う側の一つ。結果を描くビューア（Svelte のコンポーネント）。入口 `viewer.svelte` を、中継の URL を渡して画面に置く。群のページ `pages/<群>.svelte`（宣言の群と同じ名前。module の `experiments` に実験の id → 何を回して何を見るかの一文）、群のページのタブ `local/viewer/tabs/`（run の置き場と同じ名前）、どのページにも出る枠 `local/viewer/frame/`、式と導出とその場で計算する図のページ `local/viewer/theory/`（宣言 `theory.yaml`、TS の Traub `traub.ts`）、図の部品 `local/viewer/kit/`、API への口 `api.ts`。置き方は `viewer.test.ts` | `local/viewer/` |
+| 手元の TS の npm の依存（宣言のスキーマと、ビューアの Svelte と図） | `local/package.json`、`local/bun.lock` |
 | 宣言から組んだ、送る spec.json そのものと、テスト専用の学習の設定 `tests.json` と、宣言の写し `plans.json`（生成物。手で書き換えない。計算する機械の側は `SINDY_RESOLVED` でその場所を受け取る） | `local/experiments/resolved/` |
 | 手元と計算する機械が受け渡す形（行きの spec と run の一覧と状態 `spec.ts`、spec の鍵 `hash.ts`、API の口と返事 `api.ts`、run のファイルの形と置き場と読み方 `runs.ts`（読むのは計算する機械だけ）） | `shared/` |
 | 数値計算の Python（元のモデル `remote/neurosurrogate/physics/`、学習と置換 `remote/neurosurrogate/surrogate/`、計算の入口 `remote/neurosurrogate/run.py`、GPU の実測 `remote/neurosurrogate/bench.py`、API が呼ぶ eFEL の特徴量 `remote/neurosurrogate/spikes.py`）とそのテスト | `remote/neurosurrogate/`、`remote/tests/` |
@@ -33,7 +34,6 @@ HH 型マルチコンパートメントニューロンの一部ノードを SIND
 ## 持たないもの
 
 - 汎用の方法の説明や教材（HH、縮約法そのもの、統計など）
-- 結果を読む図と画面
 - ポスター、スライド、論文の原稿
 - 修論の計画、期日、週次の進捗、受けた指摘
 - 本人の事実と、進路の判断基準
@@ -51,7 +51,7 @@ HH 型マルチコンパートメントニューロンの一部ノードを SIND
 | --- | --- | --- |
 | 実験の条件（spec.json。`local/experiments/resolved/<実験>/` に置いたものをそのまま渡す）、テスト専用の学習の設定（`local/experiments/resolved/tests.json`）、宣言の写し（`local/experiments/resolved/plans.json`） | 手元（`local/resolve.ts`） | 段取りが Python へ、pytest、API |
 | 実験の結果（runs/） | Python | 計算する機械の API |
-| 実験の目次と実験 1 つ、run の置き場ごとの答え（間引いた線、指標、表の値。口の形は `shared/api.ts`） | 計算する機械の API | 使う側（`local/cli.ts` と repo の外の冊） |
+| 実験の目次と実験 1 つ、run の置き場ごとの答え（間引いた線、指標、表の値。口の形は `shared/api.ts`） | 計算する機械の API | 使う側（`local/cli.ts` と `local/viewer/`） |
 | ゲートのレートの式（physics/ の JSON） | 人 | Python |
 
 ## 用語
@@ -103,7 +103,7 @@ hybrid で群に入らなかった状態。元のモデルの微分の式 (`Cell
 - **約束はテストで持つ。** 守らせたいことは `remote/tests/`（Python）と各 TS の隣のテストに書き、文章でしか守られない規則を増やさない。テストは 20 秒以内。
 - **数値を変えないリファクタは、新旧の出力を突き合わせる。** 同じ spec を変更前と変更後のコードで回し、run の中身 (学習の書き出し、指標、変数ごとの波形) が一致することを確かめる。
 - **後方互換は取らない。** 保存形式を変えたら、変えた種類の形式の版を上げ (上の「形式」)、古い run は回し直す。互換の shim は入れない。
-- **実行経路を二重に持たない。** 重い計算は `run.py`、回すのは送られてきた resolved/ の spec だけで段取りは `remote/run-spec.ts`、統計量を計算して小さくして返すのは `remote/read/` と `remote/serve.ts`、描画は repo の外の図だけ。
+- **実行経路を二重に持たない。** 重い計算は `run.py`、回すのは送られてきた resolved/ の spec だけで段取りは `remote/run-spec.ts`、統計量を計算して小さくして返すのは `remote/read/` と `remote/serve.ts`、描画は `local/viewer/` だけ。
 - **波形は回線に出さない。** runs は計算する機械に置いたまま、図は API に、間引いた線と指標を組んだ答えを頼む。帯域の細い回線（テザリング）でも回る量に保つ。
 - **数値の振る舞いが変わる変更は、手を止めて報告する。**
 - **git は明示指示があるときだけ。**
@@ -113,7 +113,7 @@ hybrid で群に入らなかった状態。元のモデルの微分の式 (`Cell
 - **TS と Python はコードを import し合わない。** TS が読むのはデータだけ（設定 JSON と runs の run）。シミュレータは TS にも二重にあってよく、ずれは共通の基準値のテストで見張る。
 - 依存の向きは `physics ← surrogate ← run`。表は `remote/tests/test_conventions.py` の `_ALLOWED`。落ちたらテストを緩めずコードを直す。
 - `remote/neurosurrogate/` は記録・設定の基盤（MLflow や Hydra）を知らない。run の保存形式を知るのは `run.py` と、置き場から学習器とモデルを読む `store.py` だけ。Python は数値計算と eFEL だけを持ち、それより先の統計量は `remote/read/comparison.ts`、段取りは TS が持つ。
-- この repo は図や画面を持たず、外の部品に依存しない。結果を読む図は repo の外に置き、この repo の TS を import して描く。
+- 結果を読む図は `local/viewer/` だけに置く。ビューアは置く画面の部品に依存せず、引くのは `local/package.json` の依存と、口の型 `shared/api.ts` と、元のモデルのレートの式（physics/ の JSON）だけ（`local/viewer/viewer.test.ts`）。API は計算する機械にあるので、置く画面は { op, body } を API へ渡す中継を一つ持つ（`local/viewer/api.ts` の `relay`）。見た目の地（Tailwind と文の組版）は置く画面が持つ。
 - ファイルは動く側で置く。手元だけが使うものは `local/`、計算する機械だけが使うものは `remote/`、両方が使う形だけを `shared/` に置き、最上位にはほかを置かない。`local/` と `remote/` の直下には、直に走らせる入口と、役割ごとのディレクトリと、依存やイメージを決めるファイル（`package.json`、`Dockerfile`、`pyproject.toml` など）だけを置き、コードは役割のディレクトリに番号なしの名前で平らに置く。テストは隣の `<名前>.test.ts`、参照値は `<名前>.reference.json`。人が書く宣言（JSON と YAML）は `local/experiments/config/` に置き、コードは置かない。
 - `_` 始まりの名前は「そのファイルの外から参照しない」印（`remote/tests/test_conventions.py` が見る）。
 - ファイルの持つものは各ファイルの先頭の docstring に書く。`remote/neurosurrogate/AGENTS.md` は生成物なので手で書き換えない（`remote/tests/test_design.py` が作り直し、古いと落ちる）。
@@ -129,7 +129,7 @@ SINDY_HOST=<host> local/remote.sh test                # テストを向こうで
 SINDY_HOST=<host> local/remote.sh fetch <run の id>   # run を手元の runs/ へ持ってくる
 # 手元の側（local/）
 bun local/resolve.ts write   # 宣言から送る spec.json を local/experiments/resolved/ に書き直す（check で確かめるだけ）
-bun test local shared                    # 手元と受け渡す形の TS のテスト
+bun test local shared                    # 手元（ビューアも）と受け渡す形の TS のテスト
 SINDY_API=http://<host>:8787 bun local/cli.ts   # 実験を状態ごとに並べる
 # 計算する機械の側（remote/。手元でもテストとテストの学習の評価は回る。gpu の学習 spec は GPU の機械でしか回らない）
 # 手元で回すときは、読む spec の場所を export SINDY_RESOLVED=local/experiments/resolved で渡す（イメージは /code/resolved）

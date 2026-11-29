@@ -12,7 +12,7 @@ description: "研究コードの repo の入口。要約と、全体の地図・
 
 ## 全体の地図
 
-手元と計算する機械は JSON だけを受け渡す。行きは手元が組んだ spec と宣言の写し（`local/experiments/resolved/`）、帰りは API の答え。run の形を知り、指標を計算し、答えを組み立てるのは計算する機械の API で、使う側（CLI と repo の外の冊）は口の型（`shared/api.ts`）だけを知って描くか書く。両方が使うコードは `shared/` だけ。最上位も `local/`（手元）・`remote/`（計算する機械）・`shared/` に分かれていて、計算する機械へ送るのは `remote/`・`shared/` と spec の写しだけ。
+手元と計算する機械は JSON だけを受け渡す。行きは手元が組んだ spec と宣言の写し（`local/experiments/resolved/`）、帰りは API の答え。run の形を知り、指標を計算し、答えを組み立てるのは計算する機械の API で、使う側（CLI とビューア `local/viewer/`）は口の型（`shared/api.ts`）だけを知って描くか書く。両方が使うコードは `shared/` だけ。最上位も `local/`（手元）・`remote/`（計算する機械）・`shared/` に分かれていて、計算する機械へ送るのは `remote/`・`shared/` と spec の写しだけ。
 
 ```mermaid
 flowchart LR
@@ -24,6 +24,7 @@ flowchart LR
     end
     client["送る<br/>remote.sh"]
     cli["使う側<br/>cli.ts"]
+    view["使う側（ビューア）<br/>viewer/"]
   end
   subgraph machine["計算する機械 remote/（Dockerfile のイメージ）"]
     orch["段取り<br/>run-spec.ts・run/"]
@@ -36,7 +37,6 @@ flowchart LR
     serve["結果を返す API<br/>read/・serve.ts"]
   end
   format["受け渡す JSON の形<br/>shared/"]
-  view["冊<br/>repo の外"]
   config --> exp
   exp -- "spec.json" --> resolved
   resolved --> client
@@ -48,7 +48,6 @@ flowchart LR
   runs --> serve
   serve -- "実験の状態（JSON）" --> cli
   exp -. "宣言" .-> cli
-  exp -. "宣言" .-> view
   serve -- "間引いた線、指標（JSON）" --> view
   view -- "回す仕事（resolved/ のパス）" --> serve
   serve --> orch

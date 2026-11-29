@@ -1,0 +1,372 @@
+<!-- 学習器 1 本（runs/parts/<学習器>/）の部品。実験群のページがモデル 1 本の下に並べる。学習器が答える問いの順に、上から：
+  組み立て（spec.json。学習器の式（潜在の微分と decoder）と圧縮器の式、設定の表（PCA は寄与率、AE は隠れ層の幅も）、この学習器を使うモデルと学習した入力の名前）、
+  圧縮「ゲート空間のどの向きへ潰すか」（学習データの軌道と圧縮の軸、AE は encoder の等高線）、
+  右辺「z の動きを式で表せるか」（学習した式、定常値と時定数、(V, z) 平面の流れ）。
+  学習データの上で z から戻したゲートと誤差、z の時間変化は、学習した入力（学習の系列）の入力のページが、ほかの入力と同じ図で見せる。
+  PCA でも AE でも同じ問いに同じ図で答え、圧縮器の違いは曲線の形と AE の encoder の等高線にだけ出る。KAM は学習器を持たず、モデルのページが描く。
+  ゲート空間の学習データの軌道は、描く区画と時間の範囲（幅と始まり）を圧縮のカードの操作欄で選び、最初は学習した最初の区画の先頭 1000 ms。 -->
+<script lang="ts" module>
+  import type { ExperimentView, GateField, GateRebuild, PartsReply, RhsField } from '../../../shared/api.ts';
+  import { ask } from '../api.ts';
+  import { later, SETTLE, span } from '../frame/selection.svelte.ts';
+  import * as Plot from '@observablehq/plot';
+  import { lineChart } from '../kit/charts.ts';
+  import { math } from '../kit/tex.ts';
+  import { axis, plot, PLOT_BASE, type Size } from '../kit/plot.ts';
+  import { PALETTE, SERIES } from '../kit/palette.ts';
+  import Card from '../kit/Card.svelte';
+  import { summaryValue } from '../frame/text.ts';
+  import { equationTex, gateColor, gateDomain, gateTex, gridEdges, levelsOn, partTex, pcaTex, spaceOn, WIDTHS, windowOf, arcTicks, flatRows, symmetricLimit } from './parts.ts';
+
+  /**
+   * 元のゲート（実線）と、潜在 z から decoder で作り直したゲート（破線）を同じ時間軸に重ねる。色はゲートごとに、区画の型の状態の並び order でほかのページと揃える。
+   * 2 本の縦の隙間がその時刻の再構成誤差。
+   */
+  export function rebuiltChart(size: Size, rebuilt: GateRebuild[], order: string[], zoom: [number, number]): Element {
+    const several = new Set(rebuilt.map(r => r.comp)).size > 1;
+    const name = (r: GateRebuild) => (several ? `${r.gate.toLowerCase()}（${r.comp}）` : r.gate.toLowerCase());
+    return lineChart(size, {
+      traces: rebuilt.flatMap(r => {
+        const color = gateColor(r.gate, order, SERIES);
+        return [
+          { label: name(r), points: r.original, color },
+          { label: `${name(r)} を z から戻したもの`, points: r.rebuilt, color, dashed: true },
+        ];
+      }),
+      xDomain: zoom,
+      xLabel: '時間 (ms)',
+      yLabel: 'ゲート',
+    });
+  }
+
+  /** 群のゲートの定常値の比べ。ゲートごとの色で、実線が元のゲートの x̄(V)、破線が学習器の z∞(V) を decoder で戻したもの。 */
+  export function gateSteadyChart(size: Size, gates: GateField[], order: string[], vDomain: [number, number]): Element {
+    return lineChart(size, {
+      traces: gates.flatMap(g => {
+        const color = gateColor(g.gate, order, SERIES);
+        const name = g.gate.toLowerCase();
+        return [
+          { label: `${name}（元のゲート）`, points: g.steady[0].points, color },
+          { label: `${name}（学習器）`, points: g.steady[1].points, color, dashed: true },
+        ];
+      }),
+      xDomain: vDomain,
+      yDomain: [0, 1],
+      xLabel: '膜電位 V (mV)',
+      yLabel: '定常値',
+    });
+  }
+
+  /** 群のゲートの時定数の比べ（対数軸）。ゲートごとの色の実線が元のゲートの τ(V)、黒の破線が学習器の z が戻る時定数（潜在が 1 本なので、戻したどのゲートもこの速さ）。 */
+  export function gateTauChart(size: Size, gates: GateField[], order: string[], vDomain: [number, number]): Element {
+    return lineChart(size, {
+      traces: [...gates.map(g => ({ label: `${g.gate.toLowerCase()}（元のゲート）`, points: g.tau[0].points, color: gateColor(g.gate, order, SERIES) })), { label: '学習器（まとめた 1 本）', points: gates[0]?.tau[1].points ?? [], color: PALETTE.ink, dashed: true }],
+      xDomain: vDomain,
+      xLabel: '膜電位 V (mV)',
+      yLabel: 'τ (ms)',
+      yScale: 'log',
+    });
+  }
+
+  /** 再構成の図の表示の幅の選択肢 [ms]。 */
+  export const ZOOMS = [20, 50, 100, 200, 500];
+
+  /** 圧縮の軸を目盛りで等分する数。 */
+  const TICKS = 8;
+
+  /** 目盛りの z の見出し（有効 2 桁）。 */
+  const tickLabel = (z: number) => String(Number(z.toPrecision(2)));
+
+  /**
+   * ゲートの空間を 2 本のゲートの平面に写した図（卒論の図 4.2 の形）。縦横は同じ範囲・同じ縮尺。青い細線は学習データの軌道、
+   * 赤い太線は圧縮の軸（decoder の曲線）で、矢印は z が増える向き、点の数字はその位置の z。
+   * levels があれば（AE と KAM）、目盛りと同じ z の encoder の等高線を細線で重ね、どの状態が軸のどの目盛りへ寄せられるかを見せる。
+   */
+  export function gateSpaceChart({ width }: Size, view: ReturnType<typeof spaceOn>, levels: ReturnType<typeof levelsOn>, xLabel: string, yLabel: string): Element {
+    const xs = view.data.flatMap(d => d.points.map(p => p.x));
+    const ys = view.data.flatMap(d => d.points.map(p => p.y));
+    // どちらの軸もゲート（0〜1 の無次元）なので、縦横を同じ範囲・同じ縮尺にする
+    const xDomain = gateDomain([...xs, ...ys]);
+    const yDomain = xDomain;
+    const tickOf = (points: { x: number; y: number; z: number }[]) => arcTicks(points, TICKS, xDomain[1] - xDomain[0], yDomain[1] - yDomain[0]);
+    const axisPoints = view.axes.flatMap(a => a.points.map(p => ({ ...p, latent: a.latent })));
+    const ticks = view.axes.flatMap(a => tickOf(a.points));
+    const heads = view.axes.flatMap(a => {
+      const end = a.points[a.points.length - 1];
+      const from = a.points[Math.floor(a.points.length * 0.9)];
+      return end && from ? [{ latent: a.latent, from, end }] : [];
+    });
+    const contours = [];
+    if (levels) {
+      const [x1, x2] = gridEdges(levels.xs);
+      const [y1, y2] = gridEdges(levels.ys);
+      for (const entry of levels.latents) {
+        const thresholds = tickOf(view.axes.find(a => a.latent === entry.latent)?.points ?? []).map(t => t.z);
+        contours.push(Plot.contour(entry.values, { x1, x2, y1, y2, width: levels.xs.length, height: levels.ys.length, thresholds, stroke: PALETTE.rust, strokeOpacity: 0.45, strokeWidth: 1, strokeDasharray: '4 3', fill: 'none', clip: true }));
+      }
+    }
+    const side = Math.min(Math.max(280, width), 480);
+    const left = 50;
+    const top = 20;
+    const square = side - left - PLOT_BASE.marginRight;
+    return Plot.plot({
+      ...PLOT_BASE,
+      width: side,
+      height: square + top + PLOT_BASE.marginBottom,
+      marginLeft: left,
+      marginTop: top,
+      ariaLabel: `${xLabel}と${yLabel}のゲート空間`,
+      x: { domain: xDomain, ...axis(xLabel) },
+      y: { domain: yDomain, label: yLabel, labelArrow: 'none' },
+      marks: [...contours, ...view.data.map(d => Plot.line(d.points, { x: 'x', y: 'y', stroke: PALETTE.blue, strokeWidth: 1, strokeOpacity: 0.7, clip: true })), Plot.line(axisPoints, { x: 'x', y: 'y', z: 'latent', stroke: PALETTE.rust, strokeWidth: 3, clip: true }), Plot.arrow(heads, { x1: h => h.from.x, y1: h => h.from.y, x2: h => h.end.x, y2: h => h.end.y, stroke: PALETTE.rust, strokeWidth: 3, headLength: 12, clip: true }), Plot.text(heads, { x: h => h.end.x, y: h => h.end.y, text: 'latent', fill: PALETTE.rust, stroke: PALETTE.paper, strokeWidth: 3, paintOrder: 'stroke', dx: -10, dy: -12, textAnchor: 'end', fontSize: 12, fontWeight: 600 }), Plot.dot(ticks, { x: 'x', y: 'y', r: 3, fill: PALETTE.rust, clip: true }), Plot.text(ticks, { x: 'x', y: 'y', text: t => tickLabel(t.z), fill: PALETTE.rust, stroke: PALETTE.paper, strokeWidth: 3, paintOrder: 'stroke', dx: 6, dy: 10, textAnchor: 'start', fontSize: 11, clip: true })],
+    });
+  }
+
+  /**
+   * (V, z) 平面の流れ。地の色は学習器の右辺 dz/dt（赤は z が下がる、青は上がる。色の範囲は絶対値の 95% 分位で切る）、
+   * 実線は学習器の z の nullcline（dz/dt = 0）、破線は元のモデルの nullcline。
+   */
+  export function fieldChart({ width, height }: Size, v: number[], entry: RhsField['latents'][number]): Element {
+    const [x1, x2] = gridEdges(v);
+    const [y1, y2] = gridEdges(entry.z);
+    const learned = flatRows(entry.learned);
+    const original = flatRows(entry.original);
+    const limit = symmetricLimit(learned, 0.95);
+    const grid = { x1, x2, y1, y2, width: v.length, height: entry.z.length };
+    return Plot.plot({
+      ...PLOT_BASE,
+      width: Math.max(280, width),
+      height,
+      ariaLabel: `膜電位と ${entry.latent} の平面の右辺`,
+      x: { domain: [v[0], v[v.length - 1]], ...axis('膜電位 V (mV)') },
+      y: { domain: [entry.z[0], entry.z[entry.z.length - 1]], label: entry.latent, labelArrow: 'none' },
+      color: { type: 'linear', scheme: 'rdbu', domain: [-limit, limit], clamp: true, legend: true, label: `学習器の d${entry.latent}/dt` },
+      marks: [Plot.raster(learned, { ...grid, fill: Plot.identity, imageRendering: 'pixelated' }), Plot.contour(original, { ...grid, thresholds: [0], stroke: PALETTE.ink, strokeWidth: 2, strokeDasharray: '6 4', fill: 'none', clip: true }), Plot.contour(learned, { ...grid, thresholds: [0], stroke: PALETTE.ink, strokeWidth: 2, fill: 'none', clip: true })],
+    });
+  }
+
+  /** 時間の範囲の幅の見出し。 */
+  const widthLabel = (width: number) => (width > 0 ? `${width} ms` : '全体');
+</script>
+
+<script lang="ts">
+  let { view, part }: { view: ExperimentView; part: string } = $props();
+
+  /** この学習器を使うモデル（宣言の順）。 */
+  const users = $derived(view.models.filter(m => m.parts.includes(part)).map(m => m.name));
+
+  /** 描く区画。選ぶ前（null）は計算する機械の既定（学習した最初の区画）。 */
+  let shown = $state<string[] | null>(null);
+  const shownKey = $derived(shown?.join('\n'));
+  /** 学習データの長さ [ms]。答えが来てから分かる。時間の範囲（幅と始まり）はモデルのページと共有する。 */
+  let duration = $state(0);
+  const range = $derived(span.width > 0 ? windowOf(span.start, span.width, duration || Infinity) : undefined);
+
+  /** ゲートの空間の図の横軸と縦軸にするゲートの位置（群のゲートの順）。ゲートが 3 本以上なら選ぶ。 */
+  let axisX = $state(0);
+  let axisY = $state(1);
+
+  let reply = $state.raw<PartsReply | string>();
+  $effect(() => {
+    const request = { experiment: view.id, part, comps: shownKey === undefined ? undefined : shownKey ? shownKey.split('\n') : [], window: range };
+    return later(
+      () => ask('parts', request),
+      value => {
+        if (typeof value !== 'string') {
+          if (shown === null && value.trail) shown = value.trail.shown;
+          if (value.trail) duration = value.trail.duration;
+        }
+        reply = value;
+      },
+      SETTLE,
+    );
+  });
+</script>
+
+{#snippet row(label: string, value: string)}
+  <tr><th scope="row" class="pr-4 !text-left font-normal whitespace-nowrap">{label}</th><td class="font-mono">{value}</td></tr>
+{/snippet}
+
+{#snippet percent(value: number)}{(value * 100).toFixed(value < 0.001 ? 3 : 1)} %{/snippet}
+
+{#if typeof reply === 'string'}
+  <p class="note" aria-live="polite">停止：{reply}</p>
+{:else if !reply}
+  <p class="note">学習器を読んでいる。</p>
+{:else}
+  {@const r = reply}
+  {@const compressor = r.compressor}
+  {@const rhs = r.rhs}
+  {@const gates = r.gates}
+  {@const members = gates.map(gateTex).join(', ')}
+  <Card kicker="組み立て" title={r.label} subtitle={r.run}>
+    <div class="overflow-x-auto">{@html math(partTex({ compressor: compressor.kind, rhs: rhs.kind, gates, latents: r.latents.length }), true)}</div>
+    {#if compressor.kind === 'pca'}
+      <div class="overflow-x-auto">{@html math(pcaTex(gates, compressor.components, compressor.mean), true)}</div>
+    {:else if compressor.kind === 'kam'}
+      <div class="overflow-x-auto">{@html math(String.raw`\begin{aligned}\psi &= \tfrac{1}{${gates.length}} \textstyle\sum_{i} \bar{x}_i^{-1}(x_i), \quad \hat{x}_i = \bar{x}_i(\psi), \quad x \in \{${members}\} \\ \alpha_i &= \frac{D_i}{\sum_{j} D_j}, \quad D_i = \frac{\partial \dot{V}}{\partial x_i}\,\bar{x}_i'(\psi), \quad k_i = \alpha_{x_i} + \beta_{x_i}\end{aligned}`, true)}</div>
+    {:else}
+      <div class="overflow-x-auto">{@html math(String.raw`\begin{aligned}\mathbf{z} &= \tanh\!\left(W_2' \tanh\!\left(W_1' \tfrac{\mathbf{x} - \boldsymbol{\mu}}{\boldsymbol{\sigma}} + b_1'\right) + b_2'\right) \\ \hat{\mathbf{x}} &= \boldsymbol{\sigma} \odot \left(W_2 \tanh(W_1 \mathbf{z} + b_1) + b_2\right) + \boldsymbol{\mu}, \quad \mathbf{x} = (${members})\end{aligned}`, true)}</div>
+    {/if}
+    <table>
+      <tbody>
+        {#each r.setup as s (s.label)}{@render row(s.label, s.value)}{/each}
+        {#if compressor.kind === 'pca'}
+          <tr
+            ><th scope="row" class="pr-4 !text-left font-normal whitespace-nowrap">寄与率</th><td class="font-mono"
+              >保持した {compressor.kept} 本で {@render percent(compressor.explained)}（成分ごと {#each compressor.ratios as ratio, i (i)}{#if i > 0}・{/if}{@render percent(ratio)}{/each}）</td
+            ></tr
+          >
+        {:else if compressor.kind === 'kam'}
+          {@render row('重み α_i（式 6）', gates.map((g, i) => `${g.toLowerCase()} ${summaryValue(compressor.weights[i] ?? null)}`).join('、'))}
+          {@render row('式 10 の左辺', summaryValue(compressor.criterion))}
+        {:else}
+          {@render row('隠れ層の幅', String(compressor.hidden))}
+        {/if}
+        {#if r.train}<tr><th scope="row" class="pr-4 !text-left font-normal whitespace-nowrap">学習した入力</th><td><span class="font-mono">{r.train}</span></td></tr>{/if}
+        <tr
+          ><th scope="row" class="pr-4 !text-left font-normal whitespace-nowrap">使うモデル</th><td
+            >{#each users as name, i (name)}{#if i > 0}・{/if}<span class="font-mono">{name}</span>{/each}</td
+          ></tr
+        >
+      </tbody>
+    </table>
+    {#snippet info()}
+      {#if compressor.kind === 'kam'}
+        <p>KAM（Kepler, Abbott & Marder 1992、<a href="https://doi.org/10.1007/BF00197717">doi:10.1007/BF00197717</a>）は学習しない学習器で、群のゲートと区画の型の式だけで決まる。1 段目は群のゲートを置き換える式で、1 行目が ψ の微分、2 行目が ψ から作り直す群のゲート（定常値の曲線 x̄_i(ψ)）。2 段目の 1 行目は、元のゲートを等価電位 v_i = x̄_i⁻¹(x_i)（ゲートの今の値が定常値になる膜電位）に直して平均した ψ（初期値と射影に使う）。2 行目は式 6 の重み α_i で、膜電位への感度 D_i の割合。ψ の速さは、群のゲートが定常値へ速さ k_i で緩和する分を ψ の速さへ写し、α_i で平均したもの。</p>
+        <p>重みと式 10 は区画の型の静止状態で読む。重みはどれも正であること（群のゲートが膜電流に同じ向きに効く）。式 10 の左辺は、緩和の速さ k_i を重みで平均した値からの各ゲートのずれの最大を、速さの和で割ったもの。小さいほど群を 1 本にまとめてよい。</p>
+      {:else}
+        <p>1 段目はこの学習器が群のゲートを置き換える式で、1 行目は潜在の微分（右辺）、2 行目は decoder で作り直す群のゲート。2 段目は圧縮器の encoder（ゲート → z）と decoder（z → ゲート）。{compressor.kind === 'pca' ? 'PCA は群のゲートを主成分の向きへ射影したものを潜在にし、寄与率は各主成分が群のゲートの分散の何割を持つか。' : 'AE は tanh の 2 層のネットワークで、重みは載せない。何をしているかは下の、ゲート空間の赤い軸で見る。'}SINDy の Ξ は係数の行列、Θ は項ライブラリの項の並び。細胞の膜電位の式に組んだ形は、使うモデルのページにある。学習データは、学習した入力の元のモデル。その入力のページで、学習データの上の z の動き、z から戻したゲートと誤差、置き換えたモデルの発火を、ほかの入力と同じ図で見る。</p>
+      {/if}
+      <p>この学習器は {r.label} の状態だけを潜在 {r.latents.join('・')} へまとめ、ほかの学習器の潜在とは混ぜない。同じ群を持つモデルどうしは、この学習器を共有する。</p>
+    {/snippet}
+  </Card>
+
+  {#if r.field?.gates}
+    {@const fg = r.field.gates}
+    {@const vDomain = [r.field.V[0], r.field.V[r.field.V.length - 1]] as [number, number]}
+    <Card kicker="元のゲートと比べる" title="群のゲートが落ち着く先と戻る速さを保つか" subtitle="膜電位を V に固定したときの定常値と時定数。仕方によらず元のゲートの言葉で読む">
+      <div class="not-prose grid gap-4 md:grid-cols-2">
+        <figure>
+          <figcaption>定常値 <small>実線：元のゲート x̄(V)、破線：学習器の z∞(V) をゲートに戻したもの</small></figcaption>
+          <div {@attach plot(size => gateSteadyChart(size, fg, r.gateOrder, vDomain))}></div>
+        </figure>
+        <figure>
+          <figcaption>時定数 <small>対数軸。実線：元のゲート τ(V)、黒の破線：学習器の z が戻る時定数</small></figcaption>
+          <div {@attach plot(size => gateTauChart(size, fg, r.gateOrder, vDomain))}></div>
+        </figure>
+      </div>
+      {#snippet info()}
+        <p>元のゲートの式 ẋ = (x̄(V) − x)/τ(V) と同じ言葉で、学習器が群のゲートの動きをどこまで保つかを見る。膜電位を V に固定すると、元のゲートはそれぞれ定常値 x̄(V) へ時定数 τ(V) で戻る。学習器の z は z∞(V)（右辺 dz/dt = f(z, V) が 0 になる所）へ時定数 −1/(∂f/∂z) で戻り、z∞ を decoder でゲートに戻したものが破線の定常値になる。</p>
+        <p>潜在は 1 本なので、戻したゲートはどれも同じ 1 つの速さで動く。群のゲートの実線の時定数が離れているほど、1 本の速さでは全部を保てない（KAM の式 10 が測っているのもこのずれ）。定常値の破線が実線と重なる V の範囲では、学習器は落ち着く先を保っている。KAM は作り方から定常値を正確に保ち、速さだけを重み α で 1 つに寄せる。線が途切れる V では、落ち着く先が右辺の格子の中に無い。</p>
+        <p>z の値そのものは仕方ごとに目盛りが違う（PCA・AE は無次元、KAM の ψ は mV）ので比べず、ゲートに戻してから比べる。時定数は z の目盛りに依らない。</p>
+      {/snippet}
+    </Card>
+  {/if}
+
+  {@const t = r.trail}
+  {@const space = r.space}
+  {@const iy = gates.length > 1 ? axisY : 0}
+  {@const scope = t ? `${t.shown.join('、') || '区画なし'}、${Math.round(t.window[0])}–${Math.round(t.window[1])} ms` : '学習しないので、学習データの軌道は無い'}
+  <h3 class="!my-0">
+    圧縮：群のゲートを潜在 z で表せるか {#if r.train}<small class="font-normal">学習した入力 <span class="font-mono">{r.train}</span> の上</small>{/if}
+  </h3>
+  <Card kicker="圧縮" title="ゲート空間のどの向きへ潰すか" subtitle={scope}>
+    {#snippet controls()}
+      {#if t && t.comps.length > 1}
+        <fieldset class="control">
+          <legend>描く区画</legend>
+          <div>
+            {#each t.comps as c (c)}
+              <label><input type="checkbox" value={c} checked={t.shown.includes(c)} onchange={e => (shown = e.currentTarget.checked ? [...t.shown, c] : t.shown.filter(n => n !== c))} />{c}</label>
+            {/each}
+          </div>
+        </fieldset>
+      {/if}
+      {#if t}
+        <label class="control"
+          >範囲の幅 <select bind:value={span.width}>
+            {#each WIDTHS as w (w)}<option value={w}>{widthLabel(w)}</option>{/each}
+          </select></label
+        >
+      {/if}
+      {#if t && span.width > 0 && span.width < t.duration}
+        <label class="control"
+          >始まり <output>{Math.round(t.window[0])} ms</output>
+          <input type="range" min="0" max={t.duration - span.width} step={span.width / 4} bind:value={span.start} /></label
+        >
+      {/if}
+      {#if gates.length > 2}
+        <label class="control"
+          >横軸 <select bind:value={axisX}>
+            {#each gates as g, i (g)}<option value={i}>{g.toLowerCase()}</option>{/each}
+          </select></label
+        >
+        <label class="control"
+          >縦軸 <select bind:value={axisY}>
+            {#each gates as g, i (g)}<option value={i}>{g.toLowerCase()}</option>{/each}
+          </select></label
+        >
+      {/if}
+    {/snippet}
+    <div class="not-prose">
+      <figure>
+        {#if gates.length > 1}
+          <figcaption>ゲート空間 <small>{t ? '青：学習データの軌道、' : ''}赤：圧縮の軸（矢印は z が増える向き）{space.levels.length > 0 ? '、赤の破線：同じ目盛りへ寄せられる状態' : ''}</small></figcaption>
+          <div {@attach plot(size => gateSpaceChart(size, spaceOn(space, axisX, iy), levelsOn(space, axisX, iy), gates[axisX].toLowerCase(), gates[iy].toLowerCase()))}></div>
+        {:else}
+          <p class="note">群のゲートが 1 本なので、ゲート空間の図は無い。</p>
+        {/if}
+      </figure>
+    </div>
+    {#snippet info()}
+      <p>左はゲート {gates.map(g => g.toLowerCase()).join('・')} を座標にした空間で、赤い軸が decoder の曲線（z の値ひとつに戻すゲートの組）。発火のたびに状態が青い軌道を回り、圧縮器はその状態を赤い軸の上の目盛り z に置き換え、軸から離れた分を捨てる。{gates.length > 2 ? 'ゲートが 3 本以上あるので、横軸と縦軸の 2 本を選んで写している。' : ''}縦横は同じ縮尺。</p>
+      {#if compressor.kind === 'pca'}<p>PCA の軸はまっすぐで、軌道が最も広がる向き（主成分）を向く。同じ z へ寄せられる状態は、軸に垂直な直線の上に並ぶ。</p>{/if}
+      {#if compressor.kind === 'ae'}<p>AE の軸は曲がれる。赤の破線は encoder の等高線で、破線の上の状態はどれも、破線が軸と交わる目盛りの z へ寄せられる。破線が軸に垂直でない所では、軌道から軸へまっすぐ下ろした点とは違う目盛りに読まれる。</p>{/if}
+      <p>軸から離れた分をどれだけ捨てるか（z から戻したゲートと元のゲートの隙間）と z の時間変化は、学習した入力のページで、この学習器を使うモデルを列に選んで見る。z の目盛りや向きは圧縮器ごとに任意なので、手法の間で z の値どうしを比べない。</p>
+    {/snippet}
+  </Card>
+
+  <h3 class="!my-0">右辺：z の動きを式で表せるか</h3>
+  {#if rhs.kind === 'sindy'}
+    <Card kicker="右辺" title="学習した式" subtitle={`0 でない係数 ${rhs.nnz} / ${rhs.size}`}>
+      {#each rhs.equations as equation (equation.target)}
+        <div class="overflow-x-auto">{@html math(equationTex(equation), true)}</div>
+      {/each}
+      <table>
+        <tbody>
+          {@render row('潜在', r.latents.map((l, i) => `z${i + 1} = ${l}`).join('、'))}
+          {@render row('項ライブラリ', rhs.library.join('・') || '—')}
+          {#if rhs.settings.length > 0}{@render row('ほかの設定', rhs.settings.join('・'))}{/if}
+        </tbody>
+      </table>
+      {#snippet info()}
+        <p>組み立ての式の 1 行目 Ξ Θ(z, V) を、学習した係数で書き下したもの。項ライブラリの項の線形結合で、係数は疎回帰で決めた。項をレートの因子（α(V)・β(V)）ごとにまとめ、因子 1 つにつき 1 行で書く。レートを含まない項（V・1・z）は最後の行。0 の係数（疎回帰で落とした項）は書かない。</p>
+      {/snippet}
+    </Card>
+  {:else if rhs.kind === 'ude'}
+    <Card kicker="右辺" title="ネットワーク">
+      <table>
+        <tbody>
+          {@render row('層', rhs.layers.map(l => l.join('×')).join('・'))}
+          {#each Object.entries(rhs.losses) as [key, value] (key)}{@render row(key, summaryValue(value))}{/each}
+        </tbody>
+      </table>
+    </Card>
+  {/if}
+  {#if r.field}
+    {@const field = r.field}
+    <Card kicker="右辺" title="(V, z) 平面の流れ" subtitle="地の色は学習器の dz/dt、実線は学習器の nullcline、破線は元のゲートの式の nullcline">
+      {#each field.latents as entry (entry.latent)}
+        <figure>
+          <figcaption>膜電位と {entry.latent}</figcaption>
+          <div style:--plot-height="320" {@attach plot(size => fieldChart(size, field.V, entry))}></div>
+        </figure>
+      {/each}
+      {#snippet info()}
+        <p>横に膜電位、縦に潜在を取った平面で、学習した右辺の向きを色で塗る。青い所では z が上がり、赤い所では下がる。実線（dz/dt = 0）の上下で向きが変わるので、z はいつもこの線へ引かれる。この線が上の定常値の曲線そのもの。</p>
+        <p>破線は元のゲートの式の nullcline（上と同じく decoder の曲線の上で求めたもの）。実線と破線がずれる所では、学習器は z を元と違う所へ引く。軌道から遠い所は学習していないので、そこでの食い違いは置換系が軌道の外へ出たときにだけ効く。学習データと入力の軌道を重ねた (V, z) 平面は、入力のページにある。</p>
+      {/snippet}
+    </Card>
+  {/if}
+{/if}
