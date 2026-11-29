@@ -1,6 +1,6 @@
 // 実験の宣言（config/experiments.yaml）。frontmatter（description）の文書と、群 → 実験の文書の二つ。群は冊のページの単位で、道案内の一文 description と実験の並び experiments を持つ。
 // 実験は欄を全部自分で書く。学習器は名前（base.ts の learnerDiff の文法）で、系列は基準からの差分で指し、系列の名前は中身から付く（seriesName）。実験どうしで同じものは YAML のアンカー（&名前・*名前・<<:）で使い回し、ここは上書きの規則を持たない。
-// 書ける欄はここの Setting、差分に書ける欄は送る形（base.ts の型）が決める。何を回して何を見る実験かの説明は冊の側（outputs/experiments/groups/<群>.yaml）が持つ。
+// 書ける欄はここの Setting、差分に書ける欄は送る形（base.ts の型）が決める。何を回して何を見る実験かの説明は冊の側（outputs/experiments/groups/）が持つ。
 // 返すのはモデルと系列を値で持つ解決済みの実験（Plan）だけで、resolve.ts と画面は宣言の形を知らない。
 import { z } from 'zod';
 import { Patch, SeriesRef, groupings, inputOf, learnerOf, modelFrom, parsed, type ModelDecl, type Series } from './base.ts';
