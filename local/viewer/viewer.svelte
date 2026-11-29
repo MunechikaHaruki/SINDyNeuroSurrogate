@@ -99,11 +99,10 @@
     void read();
   });
 
-  /** 左の目次の三つ（実験の層の experiments と、集約の層の Svelte と YAML の reports）。 */
+  /** 左の目次の二つ。宣言の実験をそのまま見る experiments と、Svelte と YAML の report を名前の順にまとめた reports。 */
   const layers = $derived([
     { title: 'experiments', note: '宣言の実験をそのまま見る', items: (nav?.experiments ?? []).map(e => ({ name: e.id, description: e.description })) },
-    { title: 'reports', note: 'Svelte で実験から結果を抜き出す', items: svelteReports },
-    { title: 'reports', note: 'YAML で書く', items: yamlReports },
+    { title: 'reports', note: '実験から結果をまとめる', items: [...svelteReports, ...yamlReports].sort((a, b) => a.name.localeCompare(b.name)) },
   ]);
   /** 全体を開いているか。 */
   const home = $derived(!layers.some(l => l.items.some(i => i.name === opened)));
@@ -118,7 +117,7 @@
       {#if error}<p class="note" aria-live="polite">停止：{error}</p>{/if}
       <a href="#all" class={['text-sm', home ? 'font-semibold text-green' : 'text-muted-foreground hover:text-green']}>全体</a>
       {#if nav}<p class="note">計算中 {nav.running} 件、run {nav.runs} 本。{POLL / 1000} 秒ごとに読み直す。</p>{/if}
-      {#each layers as layer (layer.note)}
+      {#each layers as layer (layer.title)}
         <section>
           <h3>{layer.title} <small class="font-normal text-neutral">{layer.note}</small></h3>
           <ol class="flex flex-col gap-0.5 text-sm">
