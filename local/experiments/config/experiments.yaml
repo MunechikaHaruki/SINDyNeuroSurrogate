@@ -6,7 +6,7 @@ description: 実験の宣言。群ごとの実験の、学習器・群分け・�
 # 系列の名前は <細胞>-<電流の種類>@<区画> と中身から付き、bench の series はその名前で指す。train は学習の電流への差分。同じものは YAML のアンカー（&名前・*名前・<<:）で使い回す。
 groups:
   1comp:
-    description: 単一区画の Traub で、群分けと縮約の仕方を比べる実験群
+    description: Traub で群分けと縮約の仕方を比べ、19 区画への当てはめと GPU の実測も見る実験群
     experiments:
       all-groupings-1comp:
         learners: [kam, kam-absorb-m, pca-sindy, ae-sindy]
@@ -26,9 +26,6 @@ groups:
         groupings: [h+n_a+c]
         inputs:
           - &steady-test { spec: { current_params: { duration: 100.0 } }, sweep: { value: [0, 10] } }
-  19comp:
-    description: 単一区画で学習した縮約を Traub の 19 区画に当てる実験群
-    experiments:
       transfer-to-19comp:
         learners: *three
         groupings: [h+n, a+c]
@@ -41,9 +38,6 @@ groups:
         groupings: [h+n]
         inputs:
           - { spec: { target: traub19, current_params: { duration: 100.0 } }, sweep: { value: [0, 10] } }
-  gpu:
-    description: 元のモデルと縮約を GPU に並べ、VRAM とレジスタを測る実験群
-    experiments:
       gpu-memory:
         learners: [kam, pca-sindy]
         groupings: [h+n]
