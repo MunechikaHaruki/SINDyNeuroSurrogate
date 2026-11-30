@@ -1,10 +1,7 @@
-<!-- モデル 1 本（runs/models/<モデル>/）の部品。実験のページが models のタブに置く。モデルの run が持つものだけを出す：組み立て（置換系の 1 刻みの ODE と、細胞・形・膜電位へ吸収したゲートと、組んだ学習器と学習した入力の名前）と、組んだ 1 刻みの演算の回数。
-  ODE の学習器の行は、組んだ学習器の答え（runs/parts/）から種類と群のゲートと潜在の数を読んで書く。KAM も学習器で、群ごとの重みと式(10)は学習器の部品にある。
+<!-- モデル 1 本（runs/models/<モデル>/）の部品。実験のページが models のタブに置く。モデルの run が持つものだけを出す：組み立て（細胞・形・膜電位へ吸収したゲートと、組んだ学習器と学習した入力の名前）と、組んだ 1 刻みの演算の回数。
   原系との比べ（入力の系列での発火の一致）はこのモデルの run に無いので、入力の部品（inputs.svelte）が持ち、ここは入力の名前だけ。 -->
 <script lang="ts">
   import type { ExperimentView, ModelsReply } from '../../../shared/api.ts';
-  import { math } from '../lib/tex.ts';
-  import { modelTex, type Learner } from './parts.ts';
   import { later, SETTLE } from '../lib/selection.svelte.ts';
   import Card from '../lib/Card.svelte';
   import { ask } from '../lib/api.ts';
@@ -26,23 +23,6 @@
     );
   });
 
-  /** 組んだ学習器の、式に要るもの（群の順）。学習器の答えから読む（区画を選ばずに頼む）。 */
-  let learners = $state.raw<Learner[] | string>();
-  $effect(() => {
-    if (typeof reply !== 'object') return;
-    const names = reply.parts;
-    learners = undefined;
-    return later(
-      () =>
-        Promise.all(
-          names.map(async part => {
-            const p = await ask('parts', { experiment: viewId, part, comps: [] });
-            return { compressor: p.compressor.kind, rhs: p.rhs.kind, gates: p.gates, latents: p.latents.length };
-          }),
-        ),
-      value => (learners = value),
-    );
-  });
 
   /** このモデルで回す入力と、その状態（宣言の順）。 */
   const pairs = $derived(view.pairs.filter(p => p.model === model));
@@ -55,11 +35,6 @@
 {:else}
   {@const r = reply}
   <Card kicker="モデル" title="組み立て" subtitle={`${r.run.state}・${r.run.run}`}>
-    {#if typeof learners === 'string'}
-      <p class="note">学習器を読めない：{learners}</p>
-    {:else if learners}
-      <div class="overflow-x-auto">{@html math(modelTex(learners, r.absorbed, r.cell), true)}</div>
-    {/if}
     <table>
       <tbody>
         <tr><th scope="row" class="pr-4 !text-left">細胞</th><td class="font-mono">{r.cell}</td></tr>
@@ -74,8 +49,7 @@
       </tbody>
     </table>
     {#snippet info()}
-      <p>置換系の 1 刻みの ODE。群ごとに、潜在の微分と decoder で作り直す群のゲートの 2 行を並べ（潜在の下付きは群の番号）、膜電位へ吸収したゲートは定常値 x̄(V) に置く。最後が細胞の膜電位の式で、ハットの付いたゲートが置き換えたもの。群に入らない状態は元のモデルの式のまま動く。前進 Euler で潜在と元の状態を 1 刻み進める。</p>
-      <p>学習器の中身（KAM の重みと式(10)も）は学習器のページにある。初期値の潜在は、静止状態のゲートを encoder で写したもの。</p>
+      <p>学習器の中身（KAM の重みと式(10)も）は parts のタブにある。</p>
     {/snippet}
   </Card>
 

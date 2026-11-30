@@ -1,5 +1,5 @@
 <!-- 学習器 1 本（runs/parts/<学習器>/）の部品。実験のページが parts のタブに置く。学習器が答える問いの順に、上から：
-  組み立て（spec.json。学習器の式（潜在の微分と decoder）と圧縮器の式、設定の表（PCA は寄与率、AE は隠れ層の幅も）、この学習器を使うモデルと学習した入力の名前）、
+  組み立て（spec.json。PCA なら数値入りの encoder と decoder、設定の表（PCA は寄与率、AE は隠れ層の幅も）、この学習器を使うモデルと学習した入力の名前）、
   圧縮「ゲート空間のどの向きへ潰すか」（学習データの軌道と圧縮の軸、AE は encoder の等高線）、
   右辺「z の動きを式で表せるか」（学習した式、定常値と時定数、(V, z) 平面の流れ）。
   学習データの上で z から戻したゲートと誤差、z の時間変化は、学習した入力（学習の系列）の入力のページが、ほかの入力と同じ図で見せる。
@@ -16,7 +16,7 @@
   import { PALETTE, SERIES } from '../lib/palette.ts';
   import Card from '../lib/Card.svelte';
   import { summaryValue } from '../lib/text.ts';
-  import { equationTex, gateColor, gateDomain, gateTex, gridEdges, levelsOn, partTex, pcaTex, spaceOn, WIDTHS, windowOf, arcTicks, flatRows, symmetricLimit } from './parts.ts';
+  import { equationTex, gateColor, gateDomain, gridEdges, pcaTex, levelsOn, spaceOn, WIDTHS, windowOf, arcTicks, flatRows, symmetricLimit } from './parts.ts';
 
   /**
    * 元のゲート（実線）と、潜在 z から decoder で作り直したゲート（破線）を同じ時間軸に重ねる。色はゲートごとに、区画の型の状態の並び order でほかのページと揃える。
@@ -198,15 +198,9 @@
   {@const compressor = r.compressor}
   {@const rhs = r.rhs}
   {@const gates = r.gates}
-  {@const members = gates.map(gateTex).join(', ')}
   <Card kicker="組み立て" title={r.label} subtitle={r.run}>
-    <div class="overflow-x-auto">{@html math(partTex({ compressor: compressor.kind, rhs: rhs.kind, gates, latents: r.latents.length }), true)}</div>
     {#if compressor.kind === 'pca'}
       <div class="overflow-x-auto">{@html math(pcaTex(gates, compressor.components, compressor.mean), true)}</div>
-    {:else if compressor.kind === 'kam'}
-      <div class="overflow-x-auto">{@html math(String.raw`\begin{aligned}\psi &= \tfrac{1}{${gates.length}} \textstyle\sum_{i} \bar{x}_i^{-1}(x_i), \quad \hat{x}_i = \bar{x}_i(\psi), \quad x \in \{${members}\} \\ \alpha_i &= \frac{D_i}{\sum_{j} D_j}, \quad D_i = \frac{\partial \dot{V}}{\partial x_i}\,\bar{x}_i'(\psi), \quad k_i = \alpha_{x_i} + \beta_{x_i}\end{aligned}`, true)}</div>
-    {:else}
-      <div class="overflow-x-auto">{@html math(String.raw`\begin{aligned}\mathbf{z} &= \tanh\!\left(W_2' \tanh\!\left(W_1' \tfrac{\mathbf{x} - \boldsymbol{\mu}}{\boldsymbol{\sigma}} + b_1'\right) + b_2'\right) \\ \hat{\mathbf{x}} &= \boldsymbol{\sigma} \odot \left(W_2 \tanh(W_1 \mathbf{z} + b_1) + b_2\right) + \boldsymbol{\mu}, \quad \mathbf{x} = (${members})\end{aligned}`, true)}</div>
     {/if}
     <table>
       <tbody>
@@ -232,12 +226,7 @@
       </tbody>
     </table>
     {#snippet info()}
-      {#if compressor.kind === 'kam'}
-        <p>KAM（Kepler, Abbott & Marder 1992、<a href="https://doi.org/10.1007/BF00197717">doi:10.1007/BF00197717</a>）は学習しない学習器で、群のゲートと区画の型の式だけで決まる。1 段目は群のゲートを置き換える式で、1 行目が ψ の微分、2 行目が ψ から作り直す群のゲート（定常値の曲線 x̄_i(ψ)）。2 段目の 1 行目は、元のゲートを等価電位 v_i = x̄_i⁻¹(x_i)（ゲートの今の値が定常値になる膜電位）に直して平均した ψ（初期値と射影に使う）。2 行目は式 6 の重み α_i で、膜電位への感度 D_i の割合。ψ の速さは、群のゲートが定常値へ速さ k_i で緩和する分を ψ の速さへ写し、α_i で平均したもの。</p>
-        <p>重みと式 10 は区画の型の静止状態で読む。重みはどれも正であること（群のゲートが膜電流に同じ向きに効く）。式 10 の左辺は、緩和の速さ k_i を重みで平均した値からの各ゲートのずれの最大を、速さの和で割ったもの。小さいほど群を 1 本にまとめてよい。</p>
-      {:else}
-        <p>1 段目はこの学習器が群のゲートを置き換える式で、1 行目は潜在の微分（右辺）、2 行目は decoder で作り直す群のゲート。2 段目は圧縮器の encoder（ゲート → z）と decoder（z → ゲート）。{compressor.kind === 'pca' ? 'PCA は群のゲートを主成分の向きへ射影したものを潜在にし、寄与率は各主成分が群のゲートの分散の何割を持つか。' : 'AE は tanh の 2 層のネットワークで、重みは載せない。何をしているかは下の、ゲート空間の赤い軸で見る。'}SINDy の Ξ は係数の行列、Θ は項ライブラリの項の並び。細胞の膜電位の式に組んだ形は、使うモデルのページにある。学習データは、学習した入力の元のモデル。その入力のページで、学習データの上の z の動き、z から戻したゲートと誤差、置き換えたモデルの発火を、ほかの入力と同じ図で見る。</p>
-      {/if}
+      <p>{compressor.kind === 'pca' ? '上の式は、学習した主成分の向きと平均を入れた encoder と decoder。' : ''}{compressor.kind === 'kam' ? '重みと式 10 は区画の型の静止状態で読む。重みはどれも正であること（群のゲートが膜電流に同じ向きに効く）。式 10 の左辺は小さいほど群を 1 本にまとめてよい。' : ''}学習データは、学習した入力の元のモデル。その入力のページで、学習データの上の z の動き、z から戻したゲートと誤差、置き換えたモデルの発火を、ほかの入力と同じ図で見る。</p>
       <p>この学習器は {r.label} の状態だけを潜在 {r.latents.join('・')} へまとめ、ほかの学習器の潜在とは混ぜない。同じ群を持つモデルどうしは、この学習器を共有する。</p>
     {/snippet}
   </Card>
@@ -341,7 +330,7 @@
         </tbody>
       </table>
       {#snippet info()}
-        <p>組み立ての式の 1 行目 Ξ Θ(z, V) を、学習した係数で書き下したもの。項ライブラリの項の線形結合で、係数は疎回帰で決めた。項をレートの因子（α(V)・β(V)）ごとにまとめ、因子 1 つにつき 1 行で書く。レートを含まない項（V・1・z）は最後の行。0 の係数（疎回帰で落とした項）は書かない。</p>
+        <p>Ξ Θ(z, V) を学習した係数で書き下したもの。項をレートの因子（α(V)・β(V)）ごとにまとめ、因子 1 つにつき 1 行で書く。レートを含まない項（V・1・z）は最後の行。0 の係数（疎回帰で落とした項）は書かない。</p>
       {/snippet}
     </Card>
   {:else if rhs.kind === 'ude'}

@@ -11,9 +11,6 @@ import {
   levelsOn,
   gateColor,
   gateTex,
-  membraneTex,
-  modelTex,
-  partTex,
   pcaTex,
   spaceOn,
   symmetricLimit,
@@ -95,45 +92,11 @@ test('ゲートの色は細胞の全ゲートの並びの位置で決め、区�
   expect(gateColor('X', order, palette)).toBeUndefined();
 });
 
-describe('学習器の ODE の式', () => {
+describe('学習器の式', () => {
   test('ゲートの記号は小文字で、1 文字でなければ立体', () => {
     expect(gateTex('H')).toBe('h');
     expect(gateTex('XI')).toBe(String.raw`\chi`);
     expect(gateTex('AB')).toBe(String.raw`\mathrm{ab}`);
-  });
-
-  test('学習器の式は潜在の微分と decoder の 2 行で、KAM は群のゲートの和と定常値、ほかは種類の名前', () => {
-    expect(partTex({ compressor: 'kam', rhs: 'kam', gates: ['H', 'N'], latents: 1 })).toBe(
-      String.raw`\begin{aligned}\dot{\psi} &= \sum_{i \in \{h, n\}} \alpha_i\,\frac{k_i(V)\,[\bar{x}_i(V) - \bar{x}_i(\psi)]}{\bar{x}_i'(\psi)} \\ (\hat{h}, \hat{n}) &= (\bar{h}(\psi), \bar{n}(\psi))\end{aligned}`,
-    );
-    expect(partTex({ compressor: 'ae', rhs: 'sindy', gates: ['H'], latents: 1 })).toBe(
-      String.raw`\begin{aligned}\dot{z}_{1} &= \Xi\,\Theta(z_{1}, V) \\ \hat{h} &= \mathrm{AE\_dec}(z_{1})\end{aligned}`,
-    );
-  });
-
-  test('モデルの式は群の番号を潜在に付けて並べ、吸収したゲートは定常値 x̄(V)、膜電位の式は置き換えたゲートにハット', () => {
-    const tex = modelTex(
-      [
-        { compressor: 'pca', rhs: 'sindy', gates: ['H', 'N'], latents: 1 },
-        { compressor: 'kam', rhs: 'kam', gates: ['A', 'C'], latents: 1 },
-      ],
-      ['M'],
-      'hh',
-    );
-    expect(tex).toContain(
-      String.raw`\dot{z}_{1} &= \Xi_{1}\,\Theta(z_{1}, V) \\ (\hat{h}, \hat{n}) &= \mathrm{PCA\_dec}(z_{1})`,
-    );
-    expect(tex).toContain(String.raw`(\hat{a}, \hat{c}) &= (\bar{a}(\psi_{2}), \bar{c}(\psi_{2}))`);
-    expect(tex).toContain(String.raw`\hat{m} &= \bar{m}(V) \\ C\,\dot{V} &= `);
-    expect(tex).toContain(String.raw`\hat{m}^{3} \hat{h}\,`);
-    expect(tex).toContain(String.raw`\hat{n}^{4}`);
-  });
-
-  test('膜電位の式は区画の型の電流を書き下し、群のゲートにだけハットを付ける', () => {
-    const rows = membraneTex('traub', ['H', 'XI']);
-    expect(rows).toHaveLength(3);
-    expect(rows[0]).toContain(String.raw`m^{2} \hat{h}\,`);
-    expect(rows[2]).toBe(String.raw`&\quad - g_{C}\, c \min(1, \hat{\chi}/250)\,(V - E_{K})`);
   });
 
   test('PCA の encoder は潜在ごと、decoder はゲートごとに、平均と向きの数値で書く', () => {

@@ -1,7 +1,6 @@
-// 学習器のページ（parts.svelte）とモデルのページ（models.svelte）の書き方。学習器の式（右辺 ż と decoder x̂）と、それを組んだ置換系の 1 刻みの ODE（膜電位の式も）を LaTeX に組む。
-// ほかに、PCA の encoder と decoder の数値入りの式、SINDy の学習した右辺。
+// 学習器のページ（parts.svelte）の書き方。PCA の encoder と decoder の数値入りの式と、SINDy の学習した右辺を LaTeX に組む。
 // 学習データの上の時間の範囲の選び方（WIDTHS・windowOf）はモデルのページも使う。
-import type { CompressorOwn, GateSpace, RhsOwn, SindyEquation } from '../../../shared/api.ts';
+import type { GateSpace, SindyEquation } from '../../../shared/api.ts';
 
 /** 項の表示。1 本の式の項はどれも同じ区画の型のものなので、下付きの区画の型の名前を落とす（sympy の α_{n traub} → α_{n}）。 */
 export function featureTex(latex: string): string {
@@ -68,85 +67,6 @@ export function gateTex(gate: string): string {
 function signed(value: number, body: string, first: boolean): string {
   const sign = value < 0 ? '-' : first ? '' : '+';
   return `${sign} ${coefTex(Math.abs(value))}${body ? String.raw`\,${body}` : ''}`.trim();
-}
-
-/** 圧縮器と右辺の種類の表示名。 */
-export const KINDS: Record<string, string> = { pca: 'PCA', ae: 'AE', kam: 'KAM', sindy: 'SINDy', ude: 'UDE' };
-
-/** 区画の型ごとの膜電位の式の右辺（aligned の行ごと）。状態は <名前> と書く。研究コードの区画の dv を写したもの。 */
-const MEMBRANE: Record<string, string[]> = {
-  hh: [
-    String.raw`I_{\mathrm{ext}} - g_{L}(V - E_{L}) - g_{\mathrm{Na}}\, <M>^{3} <H>\,(V - E_{\mathrm{Na}}) - g_{K}\, <N>^{4}\,(V - E_{K})`,
-  ],
-  traub: [
-    String.raw`I_{\mathrm{ext}} - g_{L}(V - E_{L}) - g_{\mathrm{Na}}\, <M>^{2} <H>\,(V - E_{\mathrm{Na}}) - g_{\mathrm{Ca}}\, <S>^{2} <R>\,(V - E_{\mathrm{Ca}})`,
-    String.raw`- g_{\mathrm{DR}}\, <N>\,(V - E_{K}) - g_{A}\, <A> <B>\,(V - E_{K}) - g_{\mathrm{AHP}}\, <Q>\,(V - E_{K})`,
-    String.raw`- g_{C}\, <C> \min(1, <XI>/250)\,(V - E_{K})`,
-  ],
-};
-
-/** 膜電位の式の行（aligned）。置き換えたゲート（群のゲートと、膜電位へ吸収したゲート）に x̂ のハットを付ける。式を持たない区画の型は I_ion の 1 行。 */
-export function membraneTex(cell: string, gates: string[]): string[] {
-  const rows = MEMBRANE[cell];
-  if (!rows) return [String.raw`C\,\dot{V} &= I_{\mathrm{ext}} - I_{\mathrm{ion}}(V, \hat{\mathbf{x}}, \ldots)`];
-  const fill = (row: string) =>
-    row.replace(/<([A-Z]+)>/g, (_, state: string) =>
-      gates.includes(state) ? String.raw`\hat{${gateTex(state)}}` : gateTex(state),
-    );
-  return rows.map((row, i) => (i === 0 ? String.raw`C\,\dot{V} &= ${fill(row)}` : String.raw`&\quad ${fill(row)}`));
-}
-
-/** 学習器 1 本の、式を組むのに要るもの。gates は群のゲート、latents は潜在の数。 */
-export type Learner = {
-  compressor: CompressorOwn['kind'];
-  rhs: RhsOwn['kind'];
-  gates: string[];
-  latents: number;
-};
-
-const tuple = (items: string[]) => (items.length === 1 ? items[0] : `(${items.join(', ')})`);
-const aligned = (rows: string[]) => String.raw`\begin{aligned}${rows.join(String.raw` \\ `)}\end{aligned}`;
-
-/**
- * 学習器 1 本の行（aligned）：潜在の微分（SINDy は Ξ Θ、UDE は NN、KAM はその式）と、decoder で作り直す群のゲート
- * （KAM は定常値の曲線、ほかは PCA_dec のような名前）。group はモデルに並べるときの群の番号で、潜在に下付きで付ける。
- */
-export function learnerRows({ compressor, rhs, gates, latents }: Learner, group?: number): string[] {
-  const kam = compressor === 'kam';
-  const base = kam ? String.raw`\psi` : latents === 1 ? 'z' : String.raw`\mathbf{z}`;
-  const sub = group === undefined ? (kam || latents > 1 ? '' : '1') : String(group);
-  const at = (body: string) => (sub ? `${body}_{${sub}}` : body);
-  const z = at(base);
-  const zDot = at(String.raw`\dot{${base}}`);
-  const members = gates.map(gateTex).join(', ');
-  const right: Record<Learner['rhs'], string> = {
-    sindy: group === undefined ? String.raw`\Xi\,\Theta(${z}, V)` : String.raw`\Xi_{${group}}\,\Theta(${z}, V)`,
-    ude: String.raw`\mathrm{NN}(${z}, V)`,
-    kam: String.raw`\sum_{i \in \{${members}\}} \alpha_i\,\frac{k_i(V)\,[\bar{x}_i(V) - \bar{x}_i(${z})]}{\bar{x}_i'(${z})}`,
-  };
-  const hats = tuple(gates.map(g => String.raw`\hat{${gateTex(g)}}`));
-  const decoder = kam
-    ? tuple(gates.map(g => String.raw`\bar{${gateTex(g)}}(${z})`))
-    : String.raw`\mathrm{${KINDS[compressor] ?? compressor}\_dec}(${z})`;
-  return [String.raw`${zDot} &= ${right[rhs]}`, String.raw`${hats} &= ${decoder}`];
-}
-
-/** 学習器 1 本の式（aligned）。学習器のページの組み立てに出す。 */
-export function partTex(learner: Learner): string {
-  return aligned(learnerRows(learner));
-}
-
-/**
- * 置換系の 1 刻みの ODE（aligned）。学習器の行を群の順に並べ（潜在に群の番号）、膜電位へ吸収したゲート absorbed を
- * 定常値 x̄(V) で置き、区画の型 cell の膜電位の式を電流ごとに書き下す（置き換えたゲートは x̂）。
- */
-export function modelTex(learners: Learner[], absorbed: string[], cell: string): string {
-  const rows = learners.flatMap((l, k) => learnerRows(l, k + 1));
-  if (absorbed.length > 0)
-    rows.push(
-      String.raw`${tuple(absorbed.map(g => String.raw`\hat{${gateTex(g)}}`))} &= ${tuple(absorbed.map(g => String.raw`\bar{${gateTex(g)}}(V)`))}`,
-    );
-  return aligned([...rows, ...membraneTex(cell, [...learners.flatMap(l => l.gates), ...absorbed])]);
 }
 
 /** PCA の encoder と decoder の数値入りの式（aligned）。encoder は潜在ごとに z_k = Σ_i W_ki (x_i − μ_i)、decoder はゲートごとに x̂_i = μ_i + Σ_k W_ki z_k。0 の重みは落とす。 */
