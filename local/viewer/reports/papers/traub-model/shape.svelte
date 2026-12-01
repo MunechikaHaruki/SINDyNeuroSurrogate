@@ -1,10 +1,10 @@
-<!-- svx の report neuron-shape（../neuron-shape.svx）が置く図。図の名前 name を受け、その図（操作欄と 3D）を描く。形の計算は model.ts。 -->
+<!-- svx の report traub-model（../traub-model.svx）の区画の節に置く、錐体細胞の形の図。図の名前 name を受け、その図（操作欄と 3D）を描く。形の計算は shape.ts。 -->
 <script lang="ts">
   import { Canvas, T } from '@threlte/core';
   import { HTML, OrbitControls } from '@threlte/extras';
   import * as THREE from 'three';
-  import { PALETTE } from '../../lib/palette.ts';
-  import { clamp, equivalentCylinders, pyramidalCell, type Part } from './model.ts';
+  import { PALETTE } from '../../../lib/palette.ts';
+  import { clamp, equivalentCylinders, pyramidalCell, type Part } from './shape.ts';
 
   /** 描く図の名前（項目の figure）。 */
   let { name }: { name: string } = $props();

@@ -1,5 +1,5 @@
 ---
-description: "Traub ら（1991）の CA3 錐体細胞モデル。19 区画の式、ゲート、図"
+description: "Traub ら（1991）の CA3 錐体細胞モデル。形と 19 区画、式、ゲート、図"
 title: "A Model of a CA3 Hippocampal Pyramidal Neuron Incorporating Voltage-Clamp Data on Intrinsic Conductances"
 sources:
   - "10.1152/jn.1991.66.2.635"
@@ -11,6 +11,7 @@ affiliation: "IBM T. J. Watson 研究所、コロンビア大学、ニューヨ�
 <script>
   import Figure from '../../lib/figure.svelte';
   import Figures from './traub-model/figures.svelte';
+  import Shape from './traub-model/shape.svelte';
 </script>
 
 ## Introduction
@@ -52,7 +53,20 @@ $$
 
 モデルは、19 区画の配置、区画ごとの膜と Ca の式、全区画で共通のゲートの動態、区画ごとの密度で決まる。配置は、基底樹状突起と尖端樹状突起をそれぞれ等価な円柱に置き換え、基底側 8・細胞体 1・尖端側 10 の 19 区画を一列につないだものである。
 
-分岐は省き、樹状突起の各区画は 0.1λ の膜を表す。錐体細胞の樹状突起の形は[別冊「ニューロンの形」](#neuron-shape)にある。
+<Figure>
+  <Shape name="pyramidalCell" />
+</Figure>
+
+樹状突起が入力を集め軸索が出力を運び、形は上下二本の等価円柱の区画列に縮められる。
+
+| 部分 | 出る場所と形 | 信号の向き |
+| --- | --- | --- |
+| 尖端樹状突起 | 錐の先から太い 1 本 | 入力を受けて細胞体へ集める |
+| 基底樹状突起 | 底の側から細い枝が何本も | 入力を受けて細胞体へ集める |
+| 細胞体 | — | 集めた入力からスパイクを作る |
+| 軸索 | 底の側から | 出力をほかの細胞へ運ぶ（樹状突起と逆向き） |
+
+分岐は省き、樹状突起の各区画は 0.1λ の膜を表す。
 
 - 両端の区画は隣が一つで、外へ軸方向電流を出さない（sealed end）。
 - 隣どうしの組は 18 組で、軸索の区画は持たない。
