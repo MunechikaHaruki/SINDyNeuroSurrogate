@@ -1,11 +1,12 @@
-<!-- 学習器 1 本（runs/parts/<学習器>/）の部品。実験のページが parts のタブに置く。学習器が答える問いの順に、上から：
-  組み立て（spec.json。PCA なら数値入りの encoder と decoder、設定の表（PCA は寄与率、AE は隠れ層の幅も）、この学習器を使うモデルと学習した入力の名前）、
-  圧縮「ゲート空間のどの向きへ潰すか」（学習データの軌道と圧縮の軸、AE は encoder の等高線）、
-  右辺「z の動きを式で表せるか」（学習した式、定常値と時定数、(V, z) 平面の流れ）。
+<!-- 学習器 1 本（runs/parts/<学習器>/）の部品。実験のページが parts のタブに置く。学習器は圧縮器と右辺の組なので、上に共通の学習器のカードを置き、その下を圧縮器と右辺のタブに分ける（開いているタブは学習器を移っても保つ）：
+  学習器（共通。群のゲート → 圧縮器 → z → 右辺 の流れと、細胞・形・群のゲート・潜在、学習した入力と使うモデル）、
+  圧縮器「群のゲートを潜在 z で表せるか」（設定と、PCA なら数値入りの encoder と decoder・寄与率、AE なら隠れ層の幅。ゲート空間の軌道と圧縮の軸、AE は encoder の等高線）、
+  右辺「z の動きを式で表せるか」（SINDy なら学習した式と項ライブラリ、KAM なら重みと式 10。定常値と時定数、(V, z) 平面の流れ）。
   学習データの上で z から戻したゲートと誤差、z の時間変化は、学習した入力（学習の系列）の入力のページが、ほかの入力と同じ図で見せる。
-  PCA でも AE でも同じ問いに同じ図で答え、圧縮器の違いは曲線の形と AE の encoder の等高線にだけ出る。KAM は学習器を持たず、モデルのページが描く。
   ゲート空間の学習データの軌道は、描く区画と時間の範囲（幅と始まり）を圧縮のカードの操作欄で選び、最初は学習した最初の区画の先頭 1000 ms。 -->
 <script lang="ts" module>
+  /** 学習器の中で開いているタブ。学習器や実験を移っても保つ。 */
+  const stage = $state<{ tab: 'compressor' | 'rhs' }>({ tab: 'compressor' });
   import type { ExperimentView, GateField, GateRebuild, PartsReply, RhsField } from '../../../shared/api.ts';
   import { ask } from '../lib/api.ts';
   import { later, SETTLE, span } from '../lib/selection.svelte.ts';
@@ -152,6 +153,13 @@
 <script lang="ts">
   let { view, part }: { view: ExperimentView; part: string } = $props();
 
+  /** 学習器の中のタブ：圧縮器と右辺。 */
+  const STAGES = ['compressor', 'rhs'] as const;
+  /** 圧縮器と右辺の表示名。 */
+  const KIND: Record<string, string> = { pca: 'PCA', ae: 'AE', kam: 'KAM', sindy: 'SINDy', ude: 'UDE' };
+  /** 設定の行のうち、圧縮器と右辺の段へ分けるもの。 */
+  const SPLIT = new Set(['圧縮器', '右辺']);
+
   /** この学習器を使うモデル（宣言の順）。 */
   const users = $derived(view.models.filter(m => m.parts.includes(part)).map(m => m.name));
 
@@ -198,25 +206,12 @@
   {@const compressor = r.compressor}
   {@const rhs = r.rhs}
   {@const gates = r.gates}
-  <Card kicker="組み立て" title={r.label} subtitle={r.run}>
-    {#if compressor.kind === 'pca'}
-      <div class="overflow-x-auto">{@html math(pcaTex(gates, compressor.components, compressor.mean), true)}</div>
-    {/if}
+  {@const setup = (label: string) => r.setup.find(s => s.label === label)?.value ?? ''}
+  <Card kicker="学習器" title={r.label} subtitle={r.run}>
+    <p class="!mt-0 font-mono text-sm">群のゲート → <span class="text-green">圧縮器 {KIND[compressor.kind]}</span> → 潜在 z → <span class="text-green">右辺 {KIND[rhs.kind]}</span> → dz/dt</p>
     <table>
       <tbody>
-        {#each r.setup as s (s.label)}{@render row(s.label, s.value)}{/each}
-        {#if compressor.kind === 'pca'}
-          <tr
-            ><th scope="row" class="pr-4 !text-left font-normal whitespace-nowrap">寄与率</th><td class="font-mono"
-              >保持した {compressor.kept} 本で {@render percent(compressor.explained)}（成分ごと {#each compressor.ratios as ratio, i (i)}{#if i > 0}・{/if}{@render percent(ratio)}{/each}）</td
-            ></tr
-          >
-        {:else if compressor.kind === 'kam'}
-          {@render row('重み α_i（式 6）', gates.map((g, i) => `${g.toLowerCase()} ${summaryValue(compressor.weights[i] ?? null)}`).join('、'))}
-          {@render row('式 10 の左辺', summaryValue(compressor.criterion))}
-        {:else}
-          {@render row('隠れ層の幅', String(compressor.hidden))}
-        {/if}
+        {#each r.setup.filter(s => !SPLIT.has(s.label)) as s (s.label)}{@render row(s.label, s.value)}{/each}
         {#if r.train}<tr><th scope="row" class="pr-4 !text-left font-normal whitespace-nowrap">学習した入力</th><td><span class="font-mono">{r.train}</span></td></tr>{/if}
         <tr
           ><th scope="row" class="pr-4 !text-left font-normal whitespace-nowrap">使うモデル</th><td
@@ -226,41 +221,51 @@
       </tbody>
     </table>
     {#snippet info()}
-      <p>{compressor.kind === 'pca' ? '上の式は、学習した主成分の向きと平均を入れた encoder と decoder。' : ''}{compressor.kind === 'kam' ? '重みと式 10 は区画の型の静止状態で読む。重みはどれも正であること（群のゲートが膜電流に同じ向きに効く）。式 10 の左辺は小さいほど群を 1 本にまとめてよい。' : ''}学習データは、学習した入力の元のモデル。その入力のページで、学習データの上の z の動き、z から戻したゲートと誤差、置き換えたモデルの発火を、ほかの入力と同じ図で見る。</p>
+      <p>学習器は、群のゲートを潜在 z へまとめる圧縮器と、z の動きを決める右辺の組。下の「圧縮器」の段が前者、「右辺」の段が後者の中身。学習は圧縮器を先に当て、その z の軌道に右辺を合わせる。</p>
+      <p>学習データは、学習した入力の元のモデル。その入力のページで、学習データの上の z の動き、z から戻したゲートと誤差、置き換えたモデルの発火を、ほかの入力と同じ図で見る。</p>
       <p>この学習器は {r.label} の状態だけを潜在 {r.latents.join('・')} へまとめ、ほかの学習器の潜在とは混ぜない。同じ群を持つモデルどうしは、この学習器を共有する。</p>
     {/snippet}
   </Card>
-
-  {#if r.field?.gates}
-    {@const fg = r.field.gates}
-    {@const vDomain = [r.field.V[0], r.field.V[r.field.V.length - 1]] as [number, number]}
-    <Card kicker="元のゲートと比べる" title="群のゲートが落ち着く先と戻る速さを保つか" subtitle="膜電位を V に固定したときの定常値と時定数。仕方によらず元のゲートの言葉で読む">
-      <div class="not-prose grid gap-4 md:grid-cols-2">
-        <figure>
-          <figcaption>定常値 <small>実線：元のゲート x̄(V)、破線：学習器の z∞(V) をゲートに戻したもの</small></figcaption>
-          <div {@attach plot(size => gateSteadyChart(size, fg, r.gateOrder, vDomain))}></div>
-        </figure>
-        <figure>
-          <figcaption>時定数 <small>対数軸。実線：元のゲート τ(V)、黒の破線：学習器の z が戻る時定数</small></figcaption>
-          <div {@attach plot(size => gateTauChart(size, fg, r.gateOrder, vDomain))}></div>
-        </figure>
-      </div>
-      {#snippet info()}
-        <p>元のゲートの式 ẋ = (x̄(V) − x)/τ(V) と同じ言葉で、学習器が群のゲートの動きをどこまで保つかを見る。膜電位を V に固定すると、元のゲートはそれぞれ定常値 x̄(V) へ時定数 τ(V) で戻る。学習器の z は z∞(V)（右辺 dz/dt = f(z, V) が 0 になる所）へ時定数 −1/(∂f/∂z) で戻り、z∞ を decoder でゲートに戻したものが破線の定常値になる。</p>
-        <p>潜在は 1 本なので、戻したゲートはどれも同じ 1 つの速さで動く。群のゲートの実線の時定数が離れているほど、1 本の速さでは全部を保てない（KAM の式 10 が測っているのもこのずれ）。定常値の破線が実線と重なる V の範囲では、学習器は落ち着く先を保っている。KAM は作り方から定常値を正確に保ち、速さだけを重み α で 1 つに寄せる。線が途切れる V では、落ち着く先が右辺の格子の中に無い。</p>
-        <p>z の値そのものは仕方ごとに目盛りが違う（PCA・AE は無次元、KAM の ψ は mV）ので比べず、ゲートに戻してから比べる。時定数は z の目盛りに依らない。</p>
-      {/snippet}
-    </Card>
-  {/if}
 
   {@const t = r.trail}
   {@const space = r.space}
   {@const iy = gates.length > 1 ? axisY : 0}
   {@const scope = t ? `${t.shown.join('、') || '区画なし'}、${Math.round(t.window[0])}–${Math.round(t.window[1])} ms` : '学習しないので、学習データの軌道は無い'}
-  <h3 class="!my-0">
-    圧縮：群のゲートを潜在 z で表せるか {#if r.train}<small class="font-normal">学習した入力 <span class="font-mono">{r.train}</span> の上</small>{/if}
-  </h3>
-  <Card kicker="圧縮" title="ゲート空間のどの向きへ潰すか" subtitle={scope}>
+  <div class="not-prose flex flex-wrap items-end gap-1 border-b border-line" role="tablist">
+    {#each STAGES as st (st)}
+      <button type="button" role="tab" aria-selected={stage.tab === st} class={['-mb-px rounded-t-md border px-4 py-2 text-left', stage.tab === st ? 'border-line border-b-paper bg-paper' : 'border-transparent text-muted-foreground hover:text-ink']} onclick={() => (stage.tab = st)}
+        ><span class="block text-xs font-semibold text-green">{st === 'compressor' ? '圧縮器' : '右辺'}</span><span class="block font-mono text-sm">{KIND[st === 'compressor' ? compressor.kind : rhs.kind]}</span></button
+      >
+    {/each}
+  </div>
+  {#if stage.tab === 'compressor'}
+  <p class="note !my-0">群のゲートを潜在 z で表せるか。{#if r.train}学習した入力 <span class="font-mono">{r.train}</span> の上。{/if}</p>
+  <Card kicker="圧縮器" title={KIND[compressor.kind]} subtitle="群のゲートと潜在 z の行き来（encoder と decoder）">
+    {#if compressor.kind === 'pca'}
+      <div class="overflow-x-auto">{@html math(pcaTex(gates, compressor.components, compressor.mean), true)}</div>
+    {/if}
+    <table>
+      <tbody>
+        {@render row('設定', setup('圧縮器'))}
+        {#if compressor.kind === 'pca'}
+          <tr
+            ><th scope="row" class="pr-4 !text-left font-normal whitespace-nowrap">寄与率</th><td class="font-mono"
+              >保持した {compressor.kept} 本で {@render percent(compressor.explained)}（成分ごと {#each compressor.ratios as ratio, i (i)}{#if i > 0}・{/if}{@render percent(ratio)}{/each}）</td
+            ></tr
+          >
+        {:else if compressor.kind === 'ae'}
+          {@render row('隠れ層の幅', String(compressor.hidden))}
+        {/if}
+      </tbody>
+    </table>
+    {#snippet info()}
+      {#if compressor.kind === 'pca'}<p>上の式は、学習した主成分の向きと平均を入れた encoder（ゲート → z）と decoder（z → ゲート）。寄与率は各主成分が群のゲートの分散の何割を持つか。</p>{/if}
+      {#if compressor.kind === 'ae'}<p>AE は tanh の 2 層のネットワークで、重みは載せない。何をしているかは下の、ゲート空間の赤い軸で見る。</p>{/if}
+      {#if compressor.kind === 'kam'}<p>KAM の圧縮器は学習しない。z は群のゲートの等価電位 ψ（ゲートの今の値が定常値になる膜電位）で、decoder は各ゲートの定常値の曲線 x̄_i(ψ)。</p>{/if}
+    {/snippet}
+  </Card>
+
+  <Card kicker="圧縮器" title="ゲート空間のどの向きへ潰すか" subtitle={scope}>
     {#snippet controls()}
       {#if t && t.comps.length > 1}
         <fieldset class="control">
@@ -316,14 +321,29 @@
     {/snippet}
   </Card>
 
-  <h3 class="!my-0">右辺：z の動きを式で表せるか</h3>
-  {#if rhs.kind === 'sindy'}
+  {:else}
+  <p class="note !my-0">z の動きを式で表せるか。</p>
+  {#if rhs.kind === 'kam'}
+    <Card kicker="右辺" title="KAM" subtitle="ψ の速さを、群のゲートの速さの重み付きの平均で決める">
+      <table>
+        <tbody>
+          {@render row('設定', setup('右辺'))}
+          {@render row('重み α_i（式 6）', gates.map((g, i) => `${g.toLowerCase()} ${summaryValue(compressor.kind === 'kam' ? (compressor.weights[i] ?? null) : null)}`).join('、'))}
+          {@render row('式 10 の左辺', summaryValue(compressor.kind === 'kam' ? compressor.criterion : null))}
+        </tbody>
+      </table>
+      {#snippet info()}
+        <p>重みと式 10 は区画の型の静止状態で読む。重みはどれも正であること（群のゲートが膜電流に同じ向きに効く）。式 10 の左辺は、緩和の速さを重みで平均した値からの各ゲートのずれの最大を、速さの和で割ったもの。小さいほど群を 1 本にまとめてよい。</p>
+      {/snippet}
+    </Card>
+  {:else if rhs.kind === 'sindy'}
     <Card kicker="右辺" title="学習した式" subtitle={`0 でない係数 ${rhs.nnz} / ${rhs.size}`}>
       {#each rhs.equations as equation (equation.target)}
         <div class="overflow-x-auto">{@html math(equationTex(equation), true)}</div>
       {/each}
       <table>
         <tbody>
+          {@render row('設定', setup('右辺'))}
           {@render row('潜在', r.latents.map((l, i) => `z${i + 1} = ${l}`).join('、'))}
           {@render row('項ライブラリ', rhs.library.join('・') || '—')}
           {#if rhs.settings.length > 0}{@render row('ほかの設定', rhs.settings.join('・'))}{/if}
@@ -343,6 +363,28 @@
       </table>
     </Card>
   {/if}
+  {#if r.field?.gates}
+    {@const fg = r.field.gates}
+    {@const vDomain = [r.field.V[0], r.field.V[r.field.V.length - 1]] as [number, number]}
+    <Card kicker="右辺" title="群のゲートが落ち着く先と戻る速さを保つか" subtitle="膜電位を V に固定したときの定常値と時定数。仕方によらず元のゲートの言葉で読む">
+      <div class="not-prose grid gap-4 md:grid-cols-2">
+        <figure>
+          <figcaption>定常値 <small>実線：元のゲート x̄(V)、破線：学習器の z∞(V) をゲートに戻したもの</small></figcaption>
+          <div {@attach plot(size => gateSteadyChart(size, fg, r.gateOrder, vDomain))}></div>
+        </figure>
+        <figure>
+          <figcaption>時定数 <small>対数軸。実線：元のゲート τ(V)、黒の破線：学習器の z が戻る時定数</small></figcaption>
+          <div {@attach plot(size => gateTauChart(size, fg, r.gateOrder, vDomain))}></div>
+        </figure>
+      </div>
+      {#snippet info()}
+        <p>元のゲートの式 ẋ = (x̄(V) − x)/τ(V) と同じ言葉で、学習器が群のゲートの動きをどこまで保つかを見る。膜電位を V に固定すると、元のゲートはそれぞれ定常値 x̄(V) へ時定数 τ(V) で戻る。学習器の z は z∞(V)（右辺 dz/dt = f(z, V) が 0 になる所）へ時定数 −1/(∂f/∂z) で戻り、z∞ を decoder でゲートに戻したものが破線の定常値になる。</p>
+        <p>潜在は 1 本なので、戻したゲートはどれも同じ 1 つの速さで動く。群のゲートの実線の時定数が離れているほど、1 本の速さでは全部を保てない（KAM の式 10 が測っているのもこのずれ）。定常値の破線が実線と重なる V の範囲では、学習器は落ち着く先を保っている。KAM は作り方から定常値を正確に保ち、速さだけを重み α で 1 つに寄せる。線が途切れる V では、落ち着く先が右辺の格子の中に無い。</p>
+        <p>z の値そのものは仕方ごとに目盛りが違う（PCA・AE は無次元、KAM の ψ は mV）ので比べず、ゲートに戻してから比べる。時定数は z の目盛りに依らない。</p>
+      {/snippet}
+    </Card>
+  {/if}
+
   {#if r.field}
     {@const field = r.field}
     <Card kicker="右辺" title="(V, z) 平面の流れ" subtitle="地の色は学習器の dz/dt、実線は学習器の nullcline、破線は元のゲートの式の nullcline">
@@ -357,5 +399,6 @@
         <p>破線は元のゲートの式の nullcline（上と同じく decoder の曲線の上で求めたもの）。実線と破線がずれる所では、学習器は z を元と違う所へ引く。軌道から遠い所は学習していないので、そこでの食い違いは置換系が軌道の外へ出たときにだけ効く。学習データと入力の軌道を重ねた (V, z) 平面は、入力のページにある。</p>
       {/snippet}
     </Card>
+  {/if}
   {/if}
 {/if}
