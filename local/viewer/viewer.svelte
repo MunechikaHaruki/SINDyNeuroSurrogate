@@ -11,7 +11,7 @@
   import { onMount, type Component } from 'svelte';
   import { hash as readHash } from './lib/hash.svelte.ts';
   import { call, connect, forget } from './lib/api.ts';
-  import type { Experiments, ExperimentView, Job } from '../../shared/api.ts';
+  import type { Experiments, ExperimentView, Job, Rerun } from '../../shared/api.ts';
   import type { Report, ReportProps } from './lib/report.ts';
   import Overview from './overview.svelte';
   import Experiment from './experiments.svelte';
@@ -99,9 +99,16 @@
     void read();
   });
 
+  /** 回し直しの目安（実験の名前の下に薄く出す）。置き場ごとの回した数と全部の数（使わない置き場は —）と、回した run の計算にかかった時間の和。 */
+  function rerunText({ seconds, places }: Rerun): string {
+    const counts = Object.entries(places).map(([place, { done, total }]) => `${place} ${total === 0 ? '–' : `${done}/${total}`}`);
+    const time = seconds < 90 ? `${Math.round(seconds)}秒` : `${Math.round(seconds / 60)}分`;
+    return `${counts.join(' ')} ${time}`;
+  }
+
   /** 左の目次の二つ。宣言の実験をそのまま見る experiments と、Svelte と YAML の report を名前の順にまとめた reports。 */
   const layers = $derived([
-    { title: 'experiments', note: '宣言の実験をそのまま見る', items: (nav?.experiments ?? []).map(e => ({ name: e.id, description: e.description })) },
+    { title: 'experiments', note: '宣言の実験をそのまま見る', items: (nav?.experiments ?? []).map(e => ({ name: e.id, description: e.description, note: rerunText(e.rerun) })) },
     { title: 'reports', note: '実験から結果をまとめる', items: [...svelteReports, ...yamlReports].sort((a, b) => a.name.localeCompare(b.name)) },
   ]);
   /** 全体を開いているか。 */
@@ -124,7 +131,9 @@
             {#each layer.items as item (item.name)}
               {@const on = item.name === opened}
               <li>
-                <a href={`#${item.name}`} title={item.description || undefined} class={['block rounded-md px-2 py-1 font-mono leading-6', on ? 'bg-green/10 font-semibold text-green' : 'text-ink hover:bg-line/40']}>{item.name}</a>
+                <a href={`#${item.name}`} title={item.description || undefined} class={['block rounded-md px-2 py-1 font-mono leading-6', on ? 'bg-green/10 font-semibold text-green' : 'text-ink hover:bg-line/40']}
+                  >{item.name}{#if 'note' in item && item.note}<small class="-mx-2 block overflow-hidden px-0.5 font-sans text-[9px] leading-4 font-normal tracking-tighter text-ellipsis whitespace-nowrap text-subtle">{item.note}</small>{/if}</a
+                >
               </li>
             {/each}
           </ol>

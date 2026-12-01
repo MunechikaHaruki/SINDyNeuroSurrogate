@@ -105,6 +105,7 @@ const PLANS: Plans = {
         { model: 'm', series: 'v' },
       ],
       benches: [],
+      declared: 'learners: [m]\n',
     },
     {
       id: 'k',
@@ -122,6 +123,7 @@ const PLANS: Plans = {
       series: { s: { ...INPUT, sweep: null, replace_targets: ['soma'] } },
       pairs: [],
       benches: [],
+      declared: 'learners: [m]\n',
     },
   ],
   measures: { coincidence_window: 2 },
@@ -285,12 +287,17 @@ test('the experiments come in the declared order with their progress and run nam
     runs: { models: ['m'], inputs: ['s', 'w', 'v'], bench: [] },
   });
   expect(reply.experiments[0].runs.parts).toHaveLength(1);
+  expect(reply.experiments[0].rerun.places.parts.total).toBeGreaterThan(0);
+  // 組 v はまだ回していないので、inputs だけが 1 本足りない
+  const { places } = reply.experiments[0].rerun;
+  expect(places.inputs.done).toBe(places.inputs.total - 1);
+  expect(places.parts.done).toBe(places.parts.total);
   expect(reply.measures.coincidenceWindow).toBe(2);
 });
 
-test('an experiment gives its setup, the training input and learners of each model and the state of each pair', async () => {
+test('an experiment gives its declaration as written, the training input and learners of each model and the state of each pair', async () => {
   const { reply } = await post<ExperimentView>('experiment', { experiment: 'e' });
-  expect(reply.setup.map(r => r.label)).toContain('系列');
+  expect(reply.declared).toBe('learners: [m]\n');
   expect(reply.models[0].name).toBe('m');
   expect(reply.models[0].train).toBe('s');
   expect(reply.parts.map(p => p.name)).toEqual(reply.models[0].parts);
@@ -299,7 +306,6 @@ test('an experiment gives its setup, the training input and learners of each mod
     { input: 'w', model: 'm', state: 'done' },
     { input: 'v', model: 'm', state: 'todo' },
   ]);
-  expect(reply.rerun.done).toBe(reply.rerun.total - 1);
 });
 
 test('an input compares the original with each model, keyed by model name', async () => {

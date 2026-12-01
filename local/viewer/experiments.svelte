@@ -1,4 +1,4 @@
-<!-- 左の experiments を開いたページ。宣言（config/experiments.yaml）の実験 1 つをそのまま見せる：説明と設定（束ねた元のモデル・群分け・仕方・系列の名前と、回し直しの目安）、その下に run の置き場ごとのタブ。
+<!-- 左の experiments を開いたページ。宣言（config/experiments.yaml）の実験 1 つをそのまま見せる：説明と設定（宣言の欄を YAML のまま。回し直しの目安は左の目次の名前の右）、その下に run の置き場ごとのタブ。
   inputs は入力を選び、その入力の比べ（./inputs.svelte：全モデルの比べ → 選んだモデルの入力と応答 → 1 組 → run の一覧）。比べのカードで詳しく見るモデルを選ぶ。
   model はそのモデルの組み立てと演算の回数（./runs/models.svelte）と、その下に学習器の切り替えと学習器の中身（./runs/parts.svelte。学習データのカードから学習した入力の inputs へ移れる）。学習器が 1 つでも切り替えを出す。
   bench は GPU の実測（./bench.svelte）。どの実験でもタブは同じ 3 つを出し、中身の無いタブはそう言う。部品は run の置き場ごと（runs/）で、タブはそれを並べる。実験を移っても開いているタブを保つ。 -->
@@ -14,15 +14,6 @@
     measures: Experiments['measures'];
   };
 
-  /** 回し直しの目安の一文。まだ何も回していなければそう言う。 */
-  function rerunText({ seconds, done, total }: ExperimentView['rerun']): string {
-    if (done === 0) return `まだ回していない（run ${total} 本）`;
-    const time = seconds < 90 ? `${Math.round(seconds)} 秒` : `${Math.round(seconds / 60)} 分`;
-    return `約 ${time}（run ${done} / ${total} 本）`;
-  }
-
-  /** 設定に出す行。宣言の中身はタブが持つので名前だけ。比べ方（物差しと GPU の実測）はタブの答えが持つので出さない。 */
-  const SETUP_ROWS = ['元のモデル', '群分け', '仕方', '系列'];
   /** タブ：入力（全モデルの比べから 1 組まで）、詳しく見るモデル（組み立てと、その学習器）、GPU の実測。どの実験でも全部出す。 */
   const TABS = ['inputs', 'model', 'bench'] as const;
   /** 開いているタブ。実験を移る（ページを作り直す）ときも保つ。 */
@@ -55,22 +46,7 @@
   <p>{@html marked.parseInline(view.description)}</p>
 </header>
 <Section id="setup" label="設定">
-  <table>
-    <tbody>
-      {#each view.setup.filter(row => SETUP_ROWS.includes(row.label)) as row (row.label)}
-        <tr>
-          <th scope="row" class="pr-4 !text-left align-top whitespace-nowrap">{row.label}</th>
-          <td
-            >{#each row.items as item, i (item.name)}{#if i > 0}・{/if}{#if view.inputs.includes(item.name)}<span class="font-mono"><code>{item.name}</code></span>{:else}<code>{item.name}</code>{/if}{/each}</td
-          >
-        </tr>
-      {/each}
-      <tr>
-        <th scope="row" class="pr-4 !text-left align-top whitespace-nowrap">回し直し</th>
-        <td><small class="text-muted-foreground">{rerunText(view.rerun)}</small></td>
-      </tr>
-    </tbody>
-  </table>
+  <pre class="overflow-x-auto text-sm"><code>{view.declared}</code></pre>
 </Section>
 {#if input}
   <div class="not-prose flex flex-wrap items-end gap-1 border-b border-line" role="tablist">

@@ -2,6 +2,7 @@
 // 実験は欄を全部自分で書く。学習器は名前（base.ts の learnerDiff の文法）で、系列は基準からの差分で指し、系列の名前は中身から付く（seriesName）。実験どうしで同じものは YAML のアンカー（&名前・*名前・<<:）で使い回し、ここは上書きの規則を持たない。
 // 書ける欄はここの Setting、差分に書ける欄は送る形（base.ts の型）が決める。実験ごとに、何を回して何を見るかの一文 description を書く（測った数値は書かない）。
 // 返すのはモデルと系列を値で持つ解決済みの実験（Plan）だけで、resolve.ts と画面は宣言の形を知らない。
+import { Document as YamlDocument, isScalar, visit } from 'yaml';
 import { z } from 'zod';
 import { Patch, SeriesRef, groupings, inputOf, learnerOf, modelFrom, parsed, type ModelDecl, type Series } from './base.ts';
 
@@ -49,6 +50,8 @@ export type Plan = {
   pairs: { model: string; series: string }[];
   /** GPU の実測。無ければ空。 */
   benches: Bench[];
+  /** 宣言の欄（description を除く）を、アンカーを開いた YAML のまま。画面の設定はこれをそのまま見せる。 */
+  declared: string;
 };
 
 /** 宣言のファイルの二つの文書。 */
@@ -82,7 +85,19 @@ export function build(where: string, id: string, setting: Setting): Plan {
     for (const model of [null, ...models.map(m => m.name)])
       benches.push({ name: `${model ?? 'original'}@${s}`, model, series: s, cells: bench!.cells, ncu: bench!.ncu });
   }
-  return { id, description, groupings: groupingList, methods: learners, models, series, pairs, benches };
+  const { description: _, ...fields } = setting;
+  const declared = yamlOf(fields);
+  return { id, description, groupings: groupingList, methods: learners, models, series, pairs, benches, declared };
+}
+
+/** 宣言の欄を YAML に書く。値だけを持つ配列と表は宣言の書き方に合わせて 1 行（[a, b]・{ k: v }）にする。 */
+function yamlOf(fields: unknown): string {
+  const doc = new YamlDocument(fields, { aliasDuplicateObjects: false });
+  visit(doc, {
+    Seq: (_, node) => void (node.items.every(isScalar) && (node.flow = true)),
+    Map: (_, node) => void (node.items.every(pair => isScalar(pair.value)) && (node.flow = true)),
+  });
+  return doc.toString({ lineWidth: 0, flowCollectionPadding: false });
 }
 
 /** 宣言を解決済みの実験の並びにする（書いた順）。doc は宣言の YAML を読んだ二つの文書。 */

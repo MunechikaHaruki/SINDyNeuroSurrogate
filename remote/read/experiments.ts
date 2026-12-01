@@ -8,8 +8,8 @@ import type {
   NamedRun,
   Progress,
   RegistryReply,
+  Rerun,
   RunKind,
-  SetupRow,
 } from '../../shared/api.ts';
 import {
   pointsOf,
@@ -84,6 +84,7 @@ function runningOf(found: ExperimentStatus): number {
 export function experiments(runs: string): Experiments {
   const all = plans();
   let running = 0;
+  const index = scan(runs);
   const entries = all.experiments.map(plan => {
     const found = experimentStatus(runs, plan.id);
     running += runningOf(found);
@@ -91,6 +92,7 @@ export function experiments(runs: string): Experiments {
       id: plan.id,
       description: plan.description,
       progress: progressOf(plan, found),
+      rerun: rerunCost(found, index),
       runs: {
         parts: learnedOf(plan, found).map(r => r.name),
         models: plan.models.map(m => m.name),
@@ -102,79 +104,30 @@ export function experiments(runs: string): Experiments {
   return {
     experiments: entries,
     running,
-    runs: scan(runs).length,
+    runs: index.length,
     measures: { coincidenceWindow: all.measures.coincidence_window, gammaLine: GAMMA_LINE },
   };
 }
 
-/** 実験の設定を、宣言の名前と、その名前が解決した値で並べる（元のモデル → 群分け → 仕方 → 系列 → 比べ方）。 */
-function setupOf(plan: PlanEntry, window: number): SetupRow[] {
-  const series = Object.entries(plan.series);
-  const methods = plan.methods.map(method => {
-    const config = plan.models.find(m => m.method === method)?.config;
-    const g = config?.groups[0];
-    const parts = g ? [`圧縮 ${g.compressor}`, `右辺 ${g.rhs}`, `潜在 ${g.d}`] : [];
-    if (config?.absorbed?.length) parts.push(`膜電位へ吸収 ${config.absorbed.join('・')}`);
-    if (config) {
-      const { duration, ...rest } = config.data.current_params;
-      parts.push(
-        `学習 ${config.data.target}・${duration} ms${Object.entries(rest)
-          .map(([k, v]) => `・${k} ${v}`)
-          .join('')}`,
-      );
-    }
-    return { name: method, value: parts.join('・') };
-  });
-  const inputs = series.map(([name, s]) => {
-    const params = Object.entries(s.spec.current_params).map(([k, v]) => `${k} ${v}`);
-    const parts = [
-      s.spec.current_type,
-      `刺激 ${s.spec.stim ?? 'soma'}`,
-      ...params,
-      `置き換え ${s.replace_targets.join('・')}`,
-    ];
-    if (s.sweep) parts.push(`掃引 ${s.sweep.param} = ${s.sweep.values.join(', ')}`);
-    return { name, value: parts.join('・') };
-  });
-  const compare: SetupRow['items'] = [];
-  if (plan.pairs.length > 0)
-    compare.push({
-      name: 'Γ',
-      value: `±${window} ms 以内で一致した発火の割合（偶然の一致を引く）・線 Γ ≥ ${GAMMA_LINE}`,
-    });
-  for (const b of plan.benches)
-    compare.push({
-      name: b.name,
-      value: `細胞 ${b.cells.join('・')}${b.ncu ? '・ncu で 1 刻みの VRAM とレジスタ' : ''}`,
-    });
-  return [
-    {
-      label: '元のモデル',
-      items: [...new Set(series.map(([, s]) => s.spec.target))].map(t => ({ name: t, value: '' })),
-    },
-    { label: '群分け', items: plan.groupings.map(g => ({ name: g, value: '' })) },
-    { label: '仕方', items: methods },
-    { label: '系列', items: inputs },
-    ...(compare.length > 0 ? [{ label: '比べ方', items: compare }] : []),
-  ];
-}
-
-/** 実験が使う run（モデル・学習器・元のモデル（学習の入力も）・組・GPU の実測）の、計算にかかった秒（meta.json の elapsed）の和と、回した数・全部の数。 */
-export function rerunCost(found: ExperimentStatus, index: IndexEntry[]): ExperimentView['rerun'] {
+/** 実験が使う run（学習器・モデル・元のモデル（学習の入力も）・組・GPU の実測）を置き場（id の先頭）ごとに、回した数と全部の数と、回した run の計算にかかった秒（meta.json の elapsed）の和。 */
+export function rerunCost(found: ExperimentStatus, index: IndexEntry[]): Rerun {
   const ids = new Set<string>();
   for (const m of found.models) [m.run.id, ...m.parts.map(p => p.id)].forEach(id => ids.add(id));
   for (const s of found.series) for (const p of s.points) ids.add(p.run.id);
   for (const p of found.pairs) for (const q of p.points) ids.add(q.run.id);
   for (const b of found.benches) ids.add(b.run.id);
+  const places: Rerun['places'] = { parts: { done: 0, total: 0 }, models: { done: 0, total: 0 }, inputs: { done: 0, total: 0 }, bench: { done: 0, total: 0 } };
+  const elapsed = new Map(index.map(r => [r.id, r.elapsed]));
   let seconds = 0;
-  let done = 0;
   for (const id of ids) {
-    const elapsed = index.find(r => r.id === id)?.elapsed;
-    if (elapsed === undefined) continue;
-    seconds += elapsed;
-    done += 1;
+    const place = places[id.split('/')[0] as RunKind];
+    place.total += 1;
+    const spent = elapsed.get(id);
+    if (spent === undefined) continue;
+    seconds += spent;
+    place.done += 1;
   }
-  return { seconds, done, total: ids.size };
+  return { seconds, places };
 }
 
 /** 実験のモデルが使う学習器（モデルの宣言の順に、重ねずに）。 */
@@ -217,8 +170,7 @@ export function experiment(runs: string, id: string): ExperimentView {
   return {
     id,
     description: plan.description,
-    setup: setupOf(plan, all.measures.coincidence_window),
-    rerun: rerunCost(found, scan(runs)),
+    declared: plan.declared,
     inputs: Object.keys(plan.series),
     models: plan.models.map(m => {
       const built = found.models.find(f => f.model === m.name)!;

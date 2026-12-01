@@ -133,6 +133,8 @@ export type PlanEntry = {
   series: Record<string, PlanSeries>;
   pairs: { model: string; series: string }[];
   benches: PlanBench[];
+  /** 宣言の欄（description を除く）を、アンカーを開いた YAML のまま。 */
+  declared: string;
 };
 /**
  * 宣言の写し（resolved/plans.json）。手元が宣言から書き、計算する機械が実験の画面の答え（設定、目次、並びの順）を組むのに読む。run の同一性には入らない。

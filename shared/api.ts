@@ -24,8 +24,11 @@ export type ExperimentEntry = {
   id: string;
   description: string;
   progress: Progress;
+  rerun: Rerun;
   runs: Record<RunKind, string[]>;
 };
+/** 回し直しの目安。実験が使う run を置き場ごとに、回した数と全部の数（使わない置き場は total 0）と、回した run の計算にかかった秒の和。 */
+export type Rerun = { seconds: number; places: Record<RunKind, { done: number; total: number }> };
 /** 宣言の名前で引く run 1 本と、その状態。 */
 export type NamedRun = { name: string; state: State };
 /** 実験の目次。実験は宣言の順。running は回っている run の数、runs は完成した run の数（増えたら図を読み直す）。measures は比べ方の物差し。 */
@@ -36,14 +39,11 @@ export type Experiments = {
   measures: { coincidenceWindow: number; gammaLine: number };
 };
 
-/** 設定の表の 1 行。label は軸、items は宣言の名前と、その名前が指す値。 */
-export type SetupRow = { label: string; items: { name: string; value: string }[] };
-/** 実験 1 つ。並びは宣言の順。rerun は実験が使う run の計算にかかった秒の和と、回した数・全部の数。models はモデルごとに学習した入力（学習の系列。inputs の一つ。学習しない KAM のモデルは null）と組んだ学習器の名前、pairs は入力 × モデルの評価、benches は GPU の実測。 */
+/** 実験 1 つ。並びは宣言の順。models はモデルごとに学習した入力（学習の系列。inputs の一つ。学習しない KAM のモデルは null）と組んだ学習器の名前、pairs は入力 × モデルの評価、benches は GPU の実測。 */
 export type ExperimentView = {
   id: string;
   description: string;
-  setup: SetupRow[];
-  rerun: { seconds: number; done: number; total: number };
+  declared: string;
   inputs: string[];
   models: { name: string; train: string | null; parts: string[] }[];
   parts: NamedRun[];
