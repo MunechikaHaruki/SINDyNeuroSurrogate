@@ -2,9 +2,9 @@
   "format": 15,
   "device": "cpu",
   "kind": "model",
-  "cell": "traub",
+  "cell": "Traub",
   "form": "hybrid",
   "parts": [
-    "4a1c5300162b"
+    "efcebd3366d7"
   ]
 }

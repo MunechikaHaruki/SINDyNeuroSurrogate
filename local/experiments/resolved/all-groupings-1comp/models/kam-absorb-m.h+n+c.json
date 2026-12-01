@@ -2,12 +2,12 @@
   "format": 15,
   "device": "cpu",
   "kind": "model",
-  "cell": "traub",
+  "cell": "Traub",
   "form": "hybrid",
   "absorbed": [
     "M"
   ],
   "parts": [
-    "761e5df6e139"
+    "25a8efa8c93c"
   ]
 }

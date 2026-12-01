@@ -1,16 +1,18 @@
 // 学習器（runs/parts/<学習器>/）の答え。学習器の run と、その spec が指す学習の入力の元のモデルの run（inputs/<spec.input>/original/。学習しない KAM は持たない）だけを読む。
-// 答えの欄は学習器の run の置き場に 1 つずつ対応する：組み立て（spec.json）、ゲートの空間（compressor/decode.json の曲線、学習データの軌道、AE は compressor/plane.json の encoder の格子）、圧縮器と右辺に固有の中身
+// 答えの欄は学習器の run の置き場に 1 つずつ対応する：組み立て（spec.json）と学習データ（学習の入力の元のモデルの spec.json と、学習に使った区画）、ゲートの空間（compressor/decode.json の曲線、学習データの軌道、AE は compressor/plane.json の encoder の格子）、圧縮器と右辺に固有の中身
 // （compressor/own.json・rhs/own.json）、右辺の格子（rhs/field.json）。学習データの上の作り直しと z の時系列は、学習の系列の入力の答え（inputs.ts）が返す。
 import { gateCurvesOf } from './physics.ts';
 import type {
   CompressorOwn,
   GateSpace,
+  LearnerIo,
   Line,
   PartsReply,
   PartsRequest,
   RhsField,
   RhsOwn,
   SindyEquation,
+  Training,
 } from '../../shared/api.ts';
 import {
   compArray,
@@ -53,17 +55,45 @@ function params(values: Record<string, unknown>): string[] {
   );
 }
 
-/** 組み立ての表（spec.json）。細胞・形・群のゲート・圧縮器・潜在・右辺。 */
+/** 組み立ての表（spec.json）。cell type（区画の型）・形・群のゲート・圧縮器・潜在・右辺。 */
 export function setupOf(spec: PartSpec): PartsReply['setup'] {
   const { group } = spec;
   return [
-    { label: '細胞', value: spec.cell },
+    { label: 'cell type', value: spec.cell },
     { label: '形', value: spec.form },
     { label: '群のゲート', value: group.gates.join('・') },
     { label: '圧縮器', value: [group.compressor, ...params(group.compressor_params)].join('・') },
     { label: '潜在', value: `${latentNames(spec).join('・')}（${group.d} 次元）` },
     { label: '右辺', value: group.rhs },
   ];
+}
+
+/** 学習器の入出力の列。hybrid は右辺が z を状態に V を与えられて dz/dt を当て、膜電位も同定する形（sindy）は [V, z] を状態に隣からの電流を与えられる。 */
+export function ioOf(spec: PartSpec): LearnerIo {
+  const z = latentNames(spec);
+  const state = spec.form === 'sindy' ? ['V', ...z] : z;
+  return {
+    compressor: { from: spec.group.gates.map(gate => gate.toLowerCase()), to: z },
+    rhs: { state, given: spec.form === 'sindy' ? ['I_internal'] : ['V'], target: state.map(name => `d${name}/dt`) },
+  };
+}
+
+/** 学習データの中身。学習の入力の元のモデルの spec.json と、学習に使った区画（学習器の run の書き出しの区画）から。 */
+function trainingOf(ctx: Context, spec: PartSpec, data: string, trail: Trail): Training {
+  const sim = ctx.files.json<Spec>(data, RUN.spec);
+  if (sim.kind !== 'sim') throw new Error(`${data} は入力の run でない`);
+  const input = sim.input.spec;
+  return {
+    run: data,
+    target: input.target,
+    current: input.current_type,
+    params: params(input.current_params),
+    stim: input.stim ?? 'soma',
+    dt: input.dt,
+    duration: trail.duration,
+    comps: trail.comps,
+    chosen: (spec.train_comp ?? null) !== null,
+  };
 }
 
 /** sympy の LaTeX のレート関数 1 つ（α_{n traub}(V)）。 */
@@ -304,5 +334,7 @@ export function parts(ctx: Context, request: PartsRequest): PartsReply {
     compressor: compressorOf(own),
     rhs: rhsOf(spec, ctx.files.json<RhsJson>(run, RUN.rhs_own)),
     trail: trail && { comps: trail.comps, shown: trail.shown, duration: trail.duration, window: trail.window },
+    training: data === null || trail === null ? null : trainingOf(ctx, spec, data, trail),
+    io: ioOf(spec),
   };
 }

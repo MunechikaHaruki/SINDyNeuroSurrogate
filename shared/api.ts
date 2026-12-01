@@ -218,7 +218,8 @@ export type GateSpace = {
 /** 学習器 1 本。欄は学習器の run の置き場に 1 つずつ対応する：組み立て（spec.json）の label・setup・latents・gates、ゲートの空間（compressor/decode.json と学習データ）、
  * 圧縮器に固有の中身（compressor/own.json）、右辺に固有の中身（rhs/own.json）、右辺の格子（rhs/field.json）。学習データの上の作り直しと z は、学習の系列 train の入力のページが見せる。
  * label は群の名前（h+n）、setup は組み立ての表、gates は群のゲート、train は学習した入力（学習の系列の名前。学習しない KAM は null）、gateOrder は区画の型の状態の並び（ゲートの色をほかのページと揃えるのに使う）、space は群のゲートの空間の軌道と圧縮の軸、field は右辺を関数として見るもの（膜電位も同定する形は null）。
- * trail はゲートの空間に描いた学習データの軌道の、学習した区画 comps と描いた区画 shown、学習データの長さ duration [ms] と描いた時間の範囲 window（学習データを持たない KAM は null で、space.data も空）。 */
+ * trail はゲートの空間に描いた学習データの軌道の、学習した区画 comps と描いた区画 shown、学習データの長さ duration [ms] と描いた時間の範囲 window（学習データを持たない KAM は null で、space.data も空）。
+ * training は学習データの中身（学習しない KAM は null）、io は圧縮器と右辺が学習で何を受けて何を返すか。 */
 export type PartsReply = {
   run: string;
   label: string;
@@ -232,6 +233,28 @@ export type PartsReply = {
   rhs: RhsOwn;
   field: RhsField | null;
   trail: { comps: string[]; shown: string[]; duration: number; window: Window } | null;
+  training: Training | null;
+  io: LearnerIo;
+};
+
+/** 学習データ。学習の入力の元のモデルの run（inputs/<鍵>/original）で、元のモデル target を電流 current（値 params、刺激する区画 stim）で
+ * 長さ duration [ms]・刻み dt [ms] だけ回したもの。comps は学習に使った区画（run の書き出しから）、chosen は学習を 1 区画へ絞ったか（false は型が同じ全区画）。 */
+export type Training = {
+  run: string;
+  target: string;
+  current: string;
+  params: string[];
+  stim: string;
+  dt: number;
+  duration: number;
+  comps: string[];
+  chosen: boolean;
+};
+
+/** 学習器の入出力の列の名前。圧縮器は群のゲート from を潜在 to へ写す。右辺は状態 state と外から与える given を受け、target（状態の時間微分）を当てる。 */
+export type LearnerIo = {
+  compressor: { from: string[]; to: string[] };
+  rhs: { state: string[]; given: string[]; target: string[] };
 };
 
 /** GPU の実測の頼み方。files ならツールの出力のファイルそのものも返す。 */

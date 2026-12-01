@@ -257,7 +257,7 @@ def _rate_pair_cost(gate: str, model: str) -> OpCost:
 
 
 HH = physical_cell(
-    name="hh",
+    name="HodgkinHuxley",
     param_cls=HHParams,
     states=["M", "H", "N"],
     dv=_hh_dv,
@@ -279,7 +279,7 @@ def _passive_kernel(p: PassiveParams, u, v, x):
 
 
 PASSIVE = CellType(
-    name="passive",
+    name="Passive",
     kernel=_passive_kernel,
     param_cls=PassiveParams,
     states=[],
@@ -438,7 +438,7 @@ def _traub_inits(p: TraubParams) -> list[float]:
 
 
 TRAUB = physical_cell(
-    name="traub",
+    name="Traub",
     param_cls=TraubParams,
     states=TRAUB_STATES,
     dv=_traub_dv,
@@ -466,7 +466,8 @@ TRAUB = physical_cell(
     ),
 )
 
-CELLS = {"hh": HH, "passive": PASSIVE, "traub": TRAUB}
+# 区画の型。名前は大文字から始め、ネット (NETS の traub1・traub19) やレートの式のファイル (traub.json) の名前と分ける。
+CELLS = {"HodgkinHuxley": HH, "Passive": PASSIVE, "Traub": TRAUB}
 
 
 # --- ネット (区画のつながり) -----------------------------------------------------
@@ -577,9 +578,9 @@ def _traub19() -> Net:
     return Net(nodes, edges)
 
 
-# SimSpec.target が名前で引く適用先。
+# SimSpec.target が名前で引く適用先。名前は区画の型と区画の数 (traub1 は soma 1 区画、traub19 は 19 区画)。
 NETS: dict[str, Net] = {
     "hh": Net([Compartment("soma", HH)], []),
-    "traub": Net([Compartment("soma", TRAUB)], []),
+    "traub1": Net([Compartment("soma", TRAUB)], []),
     "traub19": _traub19(),
 }

@@ -80,6 +80,7 @@ const SimSpec = z.strictObject({
   current_params: z.record(z.string(), z.number()),
   stim: z.string().optional(),
 });
+type Sim = z.infer<typeof SimSpec>;
 
 /** 学習器 1 つの形（config/learner.json）。群のゲートは群分けが決める。 */
 const Part = z
@@ -195,11 +196,25 @@ const SeriesShape = z.strictObject({
 
 /** 系列の基準。 */
 const INPUT = config('input.json');
+/** 評価の系列の名前を付けるときの基準の電流。 */
+const INPUT_SPEC = (INPUT as { spec: Sim }).spec;
 
-/** 系列の名前。中身から付ける：`<細胞>-<電流の種類（& の後ろ）>@<置き換える区画を + でつないだもの>`（例 traub-steady@soma、traub19-steady@c05+c07+soma+c09+c11）。 */
-export function seriesName(series: Pick<Series, 'spec' | 'replace_targets'>): string {
-  const kind = series.spec.current_type.split('&').at(-1);
-  return `${series.spec.target}-${kind}@${series.replace_targets.join('+')}`;
+/** 電流の名前：種類（& の後ろ）に、基準 base から変えた値を `.<パラメータ>=<値>` で足す（消した値は none）。種類が基準と違えば値を全部書く。刻みを変えたら dt も。 */
+function currentName(spec: Sim, base: Sim): string {
+  const kind = spec.current_type.split('&').at(-1);
+  const from = spec.current_type === base.current_type ? base.current_params : {};
+  const keys = [...new Set([...Object.keys(from), ...Object.keys(spec.current_params)])].sort();
+  const changed = keys.filter(k => from[k] !== spec.current_params[k]).map(k => `${k}=${spec.current_params[k] ?? 'none'}`);
+  if (spec.dt !== base.dt) changed.push(`dt=${spec.dt}`);
+  return [kind, ...changed].join('.');
+}
+
+/** 系列の名前。中身から付ける：`<ネット>-<電流>-in.<注入する区画>-sub.<置き換える区画を + でつないだもの>`。
+ * ネットは区画の数を名前に持つ（traub1・traub19）。電流は currentName で、基準 base（評価は config/input.json、学習は config/learner.json の data）から変えた値を持つ。
+ * 例 traub1-steady-in.soma-sub.soma、traub19-train.duration=1000-in.soma-sub.c05+c07+soma+c09+c11。 */
+export function seriesName(series: Pick<Series, 'spec' | 'replace_targets'>, base: Sim = INPUT_SPEC): string {
+  const { spec } = series;
+  return `${spec.target}-${currentName(spec, base)}-in.${spec.stim ?? 'soma'}-sub.${series.replace_targets.join('+')}`;
 }
 
 /** 系列を値にする。基準に差分を当てて形を確かめ、指し方の掃引を添えて、中身から名前を付ける。where は誤りの文に出す場所。 */
@@ -218,10 +233,10 @@ export function inputOf(ref: SeriesRef, where = ''): { name: string; series: Ser
 const TRAIN_REPLACE = ['soma'];
 
 /** モデルの学習の系列。学習用の電流（config.data）を単発で回す入力で、その元のモデルの run が学習器の学習データになる。soma を置き換える。
- * 名前はほかの系列と同じく中身から付ける（traub-train@soma）。 */
+ * 名前は頭に fit. を付け、学習器の基準の電流から変えた値を持つ（fit.traub1-train-in.soma-sub.soma）。 */
 export function trainSeries(config: SurrogateConfig): { name: string; series: Series } {
   const series: Series = { spec: config.data, sweep: null, replace_targets: TRAIN_REPLACE };
-  return { name: seriesName(series), series };
+  return { name: `fit.${seriesName(series, (LEARNER as { data: Sim }).data)}`, series };
 }
 
 /** 基準のファイルを読み込むときに確かめる。 */

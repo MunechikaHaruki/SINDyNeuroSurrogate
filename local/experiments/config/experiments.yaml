@@ -3,7 +3,7 @@ description: 実験の宣言。実験ごとの説明と、学習器・群分け�
 ---
 # 実験 → 欄。description は何を回して何を見るかの一文（測った数値は書かない）。欄の形は ../schema/schema.ts、名前の決まり方は AGENTS.md。
 # learners は学習器の名前 <圧縮器>-<右辺>[-d<潜在>][-absorb-<ゲート>]、inputs は系列の基準（input.json）からの差分で、掃引 sweep と置き換える区画 replace_targets も書く。
-# 系列の名前は <細胞>-<電流の種類>@<区画> と中身から付き、bench の series はその名前で指す。train は学習の電流への差分。同じものは YAML のアンカー（&名前・*名前・<<:）で使い回す。
+# 系列の名前は <ネット>-<電流と変えた値>-in.<注入する区画>-sub.<置き換える区画> と中身から付き（AGENTS.md）、bench の series はその名前で指す。train は学習の電流への差分。同じものは YAML のアンカー（&名前・*名前・<<:）で使い回す。
 experiments:
   all-groupings-1comp:
     description: "ゲート h, n, a, c の全部の群分けを KAM・PCA・AE で縮約し、定常電流の掃引で元のモデルの発火をどこまで再現するかを比べる。物差しは coincidence factor Γ（±Δ 以内で一致した発火の数を、偶然の一致を引いて正規化したもの。[Kistler et al. 1997](https://doi.org/10.1152/jn.1997.77.5.2390)）。"
@@ -34,19 +34,24 @@ experiments:
       - &steady-19 { spec: { target: traub19 }, sweep: *values }
       - &na-dr { <<: *steady-19, replace_targets: [c05, c07, soma, c09, c11] }
   test-19comp:
-    description: "テスト用。形式やコードを変えたらまず回す。h+n の KAM・PCA・AE を短い学習データで学習し、19 区画の soma を置き換えて短い定常電流の 2 点で回す。"
+    description: "テスト用。形式やコードを変えたらまず回す。h+n の KAM・PCA・AE を短い学習データで学習し、19 区画の soma を置き換えて短い定常電流の 2 点で回し、学習の電流の乱数だけを変えた 2 本では soma だけ、Na と DR を持つ 5 区画、樹状突起の c05 だけを置き換えて回す。"
     learners: *three
     train: *short-train
     groupings: [h+n]
     inputs:
       - { spec: { target: traub19, current_params: { duration: 100.0 } }, sweep: { value: [0, 10] } }
+      - &train-seeds
+        spec: { target: traub19, current_type: train, current_params: { silence_duration: null, duration: 1000 } }
+        sweep: { seed: [1, 2] }
+      - { <<: *train-seeds, replace_targets: [c05, c07, soma, c09, c11] }
+      - { <<: *train-seeds, replace_targets: [c05] }
   gpu-memory:
     description: "単一区画と 19 区画の Traub を、元のモデル・h+n の KAM・h+n の PCA と SINDy のサロゲート（19 区画では soma だけ、または Na と DR を持つ 5 区画を置き換える）で、細胞を並べ、刻みごとに全細胞をそろえて GPU で回す。1 スレッドが 1 区画を持つ。刻みをまたいで持ち越す状態（V、潜在 z、縮約しなかったゲート）は VRAM に置いて毎刻み読み書きし、刻みの中だけで使う値（z から作り直すゲートなど）はキャッシュ（レジスタ）に置く。ncu で 1 刻みの VRAM の読み書きの量とレジスタの数、レジスタから溢れた分を測り、持ち越す状態の少なさが VRAM の量に現れるかをモデルごとに確かめる。"
     learners: [kam, pca-sindy]
     groupings: [h+n]
     inputs: [*steady, *steady-19, *na-dr]
     bench:
-      series: [traub-steady@soma, traub19-steady@soma, traub19-steady@c05+c07+soma+c09+c11]
+      series: [traub1-steady-in.soma-sub.soma, traub19-steady-in.soma-sub.soma, traub19-steady-in.soma-sub.c05+c07+soma+c09+c11]
       cells: [1024, 1048576]
       ncu: true
   test-gpu:
@@ -55,7 +60,7 @@ experiments:
     train: *short-train
     groupings: [h+n]
     inputs: [*steady-test]
-    bench: { series: [traub-steady@soma], cells: [1024], ncu: true }
+    bench: { series: [traub1-steady.duration=100-in.soma-sub.soma], cells: [1024], ncu: true }
   neuro2026-rerun:
     description: "NEURO2026 で発表した形（6 ゲートを 1 つの AutoEncoder で潜在 5 本へ縮め、右辺を SINDy で同定する。19 区画の軌道で学習する）を今の研究コードで回し直し、19 区画の soma を置き換えて発表時の結果と比べる。"
     learners: [ae-sindy-d5]

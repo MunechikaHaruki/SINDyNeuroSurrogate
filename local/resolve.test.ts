@@ -91,10 +91,10 @@ test('a sweep opens into one input per value, named <param>=<value>, and a serie
   ]);
   expect(pointsOf(inputOf({}).series).map(p => p.name)).toEqual(['single']);
   const plan = EXPERIMENTS.find(e => e.id === 'test-1comp')!;
-  const paths = Object.keys(resolved(plan)).filter(p => p.includes('/sim/traub-steady@soma/'));
+  const paths = Object.keys(resolved(plan)).filter(p => p.includes('/sim/traub1-steady.duration=100-in.soma-sub.soma/'));
   expect(paths.filter(p => p.includes('/original/'))).toEqual([
-    'test-1comp/sim/traub-steady@soma/original/value=0.json',
-    'test-1comp/sim/traub-steady@soma/original/value=10.json',
+    'test-1comp/sim/traub1-steady.duration=100-in.soma-sub.soma/original/value=0.json',
+    'test-1comp/sim/traub1-steady.duration=100-in.soma-sub.soma/original/value=10.json',
   ]);
   expect(() => inputOf({ sweep: { value: [0], sigma: [1] } })).toThrow();
   expect(() => inputOf({ sweep: { duration: [100] } })).toThrow(/current_params/);
@@ -103,17 +103,17 @@ test('a sweep opens into one input per value, named <param>=<value>, and a serie
 
 test('a GPU bench assigns the points of its series to the cells in the declared order', () => {
   const plan = EXPERIMENTS.find(e => e.id === 'test-gpu')!;
-  const bench = resolved(plan)['test-gpu/bench/original@traub-steady@soma.json'];
+  const bench = resolved(plan)['test-gpu/bench/original@traub1-steady.duration=100-in.soma-sub.soma.json'];
   if (bench?.kind !== 'bench') throw new Error('bench でない');
-  expect(bench.inputs).toEqual(pointsOf(plan.series['traub-steady@soma']).map(p => p.input));
+  expect(bench.inputs).toEqual(pointsOf(plan.series['traub1-steady.duration=100-in.soma-sub.soma']).map(p => p.input));
 });
 
 test('a series with a point equal to a training input is refused', () => {
   const plan = EXPERIMENTS.find(e => e.id === 'test-1comp')!;
-  const train = plan.series['traub-train@soma'];
-  const { 'traub-train@soma': _, ...declared } = plan.series;
+  const train = plan.series['fit.traub1-train.duration=1000-in.soma-sub.soma'];
+  const { 'fit.traub1-train.duration=1000-in.soma-sub.soma': _, ...declared } = plan.series;
   const clash = { ...train, spec: { ...train.spec, current_params: {} }, sweep: { param: 'duration', values: [1000] } };
-  const pairs = plan.pairs.filter(p => p.series !== 'traub-train@soma');
+  const pairs = plan.pairs.filter(p => p.series !== 'fit.traub1-train.duration=1000-in.soma-sub.soma');
   expect(() => withTraining({ ...plan, series: { ...declared, clash }, pairs })).toThrow(/学習の入力と同じ/);
 });
 
@@ -153,12 +153,17 @@ test('a learner is declared by its name, and a name has one spelling', () => {
     expect(() => learnerDiff(wrong)).toThrow();
 });
 
-test('a series is named from what it holds: cell, kind of current and the compartments it replaces', () => {
-  expect(inputOf({}).name).toBe('traub-steady@soma');
-  expect(inputOf({ spec: { target: 'traub19' }, replace_targets: ['c05', 'soma'] }).name).toBe(
-    'traub19-steady@c05+soma',
-  );
-  expect(inputOf({ spec: { current_type: 'random&kistler' }, sweep: { sigma: [10] } }).name).toBe('traub-kistler@soma');
+test('a series is named from what it holds: net with its compartment count, current with the values changed from the base, where it injects and what it replaces', () => {
+  expect(inputOf({}).name).toBe('traub1-steady-in.soma-sub.soma');
+  expect(inputOf({ spec: { target: 'traub19' }, replace_targets: ['c05', 'soma'] }).name).toBe('traub19-steady-in.soma-sub.c05+soma');
+  expect(inputOf({ spec: { target: 'traub19', stim: 'c05' } }).name).toBe('traub19-steady-in.c05-sub.soma');
+  expect(inputOf({ spec: { current_params: { duration: 100 } } }).name).toBe('traub1-steady.duration=100-in.soma-sub.soma');
+  expect(inputOf({ spec: { current_params: { silence_duration: null } } }).name).toBe('traub1-steady.silence_duration=none-in.soma-sub.soma');
+  // 種類が基準と違えば値を全部書く
+  expect(inputOf({ spec: { current_type: 'random&kistler' }, sweep: { sigma: [10] } }).name).toBe('traub1-kistler.duration=300.silence_duration=10-in.soma-sub.soma');
+  // 学習の系列は fit. を頭に付け、学習器の基準の電流から変えた値を持つ
+  const plan = EXPERIMENTS.find(e => e.id === 'all-groupings-1comp')!;
+  expect(Object.keys(plan.series)[0]).toBe('fit.traub1-train-in.soma-sub.soma');
 });
 
 test('resolved/ holds exactly the spec.json files the declarations send, so a change to them shows in the diff', () => {

@@ -13,7 +13,7 @@ const HH_LIBRARY = [
   { type: 'basis' },
 ];
 /** HH を教師にする学習器の差分。 */
-const HH = { cell: 'hh', data: { target: 'hh' } };
+const HH = { cell: 'HodgkinHuxley', data: { target: 'hh' } };
 
 /** テスト専用のモデル。grouping は群分け、ほかは学習器の基準への差分（JSON Merge Patch）。 */
 export const TEST_DECLARATIONS: Record<string, { grouping: string } & Record<string, unknown>> = {

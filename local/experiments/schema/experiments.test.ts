@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 import { groupings, inputOf, partOf, patched } from './base.ts';
 import { build, plansOf } from './schema.ts';
 
-/** 系列の基準からの差分（宣言の YAML と同じ書き方）。名前は traub-steady@soma と中身から付く。 */
+/** 系列の基準からの差分（宣言の YAML と同じ書き方）。名前は traub1-steady-in.soma-sub.soma と中身から付く。 */
 const STEADY = { sweep: { value: [0, 5] } };
 
 test('an experiment runs the product of its learners, groupings and inputs', () => {
@@ -13,10 +13,10 @@ test('an experiment runs the product of its learners, groupings and inputs', () 
     inputs: [STEADY],
   });
   expect(plan.pairs.map(p => `${p.model}×${p.series}`)).toEqual([
-    'kam.h+n×traub-steady@soma',
-    'kam.a+c×traub-steady@soma',
-    'pca-sindy-d2.h+n×traub-steady@soma',
-    'pca-sindy-d2.a+c×traub-steady@soma',
+    'kam.h+n×traub1-steady-in.soma-sub.soma',
+    'kam.a+c×traub1-steady-in.soma-sub.soma',
+    'pca-sindy-d2.h+n×traub1-steady-in.soma-sub.soma',
+    'pca-sindy-d2.a+c×traub1-steady-in.soma-sub.soma',
   ]);
   expect(plan.models.map(m => [m.method, m.grouping, m.config.groups[0].d])).toEqual([
     ['kam', 'h+n', 1],
@@ -24,9 +24,9 @@ test('an experiment runs the product of its learners, groupings and inputs', () 
     ['pca-sindy-d2', 'h+n', 2],
     ['pca-sindy-d2', 'a+c', 2],
   ]);
-  expect(plan.series['traub-steady@soma'].sweep).toEqual({ param: 'value', values: [0, 5] });
+  expect(plan.series['traub1-steady-in.soma-sub.soma'].sweep).toEqual({ param: 'value', values: [0, 5] });
   const single = build('test', 't', { description: 'd', learners: ['pca-sindy'], groupings: ['h+n'], inputs: [{}] });
-  expect(single.series['traub-steady@soma'].sweep).toBeNull();
+  expect(single.series['traub1-steady-in.soma-sub.soma'].sweep).toBeNull();
 });
 
 test('every grouping of the gates can be spanned', () => {
@@ -99,8 +99,8 @@ test('series that differ only in what they replace share the current, and series
       { spec: { target: 'traub19' }, replace_targets: ['c05', 'c07', 'soma', 'c09', 'c11'] },
     ],
   });
-  expect(Object.keys(plan.series)).toEqual(['traub19-steady@soma', 'traub19-steady@c05+c07+soma+c09+c11']);
-  expect(plan.series['traub19-steady@soma'].spec).toEqual(plan.series['traub19-steady@c05+c07+soma+c09+c11'].spec);
+  expect(Object.keys(plan.series)).toEqual(['traub19-steady-in.soma-sub.soma', 'traub19-steady-in.soma-sub.c05+c07+soma+c09+c11']);
+  expect(plan.series['traub19-steady-in.soma-sub.soma'].spec).toEqual(plan.series['traub19-steady-in.soma-sub.c05+c07+soma+c09+c11'].spec);
   expect(() => build('test', 't', { description: 'd', learners: ['kam'], groupings: ['h+n'], inputs: [STEADY, STEADY] })).toThrow(/二つ/);
 });
 
@@ -110,9 +110,9 @@ test('a bench measures the original and every model on each of its series', () =
     learners: ['kam'],
     groupings: ['h+n'],
     inputs: [STEADY],
-    bench: { series: ['traub-steady@soma'], cells: [1024], ncu: false },
+    bench: { series: ['traub1-steady-in.soma-sub.soma'], cells: [1024], ncu: false },
   });
-  expect(plan.benches.map(b => b.name)).toEqual(['original@traub-steady@soma', 'kam.h+n@traub-steady@soma']);
+  expect(plan.benches.map(b => b.name)).toEqual(['original@traub1-steady-in.soma-sub.soma', 'kam.h+n@traub1-steady-in.soma-sub.soma']);
   const missing = { series: ['nowhere'], cells: [1024] as [number], ncu: false };
   expect(() => build('test', 't', { description: 'd', learners: ['kam'], groupings: ['h+n'], inputs: [STEADY], bench: missing })).toThrow();
 });

@@ -1,5 +1,6 @@
 <!-- 学習器 1 本（runs/parts/<学習器>/）の部品。実験のページが parts のタブに置く。学習器は圧縮器と右辺の組なので、上に共通の学習器のカードを置き、その下を圧縮器と右辺のタブに分ける（開いているタブは学習器を移っても保つ）：
-  学習器（共通。群のゲート → 圧縮器 → z → 右辺 の流れと、細胞・形・群のゲート・潜在、学習した入力と使うモデル）、
+  学習器（共通。群のゲート → 圧縮器 → z → 右辺 の流れと、cell type・形・群のゲート・潜在、学習した入力と使うモデル）、
+  学習データ（どの元のモデルをどの電流で回し、どの区画を学習に使ったか。学習した入力のページへ移る口）、
   圧縮器「群のゲートを潜在 z で表せるか」（設定と、PCA なら数値入りの encoder と decoder・寄与率、AE なら隠れ層の幅。ゲート空間の軌道と圧縮の軸、AE は encoder の等高線）、
   右辺「z の動きを式で表せるか」（SINDy なら学習した式と項ライブラリ、KAM なら重みと式 10。定常値と時定数、(V, z) 平面の流れ）。
   学習データの上で z から戻したゲートと誤差、z の時間変化は、学習した入力（学習の系列）の入力のページが、ほかの入力と同じ図で見せる。
@@ -151,7 +152,7 @@
 </script>
 
 <script lang="ts">
-  let { view, part }: { view: ExperimentView; part: string } = $props();
+  let { view, part, onInput }: { view: ExperimentView; part: string; /** 学習した入力のページを開く。 */ onInput?: (input: string) => void } = $props();
 
   /** 学習器の中のタブ：圧縮器と右辺。 */
   const STAGES = ['compressor', 'rhs'] as const;
@@ -227,6 +228,33 @@
     {/snippet}
   </Card>
 
+  <Card kicker="学習データ" title={r.train ?? '無い'} subtitle={r.training?.run ?? '学習しないので、学習データを持たない'}>
+    {#if r.training}
+      {@const d = r.training}
+      <table>
+        <tbody>
+          {@render row('回したネット', `${d.target}（置き換えずに元の式のまま）`)}
+          {@render row('電流', [d.current, ...d.params].join('・'))}
+          {@render row('刺激する区画', d.stim)}
+          {@render row('長さと刻み', `${d.duration} ms・dt ${d.dt} ms`)}
+          {@render row('学習に使った区画', `${d.comps.join('・')}（${d.chosen ? '1 区画に絞った' : '型が同じ全区画'}）`)}
+          {@render row('圧縮器が学ぶ対', `${r.io.compressor.from.join(', ')} → ${r.io.compressor.to.join(', ')}`)}
+          {@render row('右辺が学ぶ対', `${[...r.io.rhs.state, ...r.io.rhs.given].join(', ')} → ${r.io.rhs.target.join(', ')}`)}
+        </tbody>
+      </table>
+      {#if r.train && onInput}
+        {@const train = r.train}
+        <button type="button" class="not-prose rounded-md border border-line px-3 py-1 text-sm hover:bg-line/40" onclick={() => onInput(train)}>学習した入力 <span class="font-mono">{train}</span> のページを開く</button>
+      {/if}
+    {:else}
+      <p class="note">KAM は学習しない。群のゲートと区画の型の式だけで決まる。</p>
+    {/if}
+    {#snippet info()}
+      <p>学習データは、置き換える前の元のモデルを学習用の電流で回した波形。学習に使った区画ごとに、群のゲートの軌道と膜電位を時刻ごとの行として並べる。</p>
+      <p>圧縮器は群のゲートの軌道だけを受けて潜在 z を作る。右辺は、その z と膜電位 V（膜電位も同定する形では隣の区画からの電流）を受け、z の時間微分を当てる。学習データの上の z、z から戻したゲート、置き換えたモデルの発火は、学習した入力のページにある。</p>
+    {/snippet}
+  </Card>
+
   {@const t = r.trail}
   {@const space = r.space}
   {@const iy = gates.length > 1 ? axisY : 0}
@@ -239,7 +267,7 @@
     {/each}
   </div>
   {#if stage.tab === 'compressor'}
-  <p class="note !my-0">群のゲートを潜在 z で表せるか。{#if r.train}学習した入力 <span class="font-mono">{r.train}</span> の上。{/if}</p>
+  <p class="note !my-0">群のゲートを潜在 z で表せるか。{#if r.train}学習した入力 <span class="font-mono">{r.train}</span> の上。{/if}受ける列 <span class="font-mono">{r.io.compressor.from.join(', ')}</span> → 返す列 <span class="font-mono">{r.io.compressor.to.join(', ')}</span>。</p>
   <Card kicker="圧縮器" title={KIND[compressor.kind]} subtitle="群のゲートと潜在 z の行き来（encoder と decoder）">
     {#if compressor.kind === 'pca'}
       <div class="overflow-x-auto">{@html math(pcaTex(gates, compressor.components, compressor.mean), true)}</div>
@@ -322,7 +350,7 @@
   </Card>
 
   {:else}
-  <p class="note !my-0">z の動きを式で表せるか。</p>
+  <p class="note !my-0">z の動きを式で表せるか。状態 <span class="font-mono">{r.io.rhs.state.join(', ')}</span>、与える <span class="font-mono">{r.io.rhs.given.join(', ')}</span> → 当てる <span class="font-mono">{r.io.rhs.target.join(', ')}</span>。</p>
   {#if rhs.kind === 'kam'}
     <Card kicker="右辺" title="KAM" subtitle="ψ の速さを、群のゲートの速さの重み付きの平均で決める">
       <table>

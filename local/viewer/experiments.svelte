@@ -1,6 +1,6 @@
 <!-- 左の experiments を開いたページ。宣言（config/experiments.yaml）の実験 1 つをそのまま見せる：説明と設定（束ねた元のモデル・群分け・仕方・系列の名前と、回し直しの目安）、その下に run の置き場ごとのタブ。
   inputs は入力を選び、その入力の比べ（./inputs.svelte：全モデルの比べ → 選んだモデルの入力と応答 → 1 組 → run の一覧）。比べのカードで詳しく見るモデルを選ぶ。
-  models はそのモデルの組み立てと演算の回数（./models.svelte）、parts はそのモデルの学習器の中身（./parts.svelte）で、学習器が 2 つ以上なら parts の中のタブで 1 つずつ開く。
+  models はそのモデルの組み立てと演算の回数（./models.svelte）、parts はそのモデルの学習器の中身（./parts.svelte。学習データのカードから学習した入力の inputs へ移れる）で、学習器が 2 つ以上なら parts の中のタブで 1 つずつ開く。
   bench は GPU の実測（./bench.svelte）。どの実験でもタブは同じ 4 つを出し、中身の無いタブはそう言う。学習器が 1 つでも parts の中のタブを出す。実験を移っても開いているタブを保つ。 -->
 <script lang="ts" module>
   import type { Experiments, ExperimentView } from '../../shared/api.ts';
@@ -109,7 +109,14 @@
         {/each}
       </div>
     {/if}
-    {#if part}{#key part}<Parts {view} {part} />{/key}{/if}
+    {#if part}{#key part}<Parts
+          {view}
+          {part}
+          onInput={name => {
+            chosen = name;
+            opened.tab = 'inputs';
+          }}
+        />{/key}{/if}
   {/if}
 {:else}
   <p class="note">この実験は入力を持たない。</p>

@@ -2,7 +2,7 @@
   "format": 23,
   "device": "gpu",
   "kind": "part",
-  "cell": "traub",
+  "cell": "Traub",
   "form": "hybrid",
   "group": {
     "gates": [
@@ -35,6 +35,6 @@
       ]
     }
   },
-  "input": "2117e28b1ae0",
+  "input": "06b24e6d805c",
   "train_comp": null
 }

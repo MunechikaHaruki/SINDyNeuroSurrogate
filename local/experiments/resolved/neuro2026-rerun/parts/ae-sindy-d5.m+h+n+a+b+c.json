@@ -2,7 +2,7 @@
   "format": 23,
   "device": "gpu",
   "kind": "part",
-  "cell": "traub",
+  "cell": "Traub",
   "form": "hybrid",
   "group": {
     "gates": [

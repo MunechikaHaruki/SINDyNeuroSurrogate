@@ -117,8 +117,12 @@ class _Exact:
         return OpCost()
 
 
+# 区画の型 → その型の soma 1 区画のネット。
+_SINGLE = {"HodgkinHuxley": "hh", "Traub": "traub1"}
+
+
 def _identity_surrogate(cell: str, groups: list[list[str]]) -> Surrogate:
-    data = {"target": cell, "current_type": "train", "dt": 0.01}
+    data = {"target": _SINGLE[cell], "current_type": "train", "dt": 0.01}
     config = Config.from_dict(
         {
             "cell": cell,
@@ -127,7 +131,7 @@ def _identity_surrogate(cell: str, groups: list[list[str]]) -> Surrogate:
             "groups": [{"gates": g, "compressor": "pca", "d": len(g)} for g in groups],
         }
     )
-    node = NETS[cell].nodes[0]
+    node = NETS[_SINGLE[cell]].nodes[0]
     init = node.init
     parts = []
     for gates in groups:
@@ -139,19 +143,19 @@ def _identity_surrogate(cell: str, groups: list[list[str]]) -> Surrogate:
 @pytest.mark.parametrize(
     ("cell", "groups"),
     [
-        ("hh", [["M", "H", "N"]]),
-        ("hh", [["H"], ["N", "M"]]),
-        ("traub", [["M", "N", "C", "A", "H", "B", "S", "R"]]),
-        ("traub", [["M", "N", "C", "A", "H", "B"]]),
-        ("traub", [["N", "H"]]),
-        ("traub", [["N", "H"], ["A", "C"], ["B"]]),
+        ("HodgkinHuxley", [["M", "H", "N"]]),
+        ("HodgkinHuxley", [["H"], ["N", "M"]]),
+        ("Traub", [["M", "N", "C", "A", "H", "B", "S", "R"]]),
+        ("Traub", [["M", "N", "C", "A", "H", "B"]]),
+        ("Traub", [["N", "H"]]),
+        ("Traub", [["N", "H"], ["A", "C"], ["B"]]),
     ],
 )
 def test_any_grouping_with_exact_parts_reproduces_the_original(cell, groups) -> None:
     """どんな群分けでも、恒等の圧縮と真の右辺なら元のモデルと同じ電位になる。
     群の並べ直しと、元の式で解く状態の組み立てにずれが無いことの担保。"""
     s = _identity_surrogate(cell, groups)
-    spec = _dc(cell, value=10.0)
+    spec = _dc(_SINGLE[cell], value=10.0)
     original = potential(simulate(spec.run_input()), 0)
     replaced = potential(simulate(replace(s, spec.run_input(), ["soma"])), 0)
     np.testing.assert_allclose(replaced, original, rtol=0, atol=1e-9)
@@ -160,8 +164,8 @@ def test_any_grouping_with_exact_parts_reproduces_the_original(cell, groups) -> 
 def test_exact_parts_give_the_slope_of_the_original() -> None:
     """恒等の圧縮と真の右辺なら、学習器の右辺は元のモデルの潜在の傾き (前進差分) と
     一致する。右辺へ渡す状態の組み立てと潜在の並びの担保。"""
-    s = _identity_surrogate("traub", [["N", "H"], ["A", "C"]])
-    spec = _dc("traub", value=10.0)
+    s = _identity_surrogate("Traub", [["N", "H"], ["A", "C"]])
+    spec = _dc("traub1", value=10.0)
     slopes = latent_slopes(
         s, simulate(spec.run_input()), 0, spec.net.nodes[0].resolved_params
     )
@@ -230,11 +234,11 @@ def test_two_groups_keep_their_latents_apart() -> None:
 def test_kam_keeps_the_rest_state_and_the_spike_count() -> None:
     """KAM は静止状態で ψ = V かつ動かず、DC 入力で元のモデルと同じ回数発火する。"""
     s = fit_declared("_test_traub_kam")
-    spec = _dc("traub", value=5.0, duration=100.0)
-    rest = CELLS["traub"].inits(spec.net.nodes[0].resolved_params)
+    spec = _dc("traub1", value=5.0, duration=100.0)
+    rest = CELLS["Traub"].inits(spec.net.nodes[0].resolved_params)
     for (compressor, rhs), group in zip(s.parts, s.config.groups, strict=True):
         assert compressor.gate_inits == pytest.approx([rest[0]], abs=1e-6)
-        state = dict(zip(CELLS["traub"].states, rest[1:], strict=True))
+        state = dict(zip(CELLS["Traub"].states, rest[1:], strict=True))
         p = spec.net.nodes[0].resolved_params
         assert float(rhs.rhs()(jnp.asarray([rest[0]]), rest[0], state, p)[0]) == (
             pytest.approx(0.0, abs=1e-9)
@@ -257,11 +261,11 @@ def test_absorbed_gate_follows_the_membrane_and_drops_its_state() -> None:
     config = {**declared_config("_test_traub_kam"), "absorbed": ["M"]}
     s = fit(config)
     assert "M" not in s.config.physics
-    cell, full = surrogate_cell(s), CELLS["traub"]
+    cell, full = surrogate_cell(s), CELLS["Traub"]
     assert len(cell.states) == len(full.states) - 1 - sum(
         len(g.gates) - 1 for g in s.config.groups
     )
-    spec = _dc("traub", value=5.0, duration=100.0)
+    spec = _dc("traub1", value=5.0, duration=100.0)
     p = spec.net.nodes[0].resolved_params
     init = cell.inits(p)
     dv, dx = cell.kernel(p, 0.0, init[0], jnp.asarray(init[1:]))
@@ -270,7 +274,7 @@ def test_absorbed_gate_follows_the_membrane_and_drops_its_state() -> None:
     assert float(dv) == pytest.approx(float(dv_full), abs=1e-6)
     assert np.asarray(dx) == pytest.approx(0.0, abs=1e-6)
     moved = dict(zip(full.states, rest[1:], strict=True)) | absorbed(
-        "traub", ["M"], p, -30.0
+        "Traub", ["M"], p, -30.0
     )
     dv_moved, _ = cell.kernel(p, 0.0, -30.0, jnp.asarray(init[1:]))
     dv_full, _ = full.kernel(
@@ -349,7 +353,7 @@ def test_replace_swaps_only_the_named_compartments() -> None:
         SimSpec(target="traub19", current_type="train", dt=0.01).run_input(),
         ["soma", "c09"],
     )
-    swapped = [c.name for c in run.net.nodes if c.type.name != "traub"]
+    swapped = [c.name for c in run.net.nodes if c.type.name != "Traub"]
     assert swapped == ["soma", "c09"]
     assert [c.area for c in run.net.nodes] == [c.area for c in NETS["traub19"].nodes]
 
@@ -465,7 +469,7 @@ def test_summary_counts_the_decode_and_the_physics() -> None:
     result = summary(s)
     assert "cost/surr-orig/mul" in result and "nnz" not in result
     compressor, rhs = s.parts[0]
-    cell = CELLS["traub"]
+    cell = CELLS["Traub"]
     assert cell.costs is not None and cell.dv_cost is not None
     expected = compressor.opcost() + rhs.opcost() + cell.dv_cost
     for state in s.config.physics:
@@ -516,7 +520,7 @@ def test_resolved_series_resolve() -> None:
 def test_the_column_kernel_matches_the_cell_kernel(name: str) -> None:
     """GPU 用の右辺 (名前 → 値) は、置換に使う区画の右辺と同じ値を返す。"""
     s = fit_declared(name)
-    spec = _dc("traub", value=5.0, duration=50.0)
+    spec = _dc("traub1", value=5.0, duration=50.0)
     run = replace(s, spec.run_input(), ["soma"])
     comp = run.net.nodes[0]
     column = surrogate_column_cell(s, comp)
@@ -536,7 +540,7 @@ def test_the_column_kernel_matches_the_cell_kernel(name: str) -> None:
 
 def test_the_original_column_kernel_matches_the_cell_kernel() -> None:
     """元のモデルの GPU 用の右辺は、区画の右辺と同じ値を返し、潜在を持たない。"""
-    comp = NETS["traub"].nodes[0]
+    comp = NETS["traub1"].nodes[0]
     column = column_cell(comp)
     x = np.asarray(comp.init[1:], dtype=np.float64)
     dv, ds = comp.type.kernel(comp.resolved_params, 5.0, -50.0, jnp.asarray(x))

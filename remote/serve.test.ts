@@ -51,7 +51,7 @@ const PART: Spec = {
   device: 'cpu',
   kind: 'part',
   input: TRAIN,
-  cell: 'hh',
+  cell: 'HodgkinHuxley',
   form: 'hybrid',
   train_comp: null,
   group: GROUP,
@@ -60,7 +60,7 @@ const MODEL: Spec = {
   format: FORMATS.model,
   device: 'cpu',
   kind: 'model',
-  cell: 'hh',
+  cell: 'HodgkinHuxley',
   form: 'hybrid',
   parts: [hashOf(PART)],
 };
@@ -77,7 +77,7 @@ const KAM_PART: Spec = {
   format: FORMATS.part,
   device: 'cpu',
   kind: 'part',
-  cell: 'hh',
+  cell: 'HodgkinHuxley',
   form: 'hybrid',
   group: KAM_GROUP,
 };
@@ -95,7 +95,7 @@ const PLANS: Plans = {
           name: 'm',
           method: 'pca',
           grouping: 'h',
-          config: { cell: 'hh', form: 'hybrid', data: SIM, groups: [GROUP], train_comp: null },
+          config: { cell: 'HodgkinHuxley', form: 'hybrid', data: SIM, groups: [GROUP], train_comp: null },
         },
       ],
       series: { s: { ...INPUT, sweep: null, replace_targets: ['soma'] }, w: SWEPT, v: HALF },
@@ -116,7 +116,7 @@ const PLANS: Plans = {
           name: 'n',
           method: 'kam',
           grouping: 'm+h',
-          config: { cell: 'hh', form: 'hybrid', data: SIM, groups: [KAM_GROUP], train_comp: null },
+          config: { cell: 'HodgkinHuxley', form: 'hybrid', data: SIM, groups: [KAM_GROUP], train_comp: null },
         },
       ],
       series: { s: { ...INPUT, sweep: null, replace_targets: ['soma'] } },
@@ -334,7 +334,7 @@ test('a swept input lines up one run per point in the declared order, and compar
 
 test('a model gives only what its run holds: how it is built and the op cost', async () => {
   const { reply } = await post<ModelsReply>('models', { experiment: 'e', model: 'm' });
-  expect(reply).toMatchObject({ model: 'm', cell: 'hh', form: 'hybrid', absorbed: [], run: { state: 'done' } });
+  expect(reply).toMatchObject({ model: 'm', cell: 'HodgkinHuxley', form: 'hybrid', absorbed: [], run: { state: 'done' } });
   expect(reply.parts).toHaveLength(1);
   expect(reply.cost?.find(r => r.op === 'mul')).toEqual({ op: 'mul', surrogate: 2, original: 5, diff: -3 });
 });
@@ -380,6 +380,12 @@ test('the learner page reads its run by declared name, with the training trail i
   expect(reply.trail).toEqual({ comps: ['soma'], shown: ['soma'], duration: N * DT, window: [10, 50] });
   expect(reply.gateOrder).toEqual(['M', 'H', 'N']);
   expect(reply.gates).toEqual(['H']);
+  // 学習データ：学習の入力の元のモデルを回した電流と、学習に使った区画。学習器の入出力の列
+  expect(reply.training?.run).toMatch(/^inputs\/[0-9a-f]+\/original$/);
+  expect(reply.training?.comps).toEqual(['soma']);
+  expect(reply.training?.chosen).toBe(false);
+  expect(reply.training?.duration).toBe(N * DT);
+  expect(reply.io).toEqual({ compressor: { from: ['h'], to: ['h.z1'] }, rhs: { state: ['h.z1'], given: ['V'], target: ['dh.z1/dt'] } });
   // 元のゲートの言葉で：z∞ を decode の曲線で戻したゲートと、z の時定数を、元のゲート（区画の型の式）と並べる
   const [gate] = reply.field?.gates ?? [];
   expect(gate.gate).toBe('H');
@@ -420,6 +426,7 @@ test('a KAM learner is a part with no training input: its model has no training 
   expect(reply.train).toBeNull();
   expect(reply.trail).toBeNull();
   expect(reply.space.data).toEqual([]);
+  expect(reply.training).toBeNull();
   expect(reply.compressor).toEqual({ kind: 'kam', weights: [0.4, 0.6], criterion: 0.2 });
   expect(reply.rhs).toEqual({ kind: 'kam' });
   expect((await post<ModelsReply>('models', { experiment: 'k', model: 'n' })).reply.parts).toEqual(['kam.m+h']);

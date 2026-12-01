@@ -1,0 +1,27 @@
+{
+  "format": 14,
+  "device": "cpu",
+  "kind": "sim",
+  "input": {
+    "spec": {
+      "target": "traub19",
+      "current_type": "train",
+      "dt": 0.01,
+      "current_params": {
+        "duration": 1000,
+        "seed": 1
+      },
+      "stim": "soma"
+    }
+  },
+  "model": {
+    "surrogate": "34701018d334",
+    "replace_targets": [
+      "c05",
+      "c07",
+      "soma",
+      "c09",
+      "c11"
+    ]
+  }
+}

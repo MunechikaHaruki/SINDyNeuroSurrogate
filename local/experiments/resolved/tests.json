@@ -1,6 +1,6 @@
 {
   "_test_hh_sindy": {
-    "cell": "hh",
+    "cell": "HodgkinHuxley",
     "form": "sindy",
     "data": {
       "target": "hh",
@@ -45,7 +45,7 @@
     "train_comp": null
   },
   "_test_hh_hybrid": {
-    "cell": "hh",
+    "cell": "HodgkinHuxley",
     "form": "hybrid",
     "data": {
       "target": "hh",
@@ -90,7 +90,7 @@
     "train_comp": null
   },
   "_test_hh_ae": {
-    "cell": "hh",
+    "cell": "HodgkinHuxley",
     "form": "hybrid",
     "data": {
       "target": "hh",
@@ -137,10 +137,10 @@
     "train_comp": null
   },
   "_test_traub_hybrid": {
-    "cell": "traub",
+    "cell": "Traub",
     "form": "hybrid",
     "data": {
-      "target": "traub",
+      "target": "traub1",
       "current_type": "train",
       "dt": 0.01,
       "current_params": {
@@ -187,10 +187,10 @@
     "train_comp": null
   },
   "_test_traub_hybrid_sr_physics": {
-    "cell": "traub",
+    "cell": "Traub",
     "form": "hybrid",
     "data": {
-      "target": "traub",
+      "target": "traub1",
       "current_type": "train",
       "dt": 0.01,
       "current_params": {
@@ -239,10 +239,10 @@
     "train_comp": null
   },
   "_test_traub_hybrid_hn": {
-    "cell": "traub",
+    "cell": "Traub",
     "form": "hybrid",
     "data": {
-      "target": "traub",
+      "target": "traub1",
       "current_type": "train",
       "dt": 0.01,
       "current_params": {
@@ -283,10 +283,10 @@
     "train_comp": null
   },
   "_test_traub_two_groups": {
-    "cell": "traub",
+    "cell": "Traub",
     "form": "hybrid",
     "data": {
-      "target": "traub",
+      "target": "traub1",
       "current_type": "train",
       "dt": 0.01,
       "current_params": {
@@ -356,10 +356,10 @@
     "train_comp": null
   },
   "_test_traub_kam": {
-    "cell": "traub",
+    "cell": "Traub",
     "form": "hybrid",
     "data": {
-      "target": "traub",
+      "target": "traub1",
       "current_type": "train",
       "dt": 0.01,
       "current_params": {
@@ -393,7 +393,7 @@
     "train_comp": null
   },
   "_test_traub_ude": {
-    "cell": "traub",
+    "cell": "Traub",
     "form": "hybrid",
     "data": {
       "target": "traub19",
