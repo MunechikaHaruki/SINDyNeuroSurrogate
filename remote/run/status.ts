@@ -1,7 +1,6 @@
-// 実験の状態。resolved/ の実験ごとに、モデル（とその学習器・学習の入力）・系列と組・GPU の実測の置き場と状態を組み、画面から起こした仕事と合わせて返す。並びは名前の順で、宣言の順は答えを組む側（../read/）が宣言の写しで並べる。
+// 実験の状態。resolved/ の実験ごとに、モデル（とその学習器・学習の入力）・系列と組・GPU の実測の置き場と状態を組みを返す。並びは名前の順で、宣言の順は答えを組む側（../read/）が宣言の写しで並べる。
 import { join } from 'node:path';
-import type { ExperimentStatus, PointRun, RunStatus, State, Status } from '../../shared/spec.ts';
-import { jobRunning, jobs } from '../run-spec.ts';
+import type { ExperimentStatus, PointRun, RunStatus, State } from '../../shared/spec.ts';
 import { existsSync, readdirSync } from 'node:fs';
 import { hashOf } from '../../shared/hash.ts';
 import { dirOf, resolvedDir, runState, specAt } from './places.ts';
@@ -30,11 +29,6 @@ function subdirs(dir: string): string[] {
     .sort();
 }
 
-/** 仕事が回っていれば計算中、でなければ run の状態。 */
-function withJob(runs: string, run: RunStatus): State {
-  return jobRunning(runs, { spec: run.spec }) ? 'running' : run.state;
-}
-
 /** resolved/<実験>/<dir>/ の spec の、ハッシュ → 状態。モデルが指す学習器を引く。 */
 function byHash(runs: string, name: string, dir: string): Map<string, RunStatus> {
   const found = new Map<string, RunStatus>();
@@ -46,9 +40,9 @@ function byHash(runs: string, name: string, dir: string): Map<string, RunStatus>
 }
 
 /** モデルの状態。組んであれば済み、どれかが回っていれば計算中。 */
-function modelState(runs: string, run: RunStatus, pointed: RunStatus[]): State {
+function modelState(run: RunStatus, pointed: RunStatus[]): State {
   if (run.state === 'done') return 'done';
-  return [run, ...pointed].some(r => withJob(runs, r) === 'running') ? 'running' : run.state;
+  return [run, ...pointed].some(r => r.state === 'running') ? 'running' : run.state;
 }
 
 /** resolved/<実験>/sim/<系列>/<列>/ の点ごとの spec の、置き場と状態（点の名前の順）。名前は系列の名前。 */
@@ -61,8 +55,8 @@ function pointRuns(runs: string, name: string, series: string, column: string): 
 }
 
 /** 組の点を合わせた状態。どれかが回っていれば計算中、どれかが置換できなければ置換できない（置換できるかはモデルと区画だけで決まる）、全部済めば済み。 */
-function pairState(runs: string, points: PointRun[], before: (State | undefined)[]): State {
-  const states = points.map(p => withJob(runs, p.run));
+function pairState(points: PointRun[], before: (State | undefined)[]): State {
+  const states = points.map(p => p.run.state);
   if (states.includes('running') || before.includes('running')) return 'running';
   if (states.includes('unreplaceable')) return 'unreplaceable';
   return states.every(s => s === 'done') ? 'done' : 'todo';
@@ -89,7 +83,7 @@ export function experimentStatus(runs: string, name: string): ExperimentStatus {
         ? null
         : (originals.flatMap(s => s.points).find(p => p.run.id === `inputs/${key}/original`)?.run ?? null);
     if (key !== undefined && !train) throw new Error(`resolved/${path} の学習の入力を回す系列が無い`);
-    result.models.push({ model, state: modelState(runs, run, train ? [...own, train] : own), run, parts: own, train });
+    result.models.push({ model, state: modelState(run, train ? [...own, train] : own), run, parts: own, train });
   }
   for (const { series, points } of originals) {
     result.series.push({ series, points });
@@ -97,18 +91,13 @@ export function experimentStatus(runs: string, name: string): ExperimentStatus {
       if (model === 'original') continue;
       const own = pointRuns(runs, name, series, model);
       const train = result.models.find(m => m.model === model)?.state;
-      const state = pairState(runs, own, [train, ...points.map(p => p.run.state)]);
+      const state = pairState(own, [train, ...points.map(p => p.run.state)]);
       result.pairs.push({ series, model, state, points: own });
     }
   }
   for (const bench of specNames(join(root, 'bench'))) {
     const run = runStatus(runs, `${name}/bench/${bench}.json`, `${name} ${bench}`);
-    result.benches.push({ bench, state: withJob(runs, run), run });
+    result.benches.push({ bench, state: run.state, run });
   }
   return result;
-}
-
-/** resolved/ の実験ごとの状態と、外の画面から起こした仕事。実験は resolved/ の下のディレクトリで、宣言は読まない。 */
-export function status(runs: string): Status {
-  return { experiments: subdirs(resolvedDir()).map(name => experimentStatus(runs, name)), jobs: jobs(runs) };
 }

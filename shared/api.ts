@@ -3,10 +3,10 @@
 // 計算する機械が run の保存の形を知り、指標の計算も線の間引きも答えの組み立ても済ませて、すぐ描ける形で返す。手元は run のパスも列の位置も知らず、描くことと選ぶことだけを持つ。
 // 波形は回線に出さない。返すのは間引いた線・軌跡・分布・指標・表の値だけ。
 import type { BenchRow } from './runs.ts';
-import type { Job, JobState, State } from './spec.ts';
+import type { State } from './spec.ts';
 
 export type { BenchRow } from './runs.ts';
-export type { Job, JobState, State } from './spec.ts';
+export type { State } from './spec.ts';
 
 /** 線の 1 点。 */
 export type Point = { x: number; y: number };
@@ -279,11 +279,6 @@ export type BenchReply = {
   tools: Record<string, string>;
 };
 
-/** run の一覧の 1 行。place は置き場（id の先頭）、name は宣言から引いた名前（どの実験にも当たらなければ null、そのときは回したときの名前 given）。 */
-export type RegistryRun = { id: string; place: RunKind; name: string | null; given: string; created: string };
-/** run の一覧（新しい順）と、外の画面から起こした仕事。 */
-export type RegistryReply = { runs: RegistryRun[]; jobs: JobState[] };
-
 /** 口ごとの受け取りと返事。 */
 export type Api = {
   /** 実験の目次（実験群 → 実験と、その run の名前）と、回っている数。 */
@@ -298,8 +293,4 @@ export type Api = {
   parts: { body: PartsRequest; reply: PartsReply };
   /** GPU の実測 1 本。 */
   bench: { body: BenchRequest; reply: BenchReply };
-  /** run の一覧と仕事。 */
-  registry: { body: Record<string, never>; reply: RegistryReply };
-  /** 学習か評価を切り離して回す。同じ組が回っていれば起こさない。 */
-  launch: { body: { job: Job }; reply: { started: boolean } };
 };

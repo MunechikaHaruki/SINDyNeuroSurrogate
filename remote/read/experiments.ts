@@ -7,7 +7,6 @@ import type {
   ExperimentView,
   NamedRun,
   Progress,
-  RegistryReply,
   Rerun,
   RunKind,
 } from '../../shared/api.ts';
@@ -20,7 +19,6 @@ import {
   type Plans,
   type State,
 } from '../../shared/spec.ts';
-import { jobs } from '../run-spec.ts';
 import { resolvedDir, scan } from '../run/places.ts';
 import { experimentStatus } from '../run/status.ts';
 import type { SeriesMetrics, SeriesRequest } from './comparison.ts';
@@ -182,31 +180,5 @@ export function experiment(runs: string, id: string): ExperimentView {
       const run = found.benches.find(f => f.bench === b.name)!;
       return { name: b.name, state: run.state };
     }),
-  };
-}
-
-/** run の一覧（新しい順）と、外の画面から起こした仕事。名前は宣言から引き、どの実験にも当たらない run は null。 */
-export function registry(runs: string): RegistryReply {
-  const names: Record<string, string> = {};
-  for (const plan of plans().experiments) {
-    const found = experimentStatus(runs, plan.id);
-    for (const series of found.series) for (const p of series.points) names[p.run.id] = `${series.series} ${p.point}`;
-    for (const model of found.models) {
-      names[model.run.id] = model.model;
-      for (const part of model.parts) names[part.id] = part.name;
-    }
-    for (const pair of found.pairs)
-      for (const p of pair.points) names[p.run.id] = `${pair.series} ${p.point} × ${pair.model}`;
-    for (const bench of found.benches) names[bench.run.id] = bench.bench;
-  }
-  return {
-    runs: scan(runs).map(r => ({
-      id: r.id,
-      place: r.id.split('/')[0] as RunKind,
-      name: names[r.id] ?? null,
-      given: r.name,
-      created: r.created,
-    })),
-    jobs: jobs(runs),
   };
 }

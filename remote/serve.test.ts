@@ -11,7 +11,6 @@ import type {
   InputsReply,
   ModelsReply,
   PartsReply,
-  RegistryReply,
 } from '../shared/api.ts';
 import { seriesComparison } from './read/comparison.ts';
 import type { Context } from './read/experiments.ts';
@@ -369,12 +368,6 @@ test('an input gives one pair in latent space, with the original projected, and 
   expect((await post('inputs', { experiment: 'e', input: 's', pair: { model: 'x', point: 0 } })).status).toBe(400);
 });
 
-test('the registry names each run by its place under runs/', async () => {
-  const { reply } = await post<RegistryReply>('registry', {});
-  expect(new Set(reply.runs.map(r => r.place))).toEqual(new Set(['parts', 'models', 'inputs']));
-  expect(reply.runs.every(r => r.id.startsWith(`${r.place}/`))).toBe(true);
-});
-
 test('the learner page reads its run by declared name, with the training trail in gate space', async () => {
   const view = (await post<ExperimentView>('experiment', { experiment: 'e' })).reply;
   const name = view.models[0].parts[0];
@@ -442,10 +435,9 @@ test('a KAM learner is a part with no training input: its model has no training 
   expect((await post<ModelsReply>('models', { experiment: 'k', model: 'n' })).reply.parts).toEqual(['kam.m+h']);
 });
 
-test('unknown ops and unknown jobs are refused', async () => {
+test('unknown ops are refused', async () => {
   expect((await post('shell', {})).status).toBe(404);
   expect((await post('json', { run: '..', path: 'etc/passwd.json' })).status).toBe(404);
-  expect((await post('launch', { job: { action: 'rm' } })).status).toBe(400);
   expect((await post('experiment', { experiment: 'x' })).status).toBe(400);
 });
 

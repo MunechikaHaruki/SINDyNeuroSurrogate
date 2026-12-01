@@ -1,28 +1,22 @@
-// spec を回す。計算する機械の上の段取りの入口で、local/remote.sh run と、画面から起こした仕事（runs/.jobs/ に仕事の中身・pid・ログ・終了コードを置き、切り離した子プロセスでこのファイルを起こす。--job で終わりを .jobs/<鍵>.exit に書く）がこれを使う。
+// spec を回す。計算する機械の上の段取りの入口で、local/remote.sh run がこれを使う。
 //   bun remote/run-spec.ts run <resolved/ の下のパス>...   その spec を回す
 //   … list                                                      完成した run の一覧（--runs <dir> で置き場を変えられる）
 // resolved/ の spec を読み、指す run（学習の入力の元のモデル・学習器・モデル）と（評価なら）同じ入力の元のモデルを先に用意してから、
 // Python の計算の入口（neurosurrogate/run.py）を起こして置き場を埋める。置き場があれば回さず、終了コードで置換できない組と、別のプロセスが回している run を見分ける。
-import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
-  closeSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
-  openSync,
   readFileSync,
   readdirSync,
-  rmSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { Job, JobState, Spec } from '../shared/spec.ts';
-import { digest } from '../shared/hash.ts';
+import type { Spec } from '../shared/spec.ts';
 import {
-  alive,
   dirOf,
   PROJECT,
   PYTHON,
@@ -138,78 +132,6 @@ function ensure(runs: string, spec: Spec, name: string): string | undefined {
 
 // ---- 画面から起こした仕事
 
-/** 外の画面に返すログの末尾の行数 */
-const LOG_TAIL = 30;
-
-/** 外の画面から起こした段取りの置き場 runs/.jobs/。仕事の鍵は {何を, どれを} のハッシュで、同じ組は同じ鍵になる。 */
-function jobDir(runs: string): string {
-  return join(runs, '.jobs');
-}
-
-function jobFile(runs: string, job: object, ext: string): string {
-  return join(jobDir(runs), `${digest(job)}.${ext}`);
-}
-
-export function jobRunning(runs: string, job: object): boolean {
-  const file = jobFile(runs, job, 'pid');
-  return existsSync(file) && alive(Number(readFileSync(file, 'utf8')));
-}
-
-/** ファイルの末尾 n 行。無ければ空。 */
-function tail(file: string, n: number): string[] {
-  if (!existsSync(file)) return [];
-  const lines = readFileSync(file, 'utf8').trimEnd().split('\n');
-  return lines.slice(Math.max(0, lines.length - n));
-}
-
-/** 外の画面から起こした仕事を新しい順に。<鍵>.json が仕事、.exit が終了コード、それが無くて .pid が生きていれば計算中。 */
-export function jobs(runs: string): JobState[] {
-  const dir = jobDir(runs);
-  if (!existsSync(dir)) return [];
-  const list: JobState[] = [];
-  for (const name of readdirSync(dir)) {
-    if (!name.endsWith('.json')) continue;
-    const key = name.slice(0, -'.json'.length);
-    const { job, started } = JSON.parse(readFileSync(join(dir, name), 'utf8')) as { job: Job; started: string };
-    const exit = join(dir, `${key}.exit`);
-    // 終了コードを先に見る。書き終えた子が回収されるまで pid は生きて見える。
-    let state: JobState['state'] = 'failed';
-    if (existsSync(exit)) state = readFileSync(exit, 'utf8').trim() === '0' ? 'done' : 'failed';
-    else if (jobRunning(runs, job)) state = 'running';
-    list.push({ job, started, state, log: tail(join(dir, `${key}.log`), LOG_TAIL) });
-  }
-  return list.sort((a, b) => b.started.localeCompare(a.started));
-}
-
-/** 段取りを切り離した子プロセスで起こしてすぐ返す（開発サーバーが落ちても道連れにしない）。同じ組が回っていれば起こさない。 */
-export function launch(runs: string, job: Job): boolean {
-  specAt(job.spec);
-  if (jobRunning(runs, job)) return false;
-  mkdirSync(jobDir(runs), { recursive: true });
-  rmSync(jobFile(runs, job, 'exit'), { force: true });
-  writeFileSync(jobFile(runs, job, 'json'), JSON.stringify({ job, started: new Date().toISOString() }));
-  const log = openSync(jobFile(runs, job, 'log'), 'w');
-  const args = ['run', job.spec];
-  const child = spawn(
-    process.execPath,
-    [fileURLToPath(import.meta.url), ...args, '--runs', runs, '--job', digest(job)],
-    {
-      cwd: REPO,
-      detached: true,
-      stdio: ['ignore', log, log],
-    },
-  );
-  closeSync(log);
-  writeFileSync(jobFile(runs, job, 'pid'), String(child.pid));
-  child.unref();
-  return true;
-}
-
-/** 子プロセスの段取りが終わったときに、仕事 key の終了コードを書く。 */
-export function finish(runs: string, key: string, code: number): void {
-  writeFileSync(join(jobDir(runs), `${key}.exit`), String(code));
-}
-
 // ---- CLI
 
 /** 引数から `--名前 値` を抜き出す。無ければ undefined。 */
@@ -220,19 +142,7 @@ function option(argv: string[], flag: string): string | undefined {
 
 function main(argv: string[]): void {
   const dir = option(argv, '--runs');
-  const runs = dir ? resolve(dir) : RUNS;
-  const job = option(argv, '--job');
-  if (!job) return command(runs, argv);
-  // 外の画面から起こされた。落ちても終了コードを残し、失敗として返せるようにする。
-  let code = 0;
-  try {
-    command(runs, argv);
-  } catch (e) {
-    console.error(e instanceof Error ? e.message : e);
-    code = 1;
-  }
-  finish(runs, job, code);
-  process.exitCode = code;
+  command(dir ? resolve(dir) : RUNS, argv);
 }
 
 function command(runs: string, argv: string[]): void {

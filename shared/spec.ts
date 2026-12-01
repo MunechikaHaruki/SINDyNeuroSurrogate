@@ -172,16 +172,12 @@ export type IndexEntry = {
 
 /** run 1 本、または組がいまどこまで回っているか。unreplaceable は置換できないと分かった組。 */
 export type State = 'done' | 'running' | 'todo' | 'unreplaceable';
-/** 外の画面が起こす仕事。spec は回す resolved/ の下のパス。 */
-export type Job = { spec: string };
-/** 外の画面から起こした仕事 1 つ。failed は終了コードが 0 でないか、終わりを書かずに消えたもの。log はログの末尾の行。 */
-export type JobState = { job: Job; started: string; state: 'running' | 'done' | 'failed'; log: string[] };
 
 /** resolved/ の spec 1 つの名前・場所・状態。id は runs/ の下のパスで、図はここを読む。spec は回す resolved/ の下のパス。 */
 export type RunStatus = { name: string; id: string; spec: string; state: State };
 /** 系列の掃引の点 1 つの run。point は点の名前（pointsOf）。 */
 export type PointRun = { point: string; run: RunStatus };
-/** 実験（resolved/ の下のディレクトリ）1 つの状態。モデル（とその学習器と学習データ）、系列の点ごとの元のモデル、組（系列 × モデルの点ごとの置換系）を名前の順に並べる（点も名前の順。宣言の順は API の答えが宣言の写しで並べる）。state は起こした仕事も見た状態。 */
+/** 実験（resolved/ の下のディレクトリ）1 つの状態。モデル（とその学習器と学習データ）、系列の点ごとの元のモデル、組（系列 × モデルの点ごとの置換系）を名前の順に並べる（点も名前の順。宣言の順は API の答えが宣言の写しで並べる）。state は回っている run（書きかけ）も見た状態。 */
 export type ExperimentStatus = {
   name: string;
   /** モデルごとの組み立ての run と、組んだ学習器（群の順）と、学習した入力の元のモデル（学習の系列の単発の点の original。name は学習の系列の名前）。state は学習器と学習の入力も見た状態。 */
@@ -191,5 +187,4 @@ export type ExperimentStatus = {
   pairs: { series: string; model: string; state: State; points: PointRun[] }[];
   benches: { bench: string; state: State; run: RunStatus }[];
 };
-/** 実験ごとの状態と、起こした仕事。外の画面が status で受け取る。 */
-export type Status = { experiments: ExperimentStatus[]; jobs: JobState[] };
+

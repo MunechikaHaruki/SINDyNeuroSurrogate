@@ -1,19 +1,18 @@
 <!--
   ビューアの入口と左の目次。置く画面は endpoint（中継の URL。./lib/api.ts）を渡して、このコンポーネントを置くだけにする。
-  ディレクトリは画面と一対一：左の「全体」は ./overview.svelte（run と仕事の一覧）、experiments は ./experiments.svelte（宣言 config/experiments.yaml の実験 1 つのページ。タブの部品は run の置き場と同じ名前で ./runs/）、
+  ディレクトリは画面と一対一：experiments は ./experiments.svelte（宣言 config/experiments.yaml の実験 1 つのページ。タブの部品は run の置き場と同じ名前で ./runs/）、
   reports は ./reports/（実験から結果を抜き出す Svelte の report <名前>.svelte と、YAML で書く report <名前>.yaml。YAML の report の図と計算は同じ名前のディレクトリ <名前>/）。
   画面に出ない仕組み（API への口、URL の # の読み取り、描く部品、report の約束、YAML の report を描く処理）は ./lib/。
-  URL の # で開くものを選ぶ：無ければ全体、#<実験の id> で実験、#<report の名前> で report（YAML の report の中の飛び先は #<名前>/<飛び先>）。
-  目次・実験・run の一覧は API が組んで返し、ビューアは宣言も run の形も読まない。目次と開いているものは 5 秒ごとに読み直し、
+  URL の # で開くものを選ぶ：無いか当たらなければ最初の実験、#<実験の id> で実験、#<report の名前> で report（YAML の report の中の飛び先は #<名前>/<飛び先>）。
+  目次と実験は API が組んで返し、ビューアは宣言も run の形も読まない。目次と開いているものは 5 秒ごとに読み直し、
   run が増えたときだけ図の答えを忘れて読み直させる（version）。置き方は ./viewer.test.ts が確かめる。
 -->
 <script lang="ts">
   import { onMount, type Component } from 'svelte';
   import { hash as readHash } from './lib/hash.svelte.ts';
   import { call, connect, forget } from './lib/api.ts';
-  import type { Experiments, ExperimentView, Job, Rerun } from '../../shared/api.ts';
+  import type { Experiments, ExperimentView, Rerun } from '../../shared/api.ts';
   import type { Report, ReportProps } from './lib/report.ts';
-  import Overview from './overview.svelte';
   import Experiment from './experiments.svelte';
   import Page from './lib/yaml-page.svelte';
   import { parsePage } from './lib/yaml-page.ts';
@@ -47,14 +46,16 @@
   let nav = $state.raw<Experiments | null>(null);
   /** 開いているものが読む実験（実験ならそれ 1 つ、Svelte の report なら report.experiments の順）。読み直すたびに入れ替わる。 */
   let views = $state.raw<ExperimentView[]>([]);
-  /** 読み直した回数（仕事の一覧を読み直す合図）。 */
-  let ticks = $state(0);
   /** 完成した run の数。増えたら図の答えを忘れて読み直させる。 */
   let version = $state(0);
   let error = $state('');
 
-  /** URL の # の頭（実験の id か report の名前）。 */
-  const opened = $derived(readHash().split('/')[0]);
+  /** URL の # の頭（実験の id か report の名前）。どれにも当たらなければ最初の実験。 */
+  function openedOf(current: Experiments | null, head: string): string {
+    const known = current?.experiments.some(e => e.id === head) || [...svelteReports, ...yamlReports].some(r => r.name === head);
+    return known ? head : (current?.experiments[0]?.id ?? head);
+  }
+  const opened = $derived(openedOf(nav, readHash().split('/')[0]));
   const experiment = $derived(nav?.experiments.find(e => e.id === opened));
   const svelteReport = $derived(svelteReports.find(r => r.name === opened));
   const yamlReport = $derived(yamlReports.find(r => r.name === opened));
@@ -73,19 +74,8 @@
       version = current.runs;
     }
     nav = current;
-    views = await Promise.all(wanted(current, readHash().split('/')[0]).map(id => call('experiment', { experiment: id })));
-    ticks += 1;
+    views = await Promise.all(wanted(current, openedOf(current, readHash().split('/')[0])).map(id => call('experiment', { experiment: id })));
     error = '';
-  }
-
-  /** 仕事を起こして状態を読み直す。 */
-  async function launch(job: Job): Promise<void> {
-    try {
-      await call('launch', { job });
-      await refresh();
-    } catch (e) {
-      error = e instanceof Error ? e.message : String(e);
-    }
   }
 
   const read = () => refresh().catch(e => (error = e instanceof Error ? e.message : String(e)));
@@ -111,8 +101,6 @@
     { title: 'experiments', note: '宣言の実験をそのまま見る', items: (nav?.experiments ?? []).map(e => ({ name: e.id, description: e.description, note: rerunText(e.rerun) })) },
     { title: 'reports', note: '実験から結果をまとめる', items: [...svelteReports, ...yamlReports].sort((a, b) => a.name.localeCompare(b.name)) },
   ]);
-  /** 全体を開いているか。 */
-  const home = $derived(!layers.some(l => l.items.some(i => i.name === opened)));
 
   /** 開いているものの実験が読めているか。 */
   const ready = $derived((ids: string[]) => ids.length === views.length && ids.every((id, k) => views[k]?.id === id));
@@ -122,7 +110,6 @@
   <div class="with-sidebar">
     <aside class="sidebar">
       {#if error}<p class="note" aria-live="polite">停止：{error}</p>{/if}
-      <a href="#all" class={['text-sm', home ? 'font-semibold text-green' : 'text-muted-foreground hover:text-green']}>全体</a>
       {#if nav}<p class="note">計算中 {nav.running} 件、run {nav.runs} 本。{POLL / 1000} 秒ごとに読み直す。</p>{/if}
       {#each layers as layer (layer.title)}
         <section>
@@ -169,8 +156,6 @@
         {:else}
           <p class="note">実験 {svelteReport.experiments.join('・')} を読んでいる。</p>
         {/if}
-      {:else}
-        <Overview tick={ticks} measures={nav.measures} {launch} />
       {/if}
     </div>
   </div>

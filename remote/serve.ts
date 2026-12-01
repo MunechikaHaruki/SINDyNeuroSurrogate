@@ -1,29 +1,21 @@
 // 計算する機械の側の通信。runs の隣に立つ API（Bun.serve、POST /<口>、既定のポート 8787）。口の形は shared/api.ts で、ここは口を回す側（run/）と答えを作る側（read/）の関数に渡すだけ。
-// 口は実験の目次と実験 1 つ、run の置き場ごとの答え（inputs・models・parts・bench）、run の一覧、仕事を起こす口。run の保存の形を知るのはこちらだけで、
-// 波形は回線に出さず、間引いた線・軌跡・分布・指標にしてから返す。宣言は読まない。知っているのは resolved/（spec と宣言の写し plans.json）と runs だけ。回すのは段取りの関数だけで、任意のコマンドは通さない。
+// 口は実験の目次と実験 1 つ、run の置き場ごとの答え（inputs・models・parts・bench）。run の保存の形を知るのはこちらだけで、
+// 波形は回線に出さず、間引いた線・軌跡・分布・指標にしてから返す。宣言は読まない。知っているのは resolved/（spec と宣言の写し plans.json）と runs だけ。何も回さない（回すのは local/remote.sh run）。
 // runs の置き場は SINDY_RUNS（イメージでは /runs）。
 //   bun remote/serve.ts
-import type { Job } from '../shared/spec.ts';
 import type { Api } from '../shared/api.ts';
 import { bench } from './read/bench.ts';
 import { seriesComparison } from './read/comparison.ts';
-import { type Context, experiment, experiments, registry } from './read/experiments.ts';
+import { type Context, experiment, experiments } from './read/experiments.ts';
 import { inputs } from './read/inputs.ts';
 import { models } from './read/models.ts';
 import { parts } from './read/parts.ts';
 import { runFiles } from './read/waves.ts';
-import { launch } from './run-spec.ts';
 import { RUNS } from './run/places.ts';
 
 const PORT = Number(process.env.SINDY_PORT ?? 8787);
 
 type Handlers = { [Op in keyof Api]: (body: Api[Op]['body']) => Api[Op]['reply'] };
-
-/** 仕事の欄を、段取りが知る形だけに組み直す（余分な欄で仕事の鍵が変わり、重複の防止をすり抜けないように）。パスは launch が確かめる。 */
-function checkJob(job: Job): Job {
-  if (typeof job?.spec === 'string') return { spec: job.spec };
-  throw new Error(`知らない仕事 ${JSON.stringify(job)}`);
-}
 
 /** runs の置き場 1 つの口。読んだ .f64・特徴量・指標はこの中で覚える。 */
 export function handlers(runs: string): Handlers {
@@ -36,8 +28,6 @@ export function handlers(runs: string): Handlers {
     models: body => models(ctx, body),
     parts: body => parts(ctx, body),
     bench: body => bench(ctx, body),
-    registry: () => registry(runs),
-    launch: body => ({ started: launch(runs, checkJob(body.job)) }),
   };
 }
 

@@ -19,15 +19,15 @@ HH 型マルチコンパートメントニューロンの一部ノードを SIND
 | 入口。送る spec を組んで `local/experiments/resolved/` に書く（write）、古くないか確かめる（check） | `local/resolve.ts` |
 | 手元の側の通信。計算する機械へ ssh でコードを送り、イメージを用意して API を立て、段取りとテストを回す script | `local/remote.sh` |
 | 入口で、使う側の一つ。エージェント用の CLI（API の実験の目次を読み、実験を状態ごとに並べて書く） | `local/cli.ts` |
-| 使う側の一つ。結果を描くビューア（Svelte のコンポーネント）。入口と左の目次 `local/viewer/viewer.svelte` を、中継の URL を渡して画面に置く。ディレクトリは画面と一対一：左の「全体」（run と仕事の一覧）は `local/viewer/overview.svelte`、experiments は `local/viewer/experiments.svelte`（宣言の実験 1 つのページ。タブの部品は run の置き場と同じ名前で `local/viewer/runs/`）、reports は `local/viewer/reports/`（実験から結果を抜き出す `<名前>.svelte` と YAML で書く `<名前>.yaml`。YAML の report の図と計算は同じ名前のディレクトリ）。画面に出ない仕組み（API への口 `api.ts`、描く部品、report の約束、YAML の report を描く処理）は `local/viewer/lib/`。置き方は `local/viewer/viewer.test.ts` | `local/viewer/` |
+| 使う側の一つ。結果を描くビューア（Svelte のコンポーネント）。入口と左の目次 `local/viewer/viewer.svelte` を、中継の URL を渡して画面に置く。ディレクトリは画面と一対一：experiments は `local/viewer/experiments.svelte`（宣言の実験 1 つのページ。タブの部品は run の置き場と同じ名前で `local/viewer/runs/`）、reports は `local/viewer/reports/`（実験から結果を抜き出す `<名前>.svelte` と YAML で書く `<名前>.yaml`。YAML の report の図と計算は同じ名前のディレクトリ）。画面に出ない仕組み（API への口 `api.ts`、描く部品、report の約束、YAML の report を描く処理）は `local/viewer/lib/`。置き方は `local/viewer/viewer.test.ts` | `local/viewer/` |
 | 手元の TS の npm の依存（宣言のスキーマと、ビューアの Svelte と図） | `local/package.json`、`local/bun.lock` |
 | 宣言から組んだ、送る spec.json そのものと、テスト専用の学習の設定 `tests.json` と、宣言の写し `plans.json`（生成物。手で書き換えない。計算する機械の側は `SINDY_RESOLVED` でその場所を受け取る） | `local/experiments/resolved/` |
 | 手元と計算する機械が受け渡す形（行きの spec と run の一覧と状態 `spec.ts`、spec の鍵 `hash.ts`、API の口と返事 `api.ts`、run のファイルの形と置き場と読み方 `runs.ts`（読むのは計算する機械だけ）） | `shared/` |
 | 数値計算の Python（元のモデル `remote/neurosurrogate/physics/`、学習と置換 `remote/neurosurrogate/surrogate/`、計算の入口 `remote/neurosurrogate/run.py`、GPU の実測 `remote/neurosurrogate/bench.py`、API が呼ぶ eFEL の特徴量 `remote/neurosurrogate/spikes.py`）とそのテスト | `remote/neurosurrogate/`、`remote/tests/` |
-| 入口。送られてきた resolved/ の spec を回す段取り（先に要る run を用意し、Python の計算の入口を起こす。画面から起こした仕事と、run・list の CLI もここ） | `remote/run-spec.ts` |
+| 入口。送られてきた resolved/ の spec を回す段取り（先に要る run を用意し、Python の計算の入口を起こす。run・list の CLI もここ） | `remote/run-spec.ts` |
 | 段取りの部品。実験の状態 `status.ts`、置き場（resolved/ からパスで spec を引く、runs/ の置き場と run 1 本の状態）`places.ts` | `remote/run/` |
 | API の答えを作る部品。口ごとの答えを組む `experiments.ts` と、run の置き場ごとの `inputs.ts`・`models.ts`・`parts.ts`・`bench.ts`、run のファイルを読んで回線に出す形にする `waves.ts`、波形から先の統計量を全部、頼まれるたびに純粋関数で計算する `comparison.ts` | `remote/read/` |
-| 計算する機械の側の通信。答えを小さい JSON で返す API（口は実験の目次と実験 1 つ、run の置き場ごとの inputs・models・parts・bench、run の一覧、仕事を起こす口。口を `remote/run-spec.ts`・`remote/run/`・`remote/read/` の関数に渡すだけ） | `remote/serve.ts` |
+| 計算する機械の側の通信。答えを小さい JSON で返す API（口は実験の目次と実験 1 つ、run の置き場ごとの inputs・models・parts・bench。口を `remote/run/`・`remote/read/` の関数に渡すだけで、何も回さない） | `remote/serve.ts` |
 | 計算する機械のイメージと Python の依存 | `remote/Dockerfile`、`remote/pyproject.toml`、`remote/uv.lock` |
 | run | 計算する機械の `~/sindy/runs/`（手元の runs は `local/remote.sh fetch` の写しだけ。どちらも Git の外） |
 
@@ -84,7 +84,7 @@ hybrid で群に入らなかった状態。元のモデルの微分の式 (`Cell
 - **置き場の口は自分の run と、自分の spec がハッシュで指す run だけを読む**: parts・models・inputs・bench の口が開ける run は、その run と spec の欄が指す run (学習器なら学習の入力の元のモデル、モデルなら学習器、評価と GPU の実測ならモデルと隣の元のモデル) だけ。原系と置換系の比べは、両方を持つ入力の口が返す。入力の口の 1 組だけは、その入力の上で圧縮を確かめるため、モデルの spec が指す学習器の decoder (`runs/parts/<ハッシュ>/compressor/` の decode.json と own.json) まで読む。ほかの run は名前で指すだけ (`remote/serve.test.ts` が口ごとの読み先を確かめる)
 - **記録した run を描画が書き換えない**: 図は読むだけ
 - JSON に nan は書かない (null)。JS の JSON が読めないため
-- **書きかけと印**: 書きかけは `<置き場>.partial/` (中に書き手の `pid`)、置換できないと分かったモデルの印は `<置き場>.unreplaceable`、外の画面が起こした段取りは置き場の `.jobs`。扱いは `remote/neurosurrogate/AGENTS.md` の run.py と `remote/run-spec.ts` の docstring にある
+- **書きかけと印**: 書きかけは `<置き場>.partial/` (中に書き手の `pid`)、置換できないと分かったモデルの印は `<置き場>.unreplaceable`。扱いは `remote/neurosurrogate/AGENTS.md` の run.py と `remote/run-spec.ts` の docstring にある
 
 ### レートの式
 
