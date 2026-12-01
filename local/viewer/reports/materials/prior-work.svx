@@ -1,0 +1,119 @@
+---
+description: "先行研究から研究に要る部分を抜いたもの。一致率 Γ、Traub の単一区画、KAM の要約と、Traub で KAM を試して Γ を測る"
+sources:
+  - "10.1162/neco.1997.9.5.1015"
+  - "10.1152/jn.1991.66.2.635"
+  - "10.1007/BF00197717"
+---
+
+<script>
+  import Figure from '../../lib/draw/figure.svelte';
+  import Figures from './prior-work/figures.svelte';
+</script>
+
+## Coincidence Factor
+
+$$
+\Gamma=\frac{N_\text{coinc}-\langle N_\text{coinc}\rangle}{\tfrac12(N_\text{orig}+N_\text{model})}\,\mathcal N^{-1}, \qquad \langle N_\text{coinc}\rangle=N_\text{model}\,\frac{N_\text{orig}}{K}, \qquad \mathcal N=1-\frac{N_\text{orig}}{K}
+$$
+
+元のモデルと縮めたモデルに同じ入力を入れ、発火時刻の一致で縮約を評価する物差し（[Kistler et al. 1997](#kistler-gerstner-van-hemmen) 式(4.1)）。
+
+| 記号 | 意味 |
+| --- | --- |
+| $N_\text{orig}$、$N_\text{model}$ | 元のモデルと縮めたモデルの発火の数 |
+| $N_\text{coinc}$ | 元の発火から ±Δ 以内にあった縮めたモデルの発火の数（元の発火 1 つに高々 1 つ） |
+| $K$ | 全体を幅 2Δ のビンに区切った数 |
+| $\langle N_\text{coinc}\rangle$ | でたらめに置いた発火が当たる数の平均 |
+
+一致の数から偶然の一致を引き、完全一致で 1 になるようにそろえる。1 が完全一致、0 がでたらめと同じ、負はでたらめより悪い。この研究の実験は Δ = 2 ms で数える。
+
+## Traub Model
+
+$$
+C\dot V = I_{\text{ext}}(t) - I_{\text{ion}}, \qquad I_{\text{ion}} = I_{\text L}+I_{\text{Na}}+I_{\text{Ca}}+I_{\text{DR}}+I_{\text A}+I_{\text{AHP}}+I_{\text C}
+$$
+
+[Traub の CA3 錐体細胞モデル](#traub-model) の膜の式を、細胞体のパラメータで一つの膜として使う。状態は膜電位 $V$、電位で動く 8 つのゲート、Ca 系 $\chi, q$ の 11 個である。外向き電流を正とし、電流は µA/cm²、$C = 3$ µF/cm² の密度で書く。
+
+| 電流 | 式 | g (mS/cm²) | 逆転電位 (mV) |
+| --- | --- | --- | --- |
+| $I_{\text L}$ リーク | $g_{\text L}(V-E_{\text L})$ | 0.1 | $E_{\text L}=-60$ |
+| $I_{\text{Na}}$ Na | $g_{\text{Na}}m^2h(V-E_{\text{Na}})$ | 30 | $E_{\text{Na}}=55$ |
+| $I_{\text{Ca}}$ Ca | $g_{\text{Ca}}s^2r(V-E_{\text{Ca}})$ | 4 | $E_{\text{Ca}}=80$ |
+| $I_{\text{DR}}$ 遅延整流 K | $g_{\text{DR}}n(V-E_{\text K})$ | 15 | $E_{\text K}=-75$ |
+| $I_{\text A}$ A 型 K | $g_{\text A}ab(V-E_{\text K})$ | 5 | $E_{\text K}=-75$ |
+| $I_{\text{AHP}}$ AHP 型 K | $g_{\text{AHP}}q(V-E_{\text K})$ | 0.8 | $E_{\text K}=-75$ |
+| $I_{\text C}$ C 型 K | $g_{\text C}c\min(1,\chi/250)(V-E_{\text K})$ | 10 | $E_{\text K}=-75$ |
+
+$$
+\dot x = k_x(V)\,[\bar x(V)-x], \qquad k_x=\alpha_x+\beta_x, \qquad \bar x=\frac{\alpha_x}{\alpha_x+\beta_x}
+$$
+
+ゲート $x\in\lbrace m,h,n,a,b,s,r,c\rbrace$ は、速さ $k_x$ で定常値 $\bar x$ へ近づく。$r$ と $c$ は片側の電位で $\bar x = 1$ に張り付く。
+
+<Figure title="ゲートの速さ k" caption="k は α と β の和で、縦軸は対数で描く。">
+  <Figures name="speed" />
+</Figure>
+
+<Figure title="ゲートの定常値" caption="定常値は α を α と β の和で割ったもの。">
+  <Figures name="steady" />
+</Figure>
+
+$$
+\dot\chi=-\kappa I_{\text{Ca}}-0.075\chi, \qquad \dot q=\min(0.00002\chi,\,0.01)(1-q)-0.001q
+$$
+
+Ca 系 $\chi, q$ は電位でなく Ca 電流で動く。
+
+## Kepler–Abbott–Marder Reduction
+
+$$
+x=\bar x(v_x), \qquad \dot v_x = \frac{k_x(V)\,[\bar x(V)-\bar x(v_x)]}{\bar x'(v_x)}
+$$
+
+[Kepler et al. 1992](#kepler-abbott-marder) は、各ゲートをそれを定常値に持つ電位（等価電位 $v_x$）で表し、似た等価電位どうしを一つにまとめて変数を減らす。$\bar x'(v_x) = 0$ の電位では変換できない。
+
+$$
+\phi=\alpha_0V+\sum_{\mu\in\Phi}\alpha_\mu v_\mu, \qquad \psi_k=\sum_{i\in\Psi_k}\alpha_iv_i, \qquad \alpha_i=\frac{D_i}{\sum_{j\in\Psi_k}D_j}, \qquad D_x=\frac{\partial I_{\text{ion}}}{\partial v_x}
+$$
+
+速いゲートの群 $\Phi$ は膜電位と一緒に $\phi$ に、残りは群 $\Psi_k$ ごとに回復変数 $\psi_k$ にまとめる。重みは膜電流への感度 $D_x$ の比で、群の中で感度の符号がそろう必要がある。$\alpha_0$ は式(9) の根で、$\Phi$ が速ければ 1 に近い。
+
+$$
+\Big|\frac{D_\mu}{Ck_\mu}\Big|\ll1 \quad (\mu\in\Phi), \qquad \Big|\sum_{j\in\Psi_k}\alpha_jk_j-k_i\Big|\Big[\sum_{j\in\Psi_k}k_j\Big]^{-1}\ll1 \quad (i\in\Psi_k)
+$$
+
+群に入れてよいかの目安。左は式(11)（φ 群のゲートが膜電位より十分速い）、右は式(10)（ψ 群のゲートの速さがそろう）。
+
+$$
+C\dot\phi=\alpha_0\,[I_{\text{ext}}(t)-I_{\text{ion}}(\phi,\lbrace\bar x(\phi)\rbrace_{\Phi},\lbrace\bar x(\psi_k)\rbrace_{\Psi_k})], \qquad \dot\psi_k=\sum_{i\in\Psi_k}\alpha_i\,\frac{k_i(\phi)\,[\bar x_i(\phi)-\bar x_i(\psi_k)]}{\bar x_i'(\psi_k)}
+$$
+
+縮約後は、各ゲートを属する群の代表値から $\bar x$ で作り直して膜電流に入れ、群ごとに一本の式で動かす。
+
+## KAM on Traub
+
+| 条件 | Traub に当てると |
+| --- | --- |
+| 変換できる電位 | $r$ は $v\le-60$、$c$ は $v>-10$ で変換できず、そこでは重みが 0 になる |
+| 感度の符号 | φ 群は $m,s,b$ から、ψ 群は $h,n,a,r,c$ どうしか $m,s,b$ どうしで作る |
+| 式(11) | $b$ は膜電位よりずっと遅いので、φ 群に入れられるのは $m$ |
+| 式(10) | 静止電位で小さいのは $\lbrace h,n\rbrace$（0.03）だけ |
+| Ca 系 | Kepler は Ca に依るゲートを扱わないので、$s, r, \chi, q$ は元のまま残す |
+
+<Figure title="群分け" caption="φ 群に m を入れるかと、残りのゲートの組み分けを、静止電位での式(10)が ε 以下のものから選ぶ。">
+  <Figures name="grouping" />
+</Figure>
+
+$$
+I_{\mathrm{ext}}(t)=I_0+\frac{A}{1.5}\left[\sin\left(\frac{2\pi t}{80}\right)+\frac12\sin\left(\frac{2\pi\sqrt2\,t}{80}\right)\right]
+$$
+
+選んだ群分けの縮約と元の 11 状態を、この準周期の入力で 500 ms 積分し、Γ で比べる。$A = 0$ で一定電流になる。
+
+<Figure title="元のモデルと縮約" caption="膜電位を重ね、発火（0 mV の上向き通過）の一致率 Γ を数える。">
+  <Figures name="comparison" />
+</Figure>
+
+膜電位が $E_{\text K}$ を下回ると K 電流に入るゲートの感度の符号が反転し、ψ 群の重みが決まらなくなるので、そこで積分を止める。静止電位で群分けを選ぶ理由は [grouping-at-rest](#grouping-at-rest)、α₀・Ca 系・積分の扱いは [reduced-traub](#reduced-traub) にある。全部の群分けを定常電流の掃引で比べる本番は、実験 [all-groupings-1comp](#all-groupings-1comp) にある。

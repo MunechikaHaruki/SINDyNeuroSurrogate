@@ -200,74 +200,6 @@ test('the general group criteria reproduce the h,n criteria at every voltage', (
   }
 });
 
-test('group conditions on the full trajectory accept same-sign groups and reject mixed signs', () => {
-  const samples = model.simulate({ mean: 5, amplitude: 5 });
-  const total = samples.length * 0.1;
-  // h,n はどちらも D > 0、m は D < 0 で φ に入れられる。h,b は D の符号が逆。
-  expect(model.checkTrajectory(['h', 'n'], samples, false).durations.ok).toBeCloseTo(total, 6);
-  expect(model.checkTrajectory(['m'], samples, true).durations.ok).toBeCloseTo(total, 6);
-  expect(model.checkTrajectory(['h', 'b'], samples, false).durations.wrongSign).toBeCloseTo(total, 6);
-  expect(model.checkTrajectory(['n'], samples, true).durations.wrongSign).toBeCloseTo(total, 6);
-  for (const check of model.checkTrajectory(['h', 'n'], samples, false).checks) {
-    check.weights.forEach(alpha => {
-      expect(alpha).toBeGreaterThan(0);
-      expect(alpha).toBeLessThan(1);
-    });
-  }
-});
-
-test('group conditions report a missing equivalent potential and a group with no sensitivity', () => {
-  const state = model.readFull(model.steadyState(-60));
-  // n̄ は 1 に届かないので、n = 1 は等価電位を持たない（条件 1）。
-  expect(model.checkGroup(['h', 'n'], { ...state, gates: { ...state.gates, n: 1 } }, false).verdict).toBe(
-    'noEquivalent',
-  );
-  // χ = 0 では C 電流が流れず D_c = 0 なので、c だけの群は重みが決まらない。
-  expect(model.checkGroup(['c'], { ...state, chi: 0 }, false).verdict).toBe('noWeight');
-});
-
-test('steady-state curves are monotonic as apply-kam states, except the flat ranges of r and c', () => {
-  // 本文 4 ページ目：m,n,a,s は増加関数、h,b は減少関数で、全電位で x̄' ≠ 0。
-  for (let v = -100; v <= 60; v += 0.5) {
-    for (const name of ['m', 'n', 'a', 's'] as const) expect(model.steadySlope(name, v)).toBeGreaterThan(0);
-    for (const name of ['h', 'b'] as const) expect(model.steadySlope(name, v)).toBeLessThan(0);
-  }
-  // r̄ は −60 mV 以下で、c̄ は −10 mV より上で 1 に張り付き、傾きが 0 になる。
-  for (let v = -100; v <= -60.5; v += 0.5) {
-    expect(model.steady(model.rates(v).r)).toBe(1);
-    expect(model.steadySlope('r', v)).toBe(0);
-  }
-  for (let v = -9.5; v <= 60; v += 0.5) {
-    expect(model.steady(model.rates(v).c)).toBe(1);
-    expect(model.steadySlope('c', v)).toBe(0);
-  }
-  expect(model.flatRanges('r', -100, 60, 0.1)).toEqual([{ low: -100, high: -60 }]);
-  expect(model.flatRanges('c', -100, 60, 0.1)).toEqual([{ low: -9.9, high: 60 }]);
-  for (const name of ['m', 'h', 'n', 'a', 'b', 's'] as const) expect(model.flatRanges(name, -100, 60, 0.1)).toEqual([]);
-  // 静止電位では r が定常値 1 にいるので、等価電位が一つに決まらない。
-  expect(model.readFull(model.steadyState(-69)).gates.r).toBe(1);
-});
-
-test('sensitivity sign bands depend only on the equivalent potential, with zeros in the flat ranges of r and c', () => {
-  // D の符号は sign x̄'(v)·sign(V − E_x)。E_K < V < E_Na では、m,s,b が負、h,n,r,a,c が正（平らな範囲は 0）。
-  expect(model.driveSign('m')).toBe(-1);
-  expect(model.driveSign('s')).toBe(-1);
-  expect(model.driveSign('n')).toBe(1);
-  expect(model.driveSign('c')).toBe(1);
-  for (const name of ['m', 's', 'b'] as const)
-    expect(model.sensitivitySignBands(name, -100, 60, 0.5)).toEqual([{ low: -100, high: 60, sign: -1 }]);
-  for (const name of ['h', 'n', 'a'] as const)
-    expect(model.sensitivitySignBands(name, -100, 60, 0.5)).toEqual([{ low: -100, high: 60, sign: 1 }]);
-  expect(model.sensitivitySignBands('r', -100, 60, 0.5)).toEqual([
-    { low: -100, high: -60, sign: 0 },
-    { low: -60, high: 60, sign: 1 },
-  ]);
-  expect(model.sensitivitySignBands('c', -100, 60, 0.5)).toEqual([
-    { low: -100, high: -10, sign: 1 },
-    { low: -10, high: 60, sign: 0 },
-  ]);
-});
-
 test('alpha0 from Kepler eq (9) is 1 for an empty phi group and matches the quadratic root for one gate', () => {
   expect(model.phiWeight(2, [], [])).toBe(1);
   const d0 = 2;
@@ -332,4 +264,12 @@ test('the slope of c is analytic and stays positive at the -10 mV branch switch'
     expect(weight).toBeGreaterThanOrEqual(0);
     expect(weight).toBeLessThanOrEqual(1);
   }
+});
+
+test('the coincidence factor is 1 for identical spike trains and counts each original spike at most once', () => {
+  const times = [10, 50, 90, 130];
+  expect(model.coincidence(times, times, 500, 2).gamma).toBeCloseTo(1, 12);
+  const doubled = model.coincidence([10], [9.5, 10.5], 500, 2);
+  expect(doubled.matched).toBe(1);
+  expect(Number.isNaN(model.coincidence([], [], 500, 2).gamma)).toBe(true);
 });

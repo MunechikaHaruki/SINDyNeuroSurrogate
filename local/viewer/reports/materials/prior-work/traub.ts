@@ -1,13 +1,13 @@
 // Traub 単一区画の 11 状態系と、Kepler–Abbott–Marder 法で任意の群分けにまとめた縮約系。DOM に触らない。
 // 節は原著の順：Traub の元の系 → §2 等価電位 → §3 重みと整合性条件 → §6 縮約後の運動方程式 → 積分と比較。
-// 単一区画のパラメータと、三つの形に収まるレートは研究コードの Python と同じ traub.json（../../../../remote/neurosurrogate/physics/）から読む。
-// svx の report prior-work の図（隣の手法 kam.svelte、比較 comparison.svelte、足切り screening.svelte）がその場で計算するのに使う。Python との一致は隣の traub.test.ts が基準値で確かめる。
+// 単一区画のパラメータと、三つの形に収まるレートは研究コードの Python と同じ traub.json（../../../../../remote/neurosurrogate/physics/）から読む。
+// svx の report prior-work の図（隣のゲート gates.svelte、群分けと比較 comparison.svelte）がその場で計算するのに使う。Python との一致は隣の traub.test.ts が基準値で確かめる。
 //
 // 読み手は本人なので、式と 1 対 1 に読めることを速さや短さより優先する。
 // 状態は名前で読み書きし（Gates、Full、Reduced）、番号の並びは状態ベクトルとの出入口にだけ置く。
 // 数式の項は 1 行に 1 つずつ書き、分割代入・map/reduce の連なり・タプル型は使わない。
 import { Solver } from 'odex';
-import spec from '../../../../remote/neurosurrogate/physics/traub.json';
+import spec from '../../../../../remote/neurosurrogate/physics/traub.json';
 
 /** 一つのゲートの、開くレート α と閉じるレート β（ms⁻¹）。 */
 export type Rate = { alpha: number; beta: number };
@@ -268,25 +268,6 @@ const equivalentRange: Record<GateName, { low: number; high: number }> = {
   r: { low: -60, high: 80 },
   c: { low: -120, high: -10 },
 };
-/** 定常値 x̄ が平らな電位区間（条件 1 が破れる範囲）。幅 step の格子で、隣の点と x̄ が等しい区間をつなぐ。 */
-export function flatRanges(name: GateName, low: number, high: number, step: number): { low: number; high: number }[] {
-  const ranges: { low: number; high: number }[] = [];
-  let start: number | undefined;
-  const count = Math.round((high - low) / step);
-  for (let i = 0; i < count; i++) {
-    // 格子点は小数第 6 位で丸め、step の足し算の誤差で境界がずれないようにする。
-    const left = Number((low + i * step).toFixed(6));
-    const right = Number((low + (i + 1) * step).toFixed(6));
-    const flat = steady(rates(left)[name]) === steady(rates(right)[name]);
-    if (flat && start === undefined) start = left;
-    if (!flat && start !== undefined) {
-      ranges.push({ low: start, high: left });
-      start = undefined;
-    }
-  }
-  if (start !== undefined) ranges.push({ low: start, high });
-  return ranges;
-}
 /** 原著 §2：等価電位 v = x̄⁻¹(x)。x が探す範囲での x̄ の値域の外なら NaN。単調なので二分法で解く。 */
 export function equivalentPotential(name: GateName, x: number): number {
   let low = equivalentRange[name].low;
@@ -402,12 +383,6 @@ export function groupCriteria(names: GateName[], v: number): { weights: number[]
   const weights = recoveryWeights(sensitivities);
   return { weights, consistency: speedConsistency(weights, speeds) };
 }
-/** 膜電位側の群（φ）の判定。原著式(11)の左辺 |∂F/∂v_μ| / (C k_μ)。符号は sensitivitySignBands で見る。 */
-export function voltageCriteria(name: GateName, v: number): { ratio: number } {
-  const d = sensitivity(name, v);
-  const k = speed(rates(v)[name]);
-  return { ratio: Math.abs(d) / (capacitance * k) };
-}
 
 // ---- ψ 群の組み分け：符号のそろう群だけで作り、式(10)で読む ----
 
@@ -461,88 +436,12 @@ export function psiPartitions(names: GateName[], v: number): Partition[] {
 // ---- 感度の符号：sign D_x = sign x̄'(v_x) · sign(V − E_x) ----
 // E_K < V < E_Na なら駆動力の符号はゲートごとに一定なので、D_x の符号は等価電位 v_x だけで決まる。平衡点は要らない。
 
-/** 符号。正・負・ちょうど 0 の三つ。 */
-export type Sign = 1 | -1 | 0;
 
-/** 実数の符号。 */
-function signOf(value: number): Sign {
-  if (value > 0) return 1;
-  if (value < 0) return -1;
-  return 0;
-}
-/** E_K < V < E_Na での駆動力 V − E_x の符号。Na と Ca の電流で負、K の電流で正。 */
-export function driveSign(name: GateName): Sign {
-  return reversalOf(name) > E.K ? -1 : 1;
-}
-/** 感度 D_x の符号を、等価電位 v_x の区間ごとに返す。幅 step の格子の各区間の中点で x̄' の符号を見て、同じ符号の区間をつなぐ。 */
-export function sensitivitySignBands(
-  name: GateName,
-  low: number,
-  high: number,
-  step: number,
-): { low: number; high: number; sign: Sign }[] {
-  const bands: { low: number; high: number; sign: Sign }[] = [];
-  const count = Math.round((high - low) / step);
-  for (let i = 0; i < count; i++) {
-    const left = Number((low + i * step).toFixed(6));
-    const right = Number((low + (i + 1) * step).toFixed(6));
-    const sign = signOf(steadySlope(name, (left + right) / 2) * driveSign(name));
-    const last = bands[bands.length - 1];
-    if (last !== undefined && last.sign === sign) last.high = right;
-    else bands.push({ low: left, high: right, sign });
-  }
-  return bands;
-}
 
 // ---- 群を作れる条件を、元モデルの軌道の上で確かめる ----
 // 縮約後の重みは各時刻の状態で決まるので、平衡点だけでなく、元モデルが実際にたどる状態で条件 1,2 を見る。
 
-/** 群を作れるかの判定。等価電位がない → 感度の符号が合わない → 感度がすべて 0 で重みが決まらない、の順に見る。 */
-export type Verdict = 'ok' | 'noEquivalent' | 'wrongSign' | 'noWeight';
-/** 一つの状態での判定と、そのときの感度 D と重み α。φ 群は重みを使わないので NaN を入れる。 */
-export type GroupCheck = { verdict: Verdict; sensitivities: number[]; weights: number[] };
 
-/** 状態 state での感度 D_x = (∂I/∂x) x̄'(v_x)。v_x は今のゲート値の等価電位で、なければ NaN（条件 1）。 */
-export function stateSensitivity(name: GateName, state: Full): number {
-  const equivalent = equivalentPotential(name, state.gates[name]);
-  if (Number.isNaN(equivalent)) return NaN;
-  return currentSlope(name, state.v, state.gates, state.chi) * steadySlope(name, equivalent);
-}
-/** 条件 1,2 を状態 state で確かめる。φ 群は D_μ がすべて負、ψ 群は D_i が同符号で、すべて 0 ではないこと。 */
-export function checkGroup(names: GateName[], state: Full, voltage: boolean): GroupCheck {
-  const sensitivities: number[] = [];
-  for (const name of names) sensitivities.push(stateSensitivity(name, state));
-  let missing = 0;
-  let positive = 0;
-  let negative = 0;
-  for (const d of sensitivities) {
-    if (Number.isNaN(d)) missing++;
-    else if (d > 0) positive++;
-    else if (d < 0) negative++;
-  }
-  let verdict: Verdict = 'ok';
-  if (missing > 0) verdict = 'noEquivalent';
-  else if (voltage ? negative < names.length : positive > 0 && negative > 0) verdict = 'wrongSign';
-  else if (!voltage && positive + negative === 0) verdict = 'noWeight';
-  const weights = voltage ? [] : recoveryWeights(sensitivities);
-  if (voltage) for (let i = 0; i < names.length; i++) weights.push(NaN);
-  return { verdict, sensitivities, weights };
-}
-/** 元モデルの軌道の各標本で checkGroup を行い、判定ごとの時間（標本数 × 0.1 ms）を足し上げる。 */
-export function checkTrajectory(
-  names: GateName[],
-  samples: Sample[],
-  voltage: boolean,
-): { checks: GroupCheck[]; durations: Record<Verdict, number> } {
-  const checks: GroupCheck[] = [];
-  const durations: Record<Verdict, number> = { ok: 0, noEquivalent: 0, wrongSign: 0, noWeight: 0 };
-  for (const sample of samples) {
-    const check = checkGroup(names, readFull(sample.state), voltage);
-    checks.push(check);
-    durations[check.verdict] += sampleStep;
-  }
-  return { checks, durations };
-}
 
 // ---- §6 縮約後の運動方程式：C dφ/dt + α₀F(φ,ψ) = α₀I_ext、dψ_k/dt = Σ_i α_i f_i(φ,ψ_k) ----
 
@@ -699,6 +598,30 @@ export function spikes(samples: Sample[]): number[] {
     }
   }
   return times;
+}
+/** 一致率 Γ の数え。元の発火の数、縮約の発火の数、一致した数、Γ。 */
+export type Coincidence = { original: number; model: number; matched: number; gamma: number };
+/**
+ * 一致率 Γ（Kistler 1997 式(4.1)）。元の発火 1 つにつき、±Δ 以内の縮約の発火を高々 1 つ一致と数える。
+ * 全体を幅 2Δ のビン K 個に分け、偶然の一致を N_model N_original / K、正規化を 1 − N_original / K とする（研究コードの API の Γ と同じ数え方）。
+ * どちらにも発火が無ければ決まらないので NaN。length は波形の長さ [ms]、delta は許容幅 Δ [ms]。
+ */
+export function coincidence(original: number[], model: number[], length: number, delta: number): Coincidence {
+  let matched = 0;
+  let j = 0;
+  for (const t of original) {
+    while (j < model.length && model[j] < t - delta) j++;
+    if (j < model.length && model[j] <= t + delta) {
+      matched++;
+      j++;
+    }
+  }
+  const bins = length / (2 * delta);
+  const expected = (model.length * original.length) / bins;
+  const normalization = 1 - original.length / bins;
+  const average = 0.5 * (original.length + model.length);
+  const gamma = average === 0 ? NaN : (matched - expected) / average / normalization;
+  return { original: original.length, model: model.length, matched, gamma };
 }
 /** 標本を 11 状態の形で読む。群分けがなければ元モデルの標本。 */
 export function readSample(sample: Sample, grouping?: Grouping): Full {
