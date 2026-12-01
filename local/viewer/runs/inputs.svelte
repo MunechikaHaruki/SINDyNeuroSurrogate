@@ -1,5 +1,5 @@
 <!-- 入力 1 本の部品。実験のページが inputs のタブの入力の切り替えの下に置く。実験の系列 1 つ（runs/inputs/<入力>/ の、元のモデルと置き換えた列の run）で、問い「この入力で、置換系は元の発火を保つか」を、全体のざっくりした値から 1 本ずつの詳しい図の順に、上から：
-  元の発火を保つか（回し終えたモデル × 掃引の値の Γ のヒートマップ。全部の点で Γ が値以上か、群分けの KAM の式(10)が値以下か、減らした状態の数でモデルを間引く。下で重ねるモデルと詳しく見るモデルを選ぶ操作もここにまとめる）、
+  元の発火を保つか（回し終えたモデル × 掃引の値の Γ のヒートマップ。全部の点で Γ が値以上か、群分けの KAM の式(10)が値以下か、減らした状態の数でモデルを間引く。下で重ねるモデルと詳しく見るモデルを選ぶ操作もここにまとめ、当てた間引きで残ったモデルからだけ選ぶ）、
   入力と応答（掃引の点と区画を操作欄で選び、元の発火を保つかで選んだモデルを重ねて、注入電流、同じ時間軸の膜電位、発火の帯、その点の発火の数と Γ の各項。元のモデルの全区画の波形は畳んで同じカードに）、
   1 組（元の発火を保つかで選んだ詳しく見るモデル 1 本の、同じ時間の範囲で、潜在ごとに z と (V, z) 平面、その直下に元の状態を右辺に入れた傾き、下に圧縮で元のゲートに戻せるか）。傾きと圧縮は「何が小さいか」を見るもので、ずれの原因の判定ではない。
   学習の系列（モデルが学習した入力。元のモデルの run が学習データ）もほかの入力と同じ図で見せ、見出しの表に学習データにしたモデルを出す。
@@ -93,10 +93,31 @@
   let overlayPicked = $state<string[] | undefined>();
   /** 回し終えた列の、群分け・仕方・減らした状態の数（発火の表の答えから）。 */
   const doneColumns = $derived(typeof scores === 'object' ? scores.columns.map(c => ({ model: c.model, group: c.grouping, method: c.method, reduced: c.reduced })) : []);
-  /** 膜電位に重ねる列（宣言の順）。 */
+  /** Γ のヒートマップの間引きの条件。gamma は掃引の全部の点で Γ ≥ 値（−1 は間引かない）、criterion は群分けの式(10)の左辺 ≤ 値
+   * （Kepler 1992。小さいほどまとめてよい。undefined とスライダーの右端は間引かない）、reduced は出す減らした状態の数（undefined は全部）。 */
+  type Thin = { gamma: number; criterion: number | undefined; reduced: number[] | undefined };
+  /** 操作欄で動かしている条件（まだ当てていない）と、当てた条件。既定は Γ ≥ 0（偶然より悪いモデルを外す）を当てた状態。 */
+  let thinning = $state<Thin>({ gamma: 0, criterion: undefined, reduced: undefined });
+  let applied = $state<Thin>({ gamma: 0, criterion: undefined, reduced: undefined });
+  /** 条件 t で残る列。 */
+  function keptBy(reply: InputsReply, t: Thin): string[] {
+    const top = criterionTop(reply);
+    const bar = t.criterion ?? top;
+    return reply.columns.filter(c => (t.reduced === undefined || t.reduced.includes(c.reduced)) && (t.gamma <= -1 || keepsGamma(reply, c.model, t.gamma)) && (bar >= top || (c.criterion !== null && c.criterion <= bar))).map(c => c.model);
+  }
+  /** 式(10)のスライダーの右端：列の式(10)の左辺の最大を 0.05 刻みで切り上げたもの。 */
+  const criterionTop = (reply: InputsReply) => Math.ceil(Math.max(0.05, ...reply.columns.map(c => c.criterion ?? 0)) * 20) / 20;
+  /** 当てた間引きで残った列。下で重ねる列と詳しく見る列は、ここからだけ選ぶ。 */
+  const pickable = $derived.by(() => {
+    if (typeof scores !== 'object') return [];
+    const kept = keptBy(scores, applied);
+    return doneColumns.filter(c => kept.includes(c.model));
+  });
+
+  /** 膜電位に重ねる列（宣言の順）。当てた間引きで残った列からだけ選ぶ。 */
   const overlay = $derived.by(() => {
-    const models = choose(doneColumns, overlayPicked).models;
-    return doneColumns.map(c => c.model).filter(m => models.includes(m));
+    const models = choose(pickable, overlayPicked).models;
+    return pickable.map(c => c.model).filter(m => models.includes(m));
   });
 
   /** 並びに値をまとめて入れるか外す。 */
@@ -166,21 +187,6 @@
     });
   }
 
-  /** Γ のヒートマップの間引きの条件。gamma は掃引の全部の点で Γ ≥ 値（−1 は間引かない）、criterion は群分けの式(10)の左辺 ≤ 値
-   * （Kepler 1992。小さいほどまとめてよい。undefined とスライダーの右端は間引かない）、reduced は出す減らした状態の数（undefined は全部）。 */
-  type Thin = { gamma: number; criterion: number | undefined; reduced: number[] | undefined };
-  /** 操作欄で動かしている条件（まだ当てていない）と、当てた条件。既定は Γ ≥ 0（偶然より悪いモデルを外す）を当てた状態。 */
-  let thinning = $state<Thin>({ gamma: 0, criterion: undefined, reduced: undefined });
-  let applied = $state<Thin>({ gamma: 0, criterion: undefined, reduced: undefined });
-  /** 条件 t で残る列。 */
-  function keptBy(reply: InputsReply, t: Thin): string[] {
-    const top = criterionTop(reply);
-    const bar = t.criterion ?? top;
-    return reply.columns.filter(c => (t.reduced === undefined || t.reduced.includes(c.reduced)) && (t.gamma <= -1 || keepsGamma(reply, c.model, t.gamma)) && (bar >= top || (c.criterion !== null && c.criterion <= bar))).map(c => c.model);
-  }
-  /** 式(10)のスライダーの右端：列の式(10)の左辺の最大を 0.05 刻みで切り上げたもの。 */
-  const criterionTop = (reply: InputsReply) => Math.ceil(Math.max(0.05, ...reply.columns.map(c => c.criterion ?? 0)) * 20) / 20;
-
   /** 掃引の値と Γ のヒートマップ。行が重ねた列（凡例の順）、列が掃引の値で、マスの色と数字が Γ。Γ は 1 が上限で、色は −1〜1 に固定する（0 が偶然と同じ）。
    * 目安 line 以上の数字は太字、決まらないマスは「—」、選んでいる点の列は枠で囲む。 */
   /** 行の名前に付ける印：当てると外れる行は ✕、当てると戻る行は ＋。重ねている行は ●、詳しく見ている行は ◉。 */
@@ -228,7 +234,7 @@
 
   /** 比べのヒートマップで押したモデルを、重ねる列に足すか外す。足したときは詳しく見るモデルにもする。 */
   function pickModel(model: string): void {
-    const models = choose(doneColumns, overlayPicked).models;
+    const models = choose(pickable, overlayPicked).models;
     const adding = !models.includes(model);
     overlayPicked = toggleAll(models, [model], adding);
     if (adding) chosen = model;
@@ -323,8 +329,8 @@
           </div>
         </fieldset>
       {/if}
-      {#if doneColumns.length > 0}
-        {@render picker(choose(doneColumns, overlayPicked), '下で重ねるモデル', models => (overlayPicked = models))}
+      {#if pickable.length > 0}
+        {@render picker(choose(pickable, overlayPicked), '下で重ねるモデル', models => (overlayPicked = models))}
         <label class="control basis-full"
           >下で詳しく見るモデル（1 組・models・parts） <select value={pairModel} onchange={e => (chosen = e.currentTarget.value)}>
             {#each overlay as model (model)}<option value={model}>{model}</option>{/each}
@@ -372,7 +378,7 @@
       ></div>
     {/if}
     {#snippet info()}
-      <p>行が回し終えたモデル（宣言の順）、列が掃引の値で、マスの色と数字が Γ。Γ の上限は 1 で、色は −1〜1 に固定し（青が 1、白が 0 で偶然と同じ、赤が負）、Γ の目安以上の数字を太字にする。決まらないマスは灰色の「—」。モデルを選ぶ操作はこのカードにまとめる。モデルの名前かマスを押すと、そのモデルを下で重ねるモデルに足す（選んでいれば外す）。足したときは下で詳しく見るモデルにもする。名前の頭の ● は重ねているモデル、◉ は詳しく見ているモデル。</p>
+      <p>行が回し終えたモデル（宣言の順）、列が掃引の値で、マスの色と数字が Γ。Γ の上限は 1 で、色は −1〜1 に固定し（青が 1、白が 0 で偶然と同じ、赤が負）、Γ の目安以上の数字を太字にする。決まらないマスは灰色の「—」。モデルを選ぶ操作はこのカードにまとめる。モデルの名前かマスを押すと、そのモデルを下で重ねるモデルに足す（選んでいれば外す）。足したときは下で詳しく見るモデルにもする。下で重ねるモデルと詳しく見るモデルは、当てた条件で残ったモデルからだけ選ぶ（外れたモデルは下の図からも消える）。名前の頭の ● は重ねているモデル、◉ は詳しく見ているモデル。</p>
       <p>操作欄の条件は動かしただけでは当たらず、当てると外れる行に ✕、戻る行に ＋ を付けて薄く描く。「条件を当てる」で実際に間引き、「操作欄を戻す」で今当てている条件に操作欄を戻す。既定は Γ ≥ 0 を当てた状態。Γ のスライダーは、掃引の全部の点で Γ が値以上のモデルだけを残す（左端は間引かない）。どちらも発火しない点は満たすとみなし、モデルが発散した点は満たさない。減らした状態の数のチェックは、その数のモデルだけを出す（群ごとのゲートの数から潜在の本数を引いて足し、膜電位へ吸収したゲートの数を加えたもの）。KAM の式(10)のスライダーは（右端は間引かない）、群分けの式(10)の左辺（Kepler 1992。群の緩和の速さ k_i の重み付き平均からの各ゲートのずれの最大を、速さの和で割ったもの。群が複数あれば最大）が値以下のモデルだけを残す。式(10)は群分けだけで決まり、仕方に依らない。</p>
     {/snippet}
   </Card>
@@ -490,7 +496,7 @@
   </div>
 
   {#if done.length > 0 && overlay.length === 0}
-    <p class="note">1 組は、入力と応答で重ねている列から選ぶ。上で列を重ねると出る。</p>
+    <p class="note">1 組は、入力と応答で重ねている列から選ぶ。{pickable.length === 0 ? '当てた条件で残った列が無いので、上で条件を緩める。' : '上で列を重ねると出る。'}</p>
   {:else if done.length > 0}
     {@const pair = typeof detail === 'object' ? detail.pair : null}
     {@const lost = r.points[k]?.lost ?? false}
