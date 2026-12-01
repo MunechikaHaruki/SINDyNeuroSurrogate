@@ -1,6 +1,7 @@
 <!-- 入力 1 本の部品。実験のページが inputs のタブの入力の切り替えの下に置く。実験の系列 1 つ（runs/inputs/<入力>/ の、元のモデルと置き換えた列の run）で、問い「この入力で、置換系は元の発火を保つか」を、全体のざっくりした値から 1 本ずつの詳しい図の順に、上から：
   元の発火を保つか（回し終えたモデル × 掃引の値の Γ のヒートマップ。全部の点で Γ が値以上か、群分けの KAM の式(10)が値以下か、減らした状態の数でモデルを間引く。下で重ねるモデルと詳しく見るモデルを選ぶ操作もここにまとめ、当てた間引きで残ったモデルからだけ選ぶ）、
-  入力と応答（掃引の点と区画を操作欄で選び、元の発火を保つかで選んだモデルを重ねて、注入電流、同じ時間軸の膜電位、発火の帯、その点の発火の数と Γ の各項。元のモデルの全区画の波形は畳んで同じカードに）、
+  入力と応答（掃引の点と区画を操作欄で選び、元の発火を保つかで選んだモデルを重ねて、注入電流、同じ時間軸の膜電位、発火の帯、その点の発火の数と Γ の各項）、
+  元のモデルの波形（データそのもの。掃引の点と区画を操作欄で選び、注入電流と、区画ごとの膜電位・内部電流・ゲート・ゲートでない状態。最初は注入する区画と置き換える区画。学習の系列なら学習データの実態）、
   1 組（元の発火を保つかで選んだ詳しく見るモデル 1 本の、同じ時間の範囲で、潜在ごとに z と (V, z) 平面、その直下に元の状態を右辺に入れた傾き、下に圧縮で元のゲートに戻せるか）。傾きと圧縮は「何が小さいか」を見るもので、ずれの原因の判定ではない。
   学習の系列（モデルが学習した入力。元のモデルの run が学習データ）もほかの入力と同じ図で見せ、見出しの表に学習データにしたモデルを出す。
   線は計算する機械の inputs の口が全点を一度に返し、縦軸は全点で揃える。1 組と全区画の図は選んだ点だけを別に頼む。その入力で回した run の一覧は畳んで下に置く。 -->
@@ -137,8 +138,14 @@
     void pairModel;
     zoom = undefined;
   });
-  /** 全区画の図に出す区画。 */
-  let comps = $state<string[]>([]);
+  /** 元のモデルの波形に出す区画。選ぶ前（undefined）は、注入する区画と置き換える区画。 */
+  let compsPicked = $state<string[] | undefined>();
+  const comps = $derived.by(() => {
+    if (compsPicked) return compsPicked;
+    if (typeof reply !== 'object') return [];
+    const { spec, replaceTargets, comps: all } = reply.input;
+    return all.filter(c => c === (spec.stim ?? 'soma') || replaceTargets.includes(c));
+  });
   /** 選んだ点の 1 組と全区画の図。点を動かしている間は頼まず、止まってから頼む。 */
   let detail = $state.raw<InputsReply | string>();
   $effect(() => {
@@ -384,7 +391,7 @@
   </Card>
 
   <div id="input-response" class="scroll-mt-4">
-    <Card kicker="入力と応答" title="注入電流と膜電位" subtitle={`${r.comp}。上から電流、膜電位とその発火（縦線にマウスを置くと特徴量）、選んだ点の発火の数と Γ の各項。膜電位の縦軸は掃引の全点で揃える（元のモデルが発散した点は外す）`} moreLabel="全区画の波形（元のモデル）">
+    <Card kicker="入力と応答" title="注入電流と膜電位" subtitle={`${r.comp}。上から電流、膜電位とその発火（縦線にマウスを置くと特徴量）、選んだ点の発火の数と Γ の各項。膜電位の縦軸は掃引の全点で揃える（元のモデルが発散した点は外す）`}>
       {#snippet controls()}
         {#if r.points.length > 1}
           <label class="control"
@@ -399,7 +406,7 @@
         >
       {/snippet}
       {#if labels.length > 1}<div {@attach plot(() => seriesLegend(labels))}></div>{/if}
-      <div {@attach plot(size => stimulusChart(size, { traces: [currents[k]], xDomain: [0, r.input.duration], yDomain: valueExtent(currents), yLabel: `I (${r.input.unit})`, guides }))}></div>
+      <div {@attach plot(size => stimulusChart(size, { traces: [currents[k]], xDomain: [0, r.input.duration], yDomain: valueExtent(currents), yLabel: r.input.unit ? `I (${r.input.unit})` : "I", guides }))}></div>
       <div {@attach plot(size => responseChart({ width: size.width, height: VOLTAGE_HEIGHT }, { traces: voltages[k], labels, xDomain: [0, r.input.duration], yDomain: valueExtent(voltages.filter((_, p) => !r.points[p].lost).flat()), xLabel: '時間 (ms)', yLabel: 'V (mV)', guides }))}></div>
       {@const trains = trainsAt(r, k)}
       {@const marks = trains.flatMap(t => t.train.times.map((time, index) => ({ label: t.label, index, t: time })))}
@@ -455,45 +462,62 @@
         <p>発火の数は膜電位が 0 mV を上向きに横切った回数（発火の帯は eFEL で数えるので食い違うことがある）。Γ = (N_coinc − N_model N_orig / K) / ((N_orig + N_model) / 2) / (1 − N_orig / K)（Kistler et al. 1997 の式 (4.1)）。N_coinc は元の発火の ±Δ 以内に置換系も発火した数、K は系列の長さを幅 2Δ で割ったビンの数で、N_model N_orig / K は発火の時刻が無関係なときに偶然一致する数。どちらも発火しない点と、どちらかが発散した点では Γ は決まらない。</p>
         <p>重ねるモデルと詳しく見るモデルは、上の「元の発火を保つか」のカードで選ぶ。</p>
       {/snippet}
-      {#snippet more()}
-        <fieldset class="control not-prose mb-3">
-          <legend>出す区画</legend>
-          <div>
-            {#each r.input.comps as name (name)}
-              <label><input type="checkbox" value={name} bind:group={comps} />{name}</label>
-            {/each}
-          </div>
-        </fieldset>
-        {@const w = typeof detail === 'object' ? detail.whole : null}
-        {#if comps.length === 0}
-          <p class="note">出す区画を選ぶと出る。</p>
-        {:else if !w}
-          <p class="note">{typeof detail === 'string' ? `読めなかった：${detail}` : '波形を読んでいる。'}</p>
-        {:else}
-          <figure>
-            <figcaption>膜電位 V <small>{r.input.points[k]}</small></figcaption>
-            <div {@attach plot(size => lineChart(size, { traces: w.voltage, xDomain: [0, r.input.duration], xLabel: '時間 (ms)', yLabel: '膜電位 (mV)' }))}></div>
-          </figure>
-          {#if w.internal.length > 0}
-            <figure>
-              <figcaption>内部電流 I_internal <small>隣の区画との結合電流。刺激した区画は注入電流も含む</small></figcaption>
-              <div {@attach plot(size => lineChart(size, { traces: w.internal, xDomain: [0, r.input.duration], xLabel: '時間 (ms)', yLabel: 'I_internal (µA/cm²)' }))}></div>
-            </figure>
-          {/if}
-          <figure>
-            <figcaption>ゲート <small>開いている割合（0〜1）</small></figcaption>
-            <div {@attach plot(size => lineChart(size, { traces: w.gates, xDomain: [0, r.input.duration], xLabel: '時間 (ms)', yLabel: 'ゲート' }))}></div>
-          </figure>
-          {#each w.states as state (state.label)}
-            <figure>
-              <figcaption>{state.label} <small>ゲートでない状態（Traub の XI は Ca 濃度）</small></figcaption>
-              <div {@attach plot(size => lineChart(size, { traces: [state], xDomain: [0, r.input.duration], xLabel: '時間 (ms)', yLabel: state.label }))}></div>
-            </figure>
-          {/each}
-        {/if}
-      {/snippet}
     </Card>
   </div>
+
+  <Card kicker="データ" title="元のモデルの波形" subtitle={`${r.input.spec.target} を置き換えずに回した run。${r.input.points[k]}。${r.input.trained.length > 0 ? `この入力は ${r.input.trained.join('・')} の学習データ。` : ''}上から注入電流、区画ごとの膜電位、内部電流、ゲート、ゲートでない状態`}>
+    {#snippet controls()}
+      {#if r.points.length > 1}
+        <label class="control"
+          >{r.input.points[k]}
+          <input type="range" min="0" max={r.points.length - 1} step="1" bind:value={selection.point} /></label
+        >
+      {/if}
+      <fieldset class="control basis-full">
+        <legend>出す区画</legend>
+        <div>
+          {#each r.input.comps as name (name)}
+            <label><input type="checkbox" checked={comps.includes(name)} onchange={e => (compsPicked = toggleAll(comps, [name], e.currentTarget.checked))} />{name}</label>
+          {/each}
+        </div>
+      </fieldset>
+    {/snippet}
+    <figure>
+      <figcaption>注入電流 <small>{r.input.spec.stim ?? 'soma'} に注入</small></figcaption>
+      <div {@attach plot(size => lineChart(size, { traces: [currents[k]], xDomain: [0, r.input.duration], xLabel: '時間 (ms)', yLabel: r.input.unit ? `I (${r.input.unit})` : "I" }))}></div>
+    </figure>
+      {@const w = typeof detail === 'object' ? detail.whole : null}
+      {#if comps.length === 0}
+        <p class="note">出す区画を選ぶと出る。</p>
+      {:else if !w}
+        <p class="note">{typeof detail === 'string' ? `読めなかった：${detail}` : '波形を読んでいる。'}</p>
+      {:else}
+        <figure>
+          <figcaption>膜電位 V <small>{r.input.points[k]}</small></figcaption>
+          <div {@attach plot(size => lineChart(size, { traces: w.voltage, xDomain: [0, r.input.duration], xLabel: '時間 (ms)', yLabel: '膜電位 (mV)' }))}></div>
+        </figure>
+        {#if w.internal.length > 0}
+          <figure>
+            <figcaption>内部電流 I_internal <small>隣の区画との結合電流。刺激した区画は注入電流も含む</small></figcaption>
+            <div {@attach plot(size => lineChart(size, { traces: w.internal, xDomain: [0, r.input.duration], xLabel: '時間 (ms)', yLabel: 'I_internal (µA/cm²)' }))}></div>
+          </figure>
+        {/if}
+        <figure>
+          <figcaption>ゲート <small>開いている割合（0〜1）</small></figcaption>
+          <div {@attach plot(size => lineChart(size, { traces: w.gates, xDomain: [0, r.input.duration], xLabel: '時間 (ms)', yLabel: 'ゲート' }))}></div>
+        </figure>
+        {#each w.states as state (state.label)}
+          <figure>
+            <figcaption>{state.label} <small>ゲートでない状態（Traub の XI は Ca 濃度）</small></figcaption>
+            <div {@attach plot(size => lineChart(size, { traces: [state], xDomain: [0, r.input.duration], xLabel: '時間 (ms)', yLabel: state.label }))}></div>
+          </figure>
+        {/each}
+      {/if}
+    {#snippet info()}
+      <p>置き換える前の元の式のまま回した run の、区画ごとの値をそのまま描く。上の「入力と応答」の元のモデルの線と同じ run。学習の系列（fit. で始まる入力）では、これが学習器の学習データそのもので、学習した区画の群のゲートの軌道と膜電位が学習に使われる。</p>
+      <p>内部電流は隣の区画との結合電流（注入した区画では注入電流も含む）。1 区画のネットでは隣が無いので注入電流だけになる。掃引の点は上のカードと共有する。</p>
+    {/snippet}
+  </Card>
 
   {#if done.length > 0 && overlay.length === 0}
     <p class="note">1 組は、入力と応答で重ねている列から選ぶ。{pickable.length === 0 ? '当てた条件で残った列が無いので、上で条件を緩める。' : '上で列を重ねると出る。'}</p>
