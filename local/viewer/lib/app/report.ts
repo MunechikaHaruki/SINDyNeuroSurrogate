@@ -9,4 +9,5 @@ export type Report = { description: string; experiments: string[] };
 export type ReportProps = { views: ExperimentView[]; version: number; measures: Experiments['measures'] };
 
 /** svx の report の frontmatter。description は左の目次に出す一文、ほかは原典の書誌。 */
-export type SvxMeta = { description: string; title?: string; sources?: string[]; venue?: string; author?: string; affiliation?: string };
+/** svx の report の frontmatter。slides が true ならスライド（本文の --- で区切る。../draw/deck.svelte）。 */
+export type SvxMeta = { description: string; title?: string; sources?: string[]; venue?: string; author?: string; affiliation?: string; slides?: boolean };

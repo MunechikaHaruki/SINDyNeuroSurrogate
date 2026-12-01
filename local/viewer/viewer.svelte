@@ -16,6 +16,7 @@
   import type { Experiments, ExperimentView, Rerun } from '../../shared/api.ts';
   import type { SvxMeta, Report, ReportProps } from './lib/app/report.ts';
   import Experiment from './experiments.svelte';
+  import Deck from './lib/draw/deck.svelte';
 
   /** Svelte の report ./reports/<名前>.svelte。module の report が道案内の一文と読む実験を出す。 */
   const SVELTE_REPORTS = import.meta.glob<{ default: Component<ReportProps>; report: Report }>('./reports/*.svelte', { eager: true });
@@ -136,7 +137,11 @@
     </aside>
 
     <div class="flex min-w-0 flex-col gap-6">
-      {#if svxReport}
+      {#if svxReport?.slides}
+        {#key svxReport.name}
+          {#await svxReport.load()}<p class="note">読み込んでいる。</p>{:then { default: SvxPage }}<Deck name={svxReport.name}><SvxPage /></Deck>{/await}
+        {/key}
+      {:else if svxReport}
         <header>
           <h2 class="!mt-0 font-mono">{#if svxReport.group}<span class="font-normal text-subtle">{svxReport.group}/</span>{/if}{svxReport.name}</h2>
           {#if svxReport.title}<p class="font-semibold">{svxReport.title}</p>{/if}
