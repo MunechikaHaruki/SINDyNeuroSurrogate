@@ -1,6 +1,6 @@
 <!-- 学習器 1 本（runs/parts/<学習器>/）の部品。実験のページが model のタブで、モデルの組み立ての下に置く。学習器は圧縮器と右辺の組なので、上に共通の学習器のカードを置き、その下を圧縮器と右辺のタブに分ける（開いているタブは学習器を移っても保つ）：
   学習器（共通。群のゲート → 圧縮器 → z → 右辺 の流れと、cell type・形・群のゲート・潜在、学習した入力と使うモデル）、
-  学習データ（どの元のモデルをどの電流で回し、どの区画を学習に使ったか。学習した入力のページへ移る口）、
+  学習データ（どの元のモデルをどの電流で回し、どの区画を学習に使ったか。その下に学習に使った列（内部電流・膜電位・群のゲート）の時系列。区画と時間の範囲はゲート空間の図と共有する。学習した入力のページへ移る口）、
   圧縮器「群のゲートを潜在 z で表せるか」（設定と、PCA なら数値入りの encoder と decoder・寄与率、AE なら隠れ層の幅。ゲート空間の軌道と圧縮の軸、AE は encoder の等高線）、
   右辺「z の動きを式で表せるか」（SINDy なら学習した式と項ライブラリ、KAM なら重みと式 10。定常値と時定数、(V, z) 平面の流れ）。
   学習データの上で z から戻したゲートと誤差、z の時間変化は、学習した入力（学習の系列）の入力のページが、ほかの入力と同じ図で見せる。
@@ -196,6 +196,30 @@
   <tr><th scope="row" class="pr-4 !text-left font-normal whitespace-nowrap">{label}</th><td class="font-mono">{value}</td></tr>
 {/snippet}
 
+{#snippet trailControls(t: NonNullable<PartsReply['trail']>)}
+      {#if t.comps.length > 1}
+        <fieldset class="control">
+          <legend>描く区画</legend>
+          <div>
+            {#each t.comps as c (c)}
+              <label><input type="checkbox" value={c} checked={t.shown.includes(c)} onchange={e => (shown = e.currentTarget.checked ? [...t.shown, c] : t.shown.filter(n => n !== c))} />{c}</label>
+            {/each}
+          </div>
+        </fieldset>
+      {/if}
+      <label class="control"
+          >範囲の幅 <select bind:value={span.width}>
+            {#each WIDTHS as w (w)}<option value={w}>{widthLabel(w)}</option>{/each}
+          </select></label
+        >
+      {#if span.width > 0 && span.width < t.duration}
+        <label class="control"
+          >始まり <output>{Math.round(t.window[0])} ms</output>
+          <input type="range" min="0" max={t.duration - span.width} step={span.width / 4} bind:value={span.start} /></label
+        >
+      {/if}
+{/snippet}
+
 {#snippet percent(value: number)}{(value * 100).toFixed(value < 0.001 ? 3 : 1)} %{/snippet}
 
 {#if typeof reply === 'string'}
@@ -229,6 +253,9 @@
   </Card>
 
   <Card kicker="学習データ" title={r.train ?? '無い'} subtitle={r.training?.run ?? '学習しないので、学習データを持たない'}>
+    {#snippet controls()}
+      {#if r.trail}{@render trailControls(r.trail)}{/if}
+    {/snippet}
     {#if r.training}
       {@const d = r.training}
       <table>
@@ -242,6 +269,25 @@
           {@render row('右辺が学ぶ対', `${[...r.io.rhs.state, ...r.io.rhs.given].join(', ')} → ${r.io.rhs.target.join(', ')}`)}
         </tbody>
       </table>
+      {#if r.dataset && r.trail}
+        {@const ds = r.dataset}
+        {@const w = r.trail.window}
+        <h4>学習に使った列 <small class="font-normal text-muted-foreground">{r.trail.shown.join('、') || '区画なし'}、{Math.round(w[0])}–{Math.round(w[1])} ms</small></h4>
+        {#if ds.current.length > 0}
+          <figure>
+            <figcaption>内部電流 I_internal <small>隣の区画との結合電流。注入した区画では注入電流も含む</small></figcaption>
+            <div {@attach plot(size => lineChart(size, { traces: ds.current, xDomain: w, xLabel: '時間 (ms)', yLabel: 'I_internal (µA/cm²)' }))}></div>
+          </figure>
+        {/if}
+        <figure>
+          <figcaption>膜電位 V <small>右辺が受ける {r.io.rhs.given.join(', ')}</small></figcaption>
+          <div {@attach plot(size => lineChart(size, { traces: ds.voltage, xDomain: w, xLabel: '時間 (ms)', yLabel: 'V (mV)' }))}></div>
+        </figure>
+        <figure>
+          <figcaption>群のゲート <small>圧縮器が受ける {r.io.compressor.from.join(', ')}</small></figcaption>
+          <div {@attach plot(size => lineChart(size, { traces: ds.gates, xDomain: w, xLabel: '時間 (ms)', yLabel: 'ゲート' }))}></div>
+        </figure>
+      {/if}
       {#if r.train && onInput}
         {@const train = r.train}
         <button type="button" class="not-prose rounded-md border border-line px-3 py-1 text-sm hover:bg-line/40" onclick={() => onInput(train)}>学習した入力 <span class="font-mono">{train}</span> のページを開く</button>
@@ -295,29 +341,7 @@
 
   <Card kicker="圧縮器" title="ゲート空間のどの向きへ潰すか" subtitle={scope}>
     {#snippet controls()}
-      {#if t && t.comps.length > 1}
-        <fieldset class="control">
-          <legend>描く区画</legend>
-          <div>
-            {#each t.comps as c (c)}
-              <label><input type="checkbox" value={c} checked={t.shown.includes(c)} onchange={e => (shown = e.currentTarget.checked ? [...t.shown, c] : t.shown.filter(n => n !== c))} />{c}</label>
-            {/each}
-          </div>
-        </fieldset>
-      {/if}
-      {#if t}
-        <label class="control"
-          >範囲の幅 <select bind:value={span.width}>
-            {#each WIDTHS as w (w)}<option value={w}>{widthLabel(w)}</option>{/each}
-          </select></label
-        >
-      {/if}
-      {#if t && span.width > 0 && span.width < t.duration}
-        <label class="control"
-          >始まり <output>{Math.round(t.window[0])} ms</output>
-          <input type="range" min="0" max={t.duration - span.width} step={span.width / 4} bind:value={span.start} /></label
-        >
-      {/if}
+      {#if t}{@render trailControls(t)}{/if}
       {#if gates.length > 2}
         <label class="control"
           >横軸 <select bind:value={axisX}>

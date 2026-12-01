@@ -383,6 +383,9 @@ test('the learner page reads its run by declared name, with the training trail i
   // 学習データ：学習の入力の元のモデルを回した電流と、学習に使った区画。学習器の入出力の列
   expect(reply.training?.run).toMatch(/^inputs\/[0-9a-f]+\/original$/);
   expect(reply.training?.comps).toEqual(['soma']);
+  expect(reply.dataset?.voltage.map(l => l.label)).toEqual(['V']);
+  expect(reply.dataset?.gates.map(l => l.label)).toEqual(['h']);
+  expect(reply.dataset?.voltage[0].points.every(p => p.x >= 10 && p.x <= 50)).toBe(true);
   expect(reply.training?.chosen).toBe(false);
   expect(reply.training?.duration).toBe(N * DT);
   expect(reply.io).toEqual({ compressor: { from: ['h'], to: ['h.z1'] }, rhs: { state: ['h.z1'], given: ['V'], target: ['dh.z1/dt'] } });
@@ -427,6 +430,7 @@ test('a KAM learner is a part with no training input: its model has no training 
   expect(reply.trail).toBeNull();
   expect(reply.space.data).toEqual([]);
   expect(reply.training).toBeNull();
+  expect(reply.dataset).toBeNull();
   expect(reply.compressor).toEqual({ kind: 'kam', weights: [0.4, 0.6], criterion: 0.2 });
   expect(reply.rhs).toEqual({ kind: 'kam' });
   expect((await post<ModelsReply>('models', { experiment: 'k', model: 'n' })).reply.parts).toEqual(['kam.m+h']);

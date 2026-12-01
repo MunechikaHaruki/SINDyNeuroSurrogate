@@ -13,9 +13,11 @@ import type {
   RhsOwn,
   SindyEquation,
   Training,
+  TrainingSet,
 } from '../../shared/api.ts';
 import {
   compArray,
+  internalArray,
   RUN,
   type CompressorJson,
   type DecodeJson,
@@ -28,7 +30,7 @@ import type { Spec } from '../../shared/spec.ts';
 import { experimentStatus } from '../run/status.ts';
 import { learnedRun, type Context } from './experiments.ts';
 import { spanOf, wavesOf } from './inputs.ts';
-import { strided } from './waves.ts';
+import { line, strided } from './waves.ts';
 
 type PartSpec = Extract<Spec, { kind: 'part' }>;
 
@@ -39,7 +41,7 @@ export function latentNames(spec: PartSpec): string[] {
 }
 
 /** ゲートの空間の学習データの軌道と、その区画と時間の範囲。 */
-type Trail = PartsReply['trail'] & { points: GateSpace['data'] };
+type Trail = PartsReply['trail'] & { points: GateSpace['data']; dataset: TrainingSet };
 
 /** 学習器が学習した入力（学習の系列）の、実験の中の名前。学習しない KAM は null。 */
 function trainName(runs: string, experiment: string, run: string): string | null {
@@ -285,6 +287,16 @@ function trailOf(
     if (id === undefined) throw new Error(`${data} に区画 ${name} が無い`);
     return id;
   };
+  // 学習に使った列そのもの：描く区画の内部電流・膜電位・群のゲートの時系列（同じ区画と時間の範囲）
+  const series = (label: string, ref: Parameters<typeof line>[1]) => ({ label, points: line(ctx.files, ref, span) });
+  const tag = (base: string, name: string) => (shown.length > 1 ? `${base}（${name}）` : base);
+  const dataset: TrainingSet = { current: [], voltage: [], gates: [] };
+  for (const name of shown) {
+    const id = idOf(name);
+    if (meta.nodes?.includes(id)) dataset.current.push(series(tag('I_internal', name), internalArray(data, RUN.waves, meta, 0, id)));
+    dataset.voltage.push(series(tag('V', name), compArray(data, RUN.waves, meta, 0, id, 'V')));
+    for (const gate of gates) dataset.gates.push(series(tag(gate.toLowerCase(), name), compArray(data, RUN.waves, meta, 0, id, gate)));
+  }
   const from = Math.max(0, Math.ceil((span.start - span.t0) / span.dt));
   const to = Math.min(meta.n[0] - 1, Math.floor((span.end - span.t0) / span.dt));
   return {
@@ -292,6 +304,7 @@ function trailOf(
     shown,
     duration,
     window: [span.start, span.end],
+    dataset,
     points: shown.map(name => ({
       label: name,
       points: strided(
@@ -332,6 +345,7 @@ export function parts(ctx: Context, request: PartsRequest): PartsReply {
     rhs: rhsOf(spec, ctx.files.json<RhsJson>(run, RUN.rhs_own)),
     trail: trail && { comps: trail.comps, shown: trail.shown, duration: trail.duration, window: trail.window },
     training: data === null || trail === null ? null : trainingOf(ctx, spec, data, trail),
+    dataset: trail?.dataset ?? null,
     io: ioOf(spec),
   };
 }
