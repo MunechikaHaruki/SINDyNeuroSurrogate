@@ -99,11 +99,11 @@ def test_runs_hold_what_the_figures_read(runs: Path) -> None:
     decode = json.loads((runs / "parts/P/compressor/decode.json").read_text())
     latents = [axis["latent"] for axis in decode["axes"]]
     n_time = json.loads((runs / "inputs/T/original/waves/meta.json").read_text())
-    latent = np.fromfile(runs / "parts/P/fit/0/latent.f64", dtype="<f8")
+    latent = np.fromfile(runs / "parts/P/fit/soma/latent.f64", dtype="<f8")
     assert latent.size == len(latents) * n_time["n"][0]
-    recon = np.fromfile(runs / "parts/P/fit/0/recon_rmse.f64", dtype="<f8")
+    recon = np.fromfile(runs / "parts/P/fit/soma/recon_rmse.f64", dtype="<f8")
     assert recon.size == n_time["n"][0]
-    assert [p.name for p in (runs / "parts/P/fit").iterdir()] == ["0"]
+    assert [p.name for p in (runs / "parts/P/fit").iterdir()] == ["soma"]
     assert (runs / "parts/P/learner.joblib").exists()
     kinds = [
         json.loads((runs / p / "meta.json").read_text())["kind"]
@@ -129,7 +129,7 @@ def test_runs_hold_what_the_figures_read(runs: Path) -> None:
     assert "cost/surr-orig/mul" in strict("models/M/summary.json")
     assert strict("parts/P/rhs/own.json")["kind"] == "sindy"
     assert strict("parts/P/compressor/own.json")["kind"] == "pca"
-    assert "reconstruction_mse_ratio" in strict("parts/P/fit/0/summary.json")
+    assert "reconstruction_mse_ratio" in strict("parts/P/fit/soma/summary.json")
     projected = json.loads((runs / "inputs/I/R/projected/soma/meta.json").read_text())
     names = [v for _, v, _ in projected["features"]]
     assert names[0] == "V" and names[1:] == latents

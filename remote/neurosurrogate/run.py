@@ -47,14 +47,14 @@ JSON の nan は null):
                潜在の速さの (V, z) の格子)、compressor/own.json と
                rhs/own.json (圧縮器と右辺に固有の中身。kind で形が変わる。PCA は
                向きと平均も、KAM は Kepler 1992 の式(6)の重みと式(10)の左辺)、
-               学習した学習器だけ fit/<comp_id>/ に {latent,recon_rmse}.f64 と
+               学習した学習器だけ fit/<区画の名前>/ に {latent,recon_rmse}.f64 と
                summary.json (再構成の MSE と分散比)。KAM は学習データを持たないので、
                decode と右辺の格子を ψ の範囲と区画の型の静止状態で書く
     model      summary.json (組んだ 1 刻みの演算コスト。学習器の中身は学習器の run)
     sim        waves/。置き換えたモデルは加えて、projected/<comp>/ (置換した comp の
                original/ のゲートを潜在へ射影したもの。waves と同じ形) と、その上の
                その上の潜在の傾きの正解 (射影の前進差分) slope/<comp>/ と、学習器の
-               右辺が返す dz/dt の rhs/<comp>/ (どちらも同じ形)。
+               右辺が返す dz/dt の predicted/<comp>/ (どちらも同じ形)。
                run は生データだけを持ち、スパイクの特徴量 (spikes.py) と元のモデルとの差は API が
                頼まれるたびに波形から計算する
     bench      <細胞の数>/ に、bench.json (bench.py が自分で測った時間・状態の置き方・
@@ -116,7 +116,7 @@ from .surrogate.model import (
 
 # spec の種類ごとの形式の版。段取りが spec に入れる = 形式を変えたらその種類の鍵が変わる
 # (shared/spec.ts の FORMATS と揃える)
-_FORMATS = {"part": 23, "model": 15, "sim": 14, "bench": 12}
+_FORMATS = {"part": 24, "model": 15, "sim": 15, "bench": 12}
 _NOT_REPLACEABLE = 3
 _RUNNING = 4
 _CLAIM_GRACE = 60.0  # [s] 書きかけを作ってから pid を置くまでの猶予 (これより古く pid の無いものは残骸)
@@ -245,7 +245,8 @@ def _part(root: Path, spec: dict) -> dict:
     for path, value in files.items():
         _write_json(root / path, value)
     for comp_id, comp_fit in fits.items():
-        folder = root / "fit" / str(comp_id)
+        assert config.data is not None
+        folder = root / "fit" / config.data.net.nodes[comp_id].name
         folder.mkdir(parents=True)
         _write_f64(folder / "latent.f64", comp_fit.latent.T)
         _write_f64(folder / "recon_rmse.f64", comp_fit.recon_rmse)
@@ -326,7 +327,7 @@ def _sim(root: Path, spec: dict) -> dict:
         slopes = _slopes(surrogate, original, net.index(comp), net)
         if slopes is not None:
             _write_waves(root / "slope" / comp, [slopes[0]])
-            _write_waves(root / "rhs" / comp, [slopes[1]])
+            _write_waves(root / "predicted" / comp, [slopes[1]])
     return {"units": series.units}
 
 

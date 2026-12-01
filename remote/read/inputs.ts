@@ -266,7 +266,7 @@ function pairOf(
           names.map(name => ({
             label: name,
             slope: compArray(run, RUN.slope(at.comp), projected, WAVE, id, name),
-            rhs: compArray(run, RUN.rhs(at.comp), projected, WAVE, id, name),
+            rhs: compArray(run, RUN.predicted(at.comp), projected, WAVE, id, name),
           })),
           close,
         )

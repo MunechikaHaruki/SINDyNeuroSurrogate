@@ -274,12 +274,9 @@ function trailOf(
   meta: WaveMeta,
   gates: string[],
 ): Trail {
-  const nameOf = (id: number) => Object.entries(meta.names ?? {}).find(([, v]) => v === id)?.[0] ?? String(id);
-  const comps = ctx.files
-    .dirs(run, RUN.fit)
-    .map(Number)
-    .sort((a, b) => a - b)
-    .map(nameOf);
+  // fit/ の下は区画の名前。並びは区画の番号の順
+  const order = (name: string) => meta.names?.[name] ?? Number.POSITIVE_INFINITY;
+  const comps = ctx.files.dirs(run, RUN.fit).sort((a, b) => order(a) - order(b));
   const shown = request.comps ?? comps.slice(0, 1);
   const duration = meta.n[0] * meta.dt;
   const span = spanOf(meta, request.window, duration);

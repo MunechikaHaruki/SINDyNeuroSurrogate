@@ -16,12 +16,12 @@ export const RUN = {
   compressor: 'compressor/own.json',
   rhs_own: 'rhs/own.json',
   fit: 'fit',
-  fitSummary: (compId: number) => `fit/${compId}/summary.json`,
+  fitSummary: (comp: string) => `fit/${comp}/summary.json`,
   summary: 'summary.json',
   spec: 'spec.json',
   projected: (comp: string) => `projected/${comp}`,
   slope: (comp: string) => `slope/${comp}`,
-  rhs: (comp: string) => `rhs/${comp}`,
+  predicted: (comp: string) => `predicted/${comp}`,
   meta: (root: string) => `${root}/meta.json`,
 };
 
@@ -107,7 +107,7 @@ export type RhsJson =
   | { kind: 'sindy'; targets: string[]; features: string[]; xi: number[][] }
   | { kind: 'ude'; layers: number[][]; losses: Record<string, number | null> }
   | { kind: 'kam' };
-/** 学習器の run の、学習区画ごとの全区間のまとめ（fit/<区画の id>/summary.json）。 */
+/** 学習器の run の、学習区画ごとの全区間のまとめ（fit/<区画の名前>/summary.json）。 */
 export type FitSummary = { reconstruction_mse: number | null; reconstruction_mse_ratio: number | null };
 
 /** GPU の実測の run の中身。細胞の数ごとのディレクトリ `<細胞の数>/` に、使ったツールの出力を加工せずにツールごとのファイルで置く（remote/neurosurrogate/bench.py と揃える）。
