@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 const REPO = fileURLToPath(new URL('../../..', import.meta.url));
 
 /** 調べるディレクトリと、そこから import してよい場所。手元（local/）と計算する機械（remote/）は互いのコードを import せず、両方が使うのは shared/ だけ。
- * ビューアの svx の report theory（local/viewer/reports/theory/）の TS の Traub だけは、元のモデルのレートの式（physics/ の JSON。データ）を読む。 */
+ * ビューアの svx の report prior-work（local/viewer/reports/prior-work/）の TS の Traub だけは、元のモデルのレートの式（physics/ の JSON。データ）を読む。 */
 const LOCAL = ['local/', 'shared/'];
 const ALLOWED: Record<string, string[]> = {
   local: LOCAL,
@@ -16,7 +16,7 @@ const ALLOWED: Record<string, string[]> = {
   'local/viewer/runs': LOCAL,
   'local/viewer/lib/app': LOCAL,
   'local/viewer/lib/draw': LOCAL,
-  'local/viewer/reports/theory': [...LOCAL, 'remote/neurosurrogate/physics/'],
+  'local/viewer/reports/prior-work': [...LOCAL, 'remote/neurosurrogate/physics/'],
   'local/viewer/reports/papers/traub-model': LOCAL,
   'local/viewer/reports/papers/kepler-abbott-marder': LOCAL,
   'local/viewer/reports/papers/kistler-gerstner-van-hemmen': LOCAL,

@@ -1,4 +1,4 @@
-// svx の report theory の、群分けを選んで縮約と比べる図（comparison.svelte）が共有する状態。群分けの選び方・入力・積分の結果を一つ持ち、図（群分け・入力・軌道・比較）が同じものを読む。
+// svx の report prior-work の、群分けを選んで縮約と比べる図（comparison.svelte）が共有する状態。群分けの選び方・入力・積分の結果を一つ持ち、図（群分け・入力・軌道・比較）が同じものを読む。
 // 計算は隣の traub.ts。図はページが図ごとに描くので、状態をここに一つだけ置いて、図の間でそろえる。
 import {
   checkTrajectory,
@@ -98,7 +98,17 @@ class Comparison {
   windowLength = $state(100);
   busy = $state(false);
   error = $state('');
-  result = $state<{ config: Config; grouping: Grouping; full: Sample[]; reduced: Sample[]; tolerance: number }>();
+  /** 積分の結果。丸ごと入れ替えるだけなので raw で持つ（5000 点の標本を深い proxy にしない）。 */
+  result = $state.raw<{ config: Config; grouping: Grouping; full: Sample[]; reduced: Sample[]; tolerance: number }>();
+  /** 結果の標本を 11 状態の形で一度だけ読んだもの。図と RMSE はこれを読む。 */
+  read = $derived(
+    this.result
+      ? {
+          full: this.result.full.map(s => readFull(s.state)),
+          reduced: this.result.reduced.map(s => readSample(s, this.result!.grouping)),
+        }
+      : undefined,
+  );
   #started = false;
 
   psiGates = $derived(PANEL_GATES.filter(name => !this.phiChosen.includes(name)));
@@ -133,7 +143,7 @@ class Comparison {
       ? Object.fromEntries(
           PANEL_GATES.map(name => [
             name,
-            this.result!.full.map(s => ({ x: s.time, y: equivalentPotential(name, readFull(s.state).gates[name]) })),
+            this.result!.full.map((s, i) => ({ x: s.time, y: equivalentPotential(name, this.read!.full[i]!.gates[name]) })),
           ]),
         )
       : undefined,
@@ -176,14 +186,14 @@ class Comparison {
   gateTraces(): Trace[] {
     return this.gates.map(name => ({
       label: name,
-      points: this.result!.full.map(s => ({ x: s.time, y: readFull(s.state).gates[name] })),
+      points: this.result!.full.map((s, i) => ({ x: s.time, y: this.read!.full[i]!.gates[name] })),
     }));
   }
   /** 図2：選んだゲートの等価電位。V を選んでいれば最後に足す。 */
   equivalentTraces(): Trace[] {
     const list: Trace[] = this.gates.map(name => ({ label: `v_${name}`, points: this.equivalents![name]! }));
     if (this.withVoltage)
-      list.push({ label: 'V', points: this.result!.full.map(s => ({ x: s.time, y: readFull(s.state).v })) });
+      list.push({ label: 'V', points: this.result!.full.map((s, i) => ({ x: s.time, y: this.read!.full[i]!.v })) });
     return list;
   }
   /** 軌道の上の重み α_i（ψ 群）か感度 D_μ（φ 群）を、ゲートごとに 1 本。 */
@@ -195,22 +205,19 @@ class Comparison {
       points: checks.map((c, j) => ({ x: this.result!.full[j]!.time, y: (voltage ? c.sensitivities : c.weights)[i]! })),
     }));
   }
-  /** 標本から量の列を取り出す。縮約系は群分けで 11 状態の形に読み直す。 */
-  #values(samples: Sample[], chosen: Grouping | undefined, q: Quantity): number[] {
-    return samples.map(s => readSample(s, chosen)[q]);
+  /** 元モデル（full）か縮約（reduced）の、11 状態の形に読んだ標本から量の列を取り出す。 */
+  #values(side: 'full' | 'reduced', q: Quantity): number[] {
+    return this.read![side].map(state => state[q]);
   }
   /** 元モデルと縮約の、同じ量の RMSE。 */
   difference(q: Quantity): number {
-    return rmse(
-      this.#values(this.result!.full, undefined, q),
-      this.#values(this.result!.reduced, this.result!.grouping, q),
-    );
+    return rmse(this.#values('full', q), this.#values('reduced', q));
   }
   /** 同じ量を 11 状態（実線）と縮約（破線）で重ねる。 */
   traces(q: Quantity): Trace[] {
     const r = this.result!;
-    const a = this.#values(r.full, undefined, q);
-    const b = this.#values(r.reduced, r.grouping, q);
+    const a = this.#values('full', q);
+    const b = this.#values('reduced', q);
     return [
       { label: '元モデル・11状態（実線）', points: a.map((y, i) => ({ x: r.full[i]!.time, y })) },
       {

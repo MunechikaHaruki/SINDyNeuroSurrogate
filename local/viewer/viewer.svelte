@@ -10,6 +10,7 @@
 -->
 <script lang="ts">
   import { onMount, type Component } from 'svelte';
+  import { parse } from 'yaml';
   import { hash as readHash } from './lib/app/hash.svelte.ts';
   import { call, connect, forget } from './lib/app/api.ts';
   import type { Experiments, ExperimentView, Rerun } from '../../shared/api.ts';
@@ -18,8 +19,12 @@
 
   /** Svelte の report ./reports/<名前>.svelte。module の report が道案内の一文と読む実験を出す。 */
   const SVELTE_REPORTS = import.meta.glob<{ default: Component<ReportProps>; report: Report }>('./reports/*.svelte', { eager: true });
-  /** svx の report ./reports/<名前>.svx と ./reports/<まとまり>/<名前>.svx。frontmatter は metadata（道案内 description と書誌）。 */
-  const SVX_REPORTS = import.meta.glob<{ default: Component; metadata: SvxMeta }>(['./reports/*.svx', './reports/*/*.svx'], { eager: true });
+  /** svx の report ./reports/<名前>.svx と ./reports/<まとまり>/<名前>.svx を読み込む関数。開いたときだけ呼ぶ。 */
+  const SVX_REPORTS = import.meta.glob<{ default: Component }>(['./reports/*.svx', './reports/*/*.svx']);
+  /** 同じ svx の原文。目次は frontmatter だけを読み、本体（と置く図の計算）は開いたときに読み込む。 */
+  const SVX_SOURCES = import.meta.glob<string>(['./reports/*.svx', './reports/*/*.svx'], { eager: true, query: '?raw', import: 'default' });
+  /** svx の原文の frontmatter（--- で囲んだ先頭の YAML）。 */
+  const frontmatter = (source: string) => parse(source.split(/^---$/m)[1] ?? '') as SvxMeta;
 
   /** パス ./reports/[<まとまり>/]<名前>.<拡張子> から report の名前と、まとまり（直下なら空）。 */
   function placeOf(path: string): { name: string; group: string } {
@@ -27,7 +32,7 @@
     return { name: parts.at(-1)!, group: parts.length > 1 ? parts[0]! : '' };
   }
   const svelteReports = Object.entries(SVELTE_REPORTS).map(([path, m]) => ({ ...placeOf(path), ...m.report, page: m.default }));
-  const svxReports = Object.entries(SVX_REPORTS).map(([path, m]) => ({ ...placeOf(path), ...m.metadata, page: m.default }));
+  const svxReports = Object.entries(SVX_REPORTS).map(([path, load]) => ({ ...placeOf(path), ...frontmatter(SVX_SOURCES[path]!), load }));
 
   /** 中継の URL（{ op, body } を POST すると API の口 op の答えを返す）。 */
   let { endpoint }: { endpoint: string } = $props();
@@ -132,13 +137,16 @@
 
     <div class="flex min-w-0 flex-col gap-6">
       {#if svxReport}
-        {@const SvxPage = svxReport.page}
         <header>
           <h2 class="!mt-0 font-mono">{#if svxReport.group}<span class="font-normal text-subtle">{svxReport.group}/</span>{/if}{svxReport.name}</h2>
           {#if svxReport.title}<p class="font-semibold">{svxReport.title}</p>{/if}
           {#if svxReport.author || svxReport.venue}<p class="note">{[svxReport.author, svxReport.venue].filter(Boolean).join('、')}</p>{/if}
         </header>
-        <article class="prose-column w-full min-w-0">{#key svxReport.name}<SvxPage />{/key}</article>
+        <article class="prose-column w-full min-w-0">
+          {#key svxReport.name}
+            {#await svxReport.load()}<p class="note">読み込んでいる。</p>{:then { default: SvxPage }}<SvxPage />{/await}
+          {/key}
+        </article>
         {#if svxReport.sources?.length}
           <section>
             <h3>原典</h3>

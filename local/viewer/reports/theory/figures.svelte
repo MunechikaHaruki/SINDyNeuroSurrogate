@@ -1,25 +1,23 @@
-<!-- svx の report theory（../theory.svx）が置く図。図の名前 name を受け、その場で計算する図を描く：Traub と KAM の式の図は kam.svelte、縮約との比較は comparison.svelte、足切りは screening.svelte、NEURO2026 で発表した形の 1 刻みは neuro2026.svelte。 -->
+<!-- svx の report theory（../theory.svx）が置く図。図の名前 name を受けて描く：発表した形の 1 刻みを mermaid で。回し直しの結果は Svelte の report（../neuro2026.svelte）がその場で読んで見せる。 -->
 <script lang="ts">
-  import Kam from './kam.svelte';
-  import Comparison from './comparison.svelte';
-  import Screening from './screening.svelte';
-  import Neuro2026 from './neuro2026.svelte';
+  import { mermaid } from '../../lib/draw/mermaid.ts';
 
+  /** 描く図の名前（../theory.svx の Figures の name）。 */
   let { name }: { name: string } = $props();
 
-  const KAM = ['criterion10', 'criterion11', 'sensitivity', 'slope', 'speed', 'steady', 'steadyCurrent'];
-  const COMPARISON = ['comparison', 'grouping', 'input', 'trajectory'];
-  const NEURO2026 = ['step'];
+  const step = `flowchart LR
+    z["潜在 z（5 本）"] -- decoder --> x["6 ゲート<br/>m n c a h b"]
+    ca["s r q χ<br/>物理のまま"] --> I["イオン電流 I_ion"]
+    x --> I
+    I --> dV["dV/dt"]
+    z --> theta["Θ(z, V)"]
+    dV -. V .-> theta
+    theta -- Ξ --> dz["dz/dt"]
+  `;
 </script>
 
-{#if KAM.includes(name)}
-  <Kam {name} />
-{:else if COMPARISON.includes(name)}
-  <Comparison {name} />
-{:else if name === 'screening'}
-  <Screening {name} />
-{:else if NEURO2026.includes(name)}
-  <Neuro2026 {name} />
+{#if name === 'step'}
+  <figure aria-label="NEURO2026 のモデルの 1 刻み" {@attach mermaid(step)}></figure>
 {:else}
-  <p class="panel caution">図 {name} は theory の図に無い</p>
+  <p class="panel caution">図 {name} は NEURO2026 の図に無い</p>
 {/if}

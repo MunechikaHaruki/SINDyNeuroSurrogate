@@ -1,7 +1,7 @@
 // Traub 単一区画の 11 状態系と、Kepler–Abbott–Marder 法で任意の群分けにまとめた縮約系。DOM に触らない。
 // 節は原著の順：Traub の元の系 → §2 等価電位 → §3 重みと整合性条件 → §6 縮約後の運動方程式 → 積分と比較。
 // 単一区画のパラメータと、三つの形に収まるレートは研究コードの Python と同じ traub.json（../../../../remote/neurosurrogate/physics/）から読む。
-// svx の report theory の図（隣の手法 kam.svelte、比較 comparison.svelte、足切り screening.svelte）がその場で計算するのに使う。Python との一致は隣の traub.test.ts が基準値で確かめる。
+// svx の report prior-work の図（隣の手法 kam.svelte、比較 comparison.svelte、足切り screening.svelte）がその場で計算するのに使う。Python との一致は隣の traub.test.ts が基準値で確かめる。
 //
 // 読み手は本人なので、式と 1 対 1 に読めることを速さや短さより優先する。
 // 状態は名前で読み書きし（Gates、Full、Reduced）、番号の並びは状態ベクトルとの出入口にだけ置く。

@@ -1,8 +1,8 @@
-<!-- svx の report theory（../theory.svx）の、縮約モデル群を足切りする図。figures.svelte が図の名前 name を渡し、その図を描く。計算は隣の TS の Traub（traub.ts）。 -->
+<!-- svx の report prior-work（../prior-work.svx）の、縮約モデル群を足切りする図。figures.svelte が図の名前 name を渡し、その図を描く。計算は隣の TS の Traub（traub.ts）。 -->
 <script lang="ts">
   import { equilibria, psiPartitions, type GateName, type Partition } from './traub.ts';
 
-  /** 描く図の名前（theory.svx の Figures の name）。 */
+  /** 描く図の名前（prior-work.svx の Figures の name）。 */
   let { name }: { name: string } = $props();
 
   /** 電位だけで動く 6 ゲート。s,r は Ca 系と一緒に元のまま残す。 */
