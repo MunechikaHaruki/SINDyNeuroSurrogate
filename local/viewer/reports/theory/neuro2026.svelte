@@ -1,6 +1,6 @@
 <!-- svx の report theory（../theory.svx）の NEURO2026 の節の図。図の名前 name を受けて描く：発表した形の 1 刻みを mermaid で。回し直しの結果は Svelte の report（../neuro2026.svelte）がその場で読んで見せる。 -->
 <script lang="ts">
-  import { mermaid } from '../../lib/mermaid.ts';
+  import { mermaid } from '../../lib/draw/mermaid.ts';
 
   /** 描く図の名前（../theory.svx の NEURO2026 の節の Figures の name）。 */
   let { name }: { name: string } = $props();

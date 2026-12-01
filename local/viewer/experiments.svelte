@@ -5,7 +5,7 @@
 <script lang="ts" module>
   import type { Experiments, ExperimentView } from '../../shared/api.ts';
   import { marked } from 'marked';
-  import Section from './lib/section.svelte';
+  import Section from './lib/draw/section.svelte';
 
   /** 実験のページが受け取るもの。実験（計算する機械が組んだ設定と組の状態。読み直すたびに入れ替わる）、run の数（増えたら読み直す）、比べ方の物差し。 */
   export type ExperimentProps = {

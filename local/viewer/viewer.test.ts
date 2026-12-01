@@ -1,4 +1,4 @@
-// ビューアの置き方の検査：ディレクトリは実験のページのタブの部品 runs/、report の reports/、画面に出ない仕組みの lib/ だけ。実験と report の名前は URL の # で重ならず、
+// ビューアの置き方の検査：ディレクトリは実験のページのタブの部品 runs/、report の reports/、画面に出ない仕組みと描く部品の lib/（app/・draw/・diagrams/）だけ。実験と report の名前は URL の # で重ならず、
 // Svelte の report は在る実験を読み、svx の report は道案内を持ち、実験のページのタブは run の置き場の名前で、
 // ビューアの外から引くのは口の型と元のモデルの物理定数と、local/package.json の依存だけ。
 import { expect, test } from 'bun:test';
@@ -6,7 +6,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import type { Plans } from '../../shared/spec.ts';
 import { parseAllDocuments } from 'yaml';
-import type { Report } from './lib/report.ts';
+import type { Report } from './lib/app/report.ts';
 
 /** run の置き場（runs/ の直下）の名前。タブの部品 runs/ はこの名前だけを置く。 */
 const KINDS = ['parts', 'models', 'inputs', 'bench'];
@@ -95,6 +95,12 @@ test('each Markdown report says what it shows in the description of its frontmat
     const [front] = parseAllDocuments(readFileSync(join(REPORTS, `${name}.svx`), 'utf8').split(/^---$/m)[1] ?? '').map(d => d.toJS() as { description?: unknown });
     expect(typeof front?.description === 'string' && front.description !== '', `reports/${name}.svx の frontmatter に description が無い`).toBe(true);
   }
+});
+
+test('lib/ holds only the directories app/ (the invisible machinery), draw/ (the drawing parts) and diagrams/ (the static diagrams)', () => {
+  const entries = readdirSync(join(import.meta.dir, 'lib'), { withFileTypes: true }).filter(e => e.name !== '.DS_Store');
+  expect(entries.filter(e => !e.isDirectory()).map(e => e.name), 'lib/ の直下にファイルを置かない').toEqual([]);
+  expect(entries.map(e => e.name).sort()).toEqual(['app', 'diagrams', 'draw']);
 });
 
 test('runs/ holds the tabs named after the places of runs (parts, models, inputs, bench)', () => {

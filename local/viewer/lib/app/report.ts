@@ -1,6 +1,6 @@
-// report の約束。Svelte の report（../reports/<名前>.svelte）は module で report（道案内の一文と、読む実験の id）を出し、
-// ビューアはその実験を計算する機械から読んで、書いた順に views として渡す。svx の report（../reports/[<まとまり>/]<名前>.svx）は人が書く文章で、置く図と計算は隣の <名前>/ の部品を import する。
-import type { Experiments, ExperimentView } from '../../../shared/api.ts';
+// report の約束。Svelte の report（../../reports/<名前>.svelte）は module で report（道案内の一文と、読む実験の id）を出し、
+// ビューアはその実験を計算する機械から読んで、書いた順に views として渡す。svx の report（../../reports/[<まとまり>/]<名前>.svx）は人が書く文章で、置く図と計算は隣の <名前>/ の部品を import する。
+import type { Experiments, ExperimentView } from '../../../../shared/api.ts';
 
 /** Svelte の report の宣言。description は左の目次に出す一文、experiments は読む実験の id。 */
 export type Report = { description: string; experiments: string[] };

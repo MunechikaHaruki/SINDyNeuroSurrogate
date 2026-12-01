@@ -10,13 +10,13 @@
   import { gammaCurves, keepsGamma, type GammaPoint } from './inputs.ts';
   import { rebuiltChart, ZOOMS } from './parts.svelte';
   import * as Plot from '@observablehq/plot';
-  import { axis, plot, PLOT_BASE, type Size } from '../lib/plot.ts';
-  import { PALETTE } from '../lib/palette.ts';
-  import { later, Selection, SETTLE } from '../lib/selection.svelte.ts';
-  import { ask } from '../lib/api.ts';
-  import { lineChart, pathChart, responseChart, seriesLegend, spikeRowChart, stimulusChart, valueExtent, type SpikeMark, type Trace } from '../lib/charts.ts';
-  import Card from '../lib/Card.svelte';
-  import { summaryValue } from '../lib/text.ts';
+  import { axis, plot, PLOT_BASE, type Size } from '../lib/draw/plot.ts';
+  import { PALETTE } from '../lib/draw/palette.ts';
+  import { later, Selection, SETTLE } from '../lib/app/selection.svelte.ts';
+  import { ask } from '../lib/app/api.ts';
+  import { lineChart, pathChart, responseChart, seriesLegend, spikeRowChart, stimulusChart, valueExtent, type SpikeMark, type Trace } from '../lib/draw/charts.ts';
+  import Card from '../lib/draw/Card.svelte';
+  import { summaryValue } from '../lib/draw/text.ts';
 
   let {
     view,

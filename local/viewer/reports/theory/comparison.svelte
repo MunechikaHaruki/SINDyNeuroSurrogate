@@ -1,8 +1,8 @@
 <!-- svx の report theory（../theory.svx）の、群分けを選んで縮約と比べる図。figures.svelte が図の名前 name を渡し、その図を描く。群分け・入力・積分の結果は state.svelte.ts の一つの状態を図の間で共有する。 -->
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { plot } from '../../lib/plot.ts';
-  import { lineChart } from '../../lib/charts.ts';
+  import { plot } from '../../lib/draw/plot.ts';
+  import { lineChart } from '../../lib/draw/charts.ts';
   import { input, initial, spikes } from './traub.ts';
   import { ALPHA0_OPTIONS, comparison as s, duration, firstFailures, groupingLabel, PANEL_GATES, partitionLabel, PHI_CANDIDATES, variableCount, verdictSummary, type Variable } from './state.svelte.ts';
 

@@ -1,5 +1,5 @@
 // 実験のページの bench のタブ（./bench.svelte）の GPU の実測の表の読み方。GPU の実測の答え（計算する機械がツールの出力から集めた行）を系列ごとにまとめ、表に出す値と文字に整える。
-import { ask } from '../lib/api.ts';
+import { ask } from '../lib/app/api.ts';
 import type { BenchRow, ExperimentView } from '../../../shared/api.ts';
 
 /** 系列 1 つの、モデルごとの GPU の実測の結果（bench は実測の名前）。dt は系列の刻み [ms]。 */

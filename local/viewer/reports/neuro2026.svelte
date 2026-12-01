@@ -1,7 +1,7 @@
 <!-- report。NEURO2026 で発表した形を今の研究コードで回し直した結果（実験 neuro2026-rerun）を、計算する機械からその場で読んで見せる（19 区画の soma を置き換えた系列、学習の系列でない最初の入力）：
   原系との差の表（掃引の点ごとの Γ、発火回数、山の高さの差、最後の山の時刻のずれ）と、点ごとの膜電位（原系と置換系）。発表した形の式と、発表時との比べの表は svx の report theory（theory.svx の NEURO2026 の節）にある。 -->
 <script lang="ts" module>
-  import type { Report } from '../lib/report.ts';
+  import type { Report } from '../lib/app/report.ts';
 
   export const report: Report = {
     description: 'NEURO2026 の形を回し直した結果を、発表時と同じ物差しで並べる',
@@ -11,11 +11,11 @@
 
 <script lang="ts">
   import type { InputsReply } from '../../../shared/api.ts';
-  import { lineChart } from '../lib/charts.ts';
-  import { plot } from '../lib/plot.ts';
-  import Card from '../lib/Card.svelte';
-  import { ask } from '../lib/api.ts';
-  import type { ReportProps } from '../lib/report.ts';
+  import { lineChart } from '../lib/draw/charts.ts';
+  import { plot } from '../lib/draw/plot.ts';
+  import Card from '../lib/draw/Card.svelte';
+  import { ask } from '../lib/app/api.ts';
+  import type { ReportProps } from '../lib/app/report.ts';
 
   let { views, version, measures }: ReportProps = $props();
   const view = $derived(views[0]!);

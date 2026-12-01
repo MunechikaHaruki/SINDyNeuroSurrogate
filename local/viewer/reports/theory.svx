@@ -6,7 +6,7 @@ sources:
 ---
 
 <script>
-  import Figure from '../lib/figure.svelte';
+  import Figure from '../lib/draw/figure.svelte';
   import Figures from './theory/figures.svelte';
 </script>
 

@@ -2,7 +2,7 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import type { ExperimentView } from '../../../shared/api.ts';
-  import Card from '../lib/Card.svelte';
+  import Card from '../lib/draw/Card.svelte';
   import { baseOf, bytes, cellCountsOf, loadBenches, ratio, rowOf, stateCount, times, type SeriesBench } from './bench.ts';
 
   let { view, version }: { view: ExperimentView; version: number } = $props();

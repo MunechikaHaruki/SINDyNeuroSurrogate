@@ -2,9 +2,9 @@
   原系との比べ（入力の系列での発火の一致）はこのモデルの run に無いので、入力の部品（inputs.svelte）が持ち、ここは入力の名前だけ。 -->
 <script lang="ts">
   import type { ExperimentView, ModelsReply } from '../../../shared/api.ts';
-  import { later, SETTLE } from '../lib/selection.svelte.ts';
-  import Card from '../lib/Card.svelte';
-  import { ask } from '../lib/api.ts';
+  import { later, SETTLE } from '../lib/app/selection.svelte.ts';
+  import Card from '../lib/draw/Card.svelte';
+  import { ask } from '../lib/app/api.ts';
 
   let { view, model, version }: { view: ExperimentView; model: string; version: number } = $props();
   /** このモデルが学習した入力（学習の系列）。 */

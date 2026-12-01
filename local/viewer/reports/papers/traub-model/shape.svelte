@@ -3,7 +3,7 @@
   import { Canvas, T } from '@threlte/core';
   import { HTML, OrbitControls } from '@threlte/extras';
   import * as THREE from 'three';
-  import { PALETTE } from '../../../lib/palette.ts';
+  import { PALETTE } from '../../../lib/draw/palette.ts';
   import { clamp, equivalentCylinders, pyramidalCell, type Part } from './shape.ts';
 
   /** 描く図の名前（項目の figure）。 */

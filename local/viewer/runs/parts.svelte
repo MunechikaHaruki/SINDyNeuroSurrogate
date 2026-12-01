@@ -9,15 +9,15 @@
   /** 学習器の中で開いているタブ。学習器や実験を移っても保つ。 */
   const stage = $state<{ tab: 'compressor' | 'rhs' }>({ tab: 'compressor' });
   import type { ExperimentView, GateField, GateRebuild, PartsReply, RhsField } from '../../../shared/api.ts';
-  import { ask } from '../lib/api.ts';
-  import { later, SETTLE, span } from '../lib/selection.svelte.ts';
+  import { ask } from '../lib/app/api.ts';
+  import { later, SETTLE, span } from '../lib/app/selection.svelte.ts';
   import * as Plot from '@observablehq/plot';
-  import { lineChart } from '../lib/charts.ts';
-  import { math } from '../lib/tex.ts';
-  import { axis, plot, PLOT_BASE, type Size } from '../lib/plot.ts';
-  import { PALETTE, SERIES } from '../lib/palette.ts';
-  import Card from '../lib/Card.svelte';
-  import { summaryValue } from '../lib/text.ts';
+  import { lineChart } from '../lib/draw/charts.ts';
+  import { math } from '../lib/draw/tex.ts';
+  import { axis, plot, PLOT_BASE, type Size } from '../lib/draw/plot.ts';
+  import { PALETTE, SERIES } from '../lib/draw/palette.ts';
+  import Card from '../lib/draw/Card.svelte';
+  import { summaryValue } from '../lib/draw/text.ts';
   import { equationTex, gateColor, gateDomain, gridEdges, pcaTex, levelsOn, spaceOn, WIDTHS, windowOf, arcTicks, flatRows, symmetricLimit } from './parts.ts';
 
   /**
