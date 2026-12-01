@@ -13,7 +13,7 @@ graphify-out/
 .DS_Store
 **/.DS_Store
 # 実験の結果 (remote/orchestrate/orchestrate.ts が runs/<ハッシュ>/ に置く)
-runs/
+/runs/
 # remote.sh が送ったコードの版
 .code-version
 # 手元の TS の依存 (local/package.json と local/bun.lock が固定する)

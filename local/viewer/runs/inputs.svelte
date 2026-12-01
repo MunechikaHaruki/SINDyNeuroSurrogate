@@ -253,7 +253,7 @@
 
 {#snippet picker(choice: Choice, title: string, set: (models: string[]) => void)}
   {@const flip = (match: (p: Pickable) => boolean, on: boolean) => set(toggleAll(choice.models, choice.state(match).all, on))}
-  <fieldset class="control basis-full">
+  <fieldset class="control flex-[2]">
     <legend>{title}：減らした状態の数と群分け</legend>
     {#each choice.rows as row (row.n)}
       {@const whole = choice.state(p => p.reduced === row.n)}
@@ -268,7 +268,7 @@
       </div>
     {/each}
   </fieldset>
-  <fieldset class="control basis-full">
+  <fieldset class="control">
     <legend>{title}：仕方</legend>
     <div>
       {#each choice.methods as m (m)}
@@ -277,7 +277,7 @@
       {/each}
     </div>
   </fieldset>
-  <p class="note basis-full">選んでいる列 {choice.models.length} 本。</p>
+  <p class="note w-full !m-0">選んでいる列 {choice.models.length} 本。</p>
 {/snippet}
 
 {#if typeof reply === 'string'}
@@ -317,16 +317,17 @@
       {#if typeof scores === 'object'}
         {@const top = criterionTop(scores)}
         {@const c = thinning.criterion ?? top}
+        {@const counts = [...new Set(scores.columns.map(c => c.reduced))].sort((x, y) => x - y)}
+        {@const shownCounts = thinning.reduced ?? counts}
+        <div class="flex w-full flex-wrap items-end gap-x-6 gap-y-3">
         <label class="control"
-          ><span>掃引の全部の点で Γ ≥ <output>{thinning.gamma <= -1 ? '間引かない' : thinning.gamma.toFixed(2)}</output></span>
+          ><span>掃引の全部の点で Γ ≥ <output class="whitespace-nowrap">{thinning.gamma <= -1 ? '間引かない' : thinning.gamma.toFixed(2)}</output></span>
           <input type="range" min="-1" max="1" step="0.05" bind:value={thinning.gamma} /></label
         >
         <label class="control"
-          ><span>KAM の式(10)の左辺 ≤ <output>{c >= top ? '間引かない' : c.toFixed(2)}</output></span>
+          ><span>KAM の式(10)の左辺 ≤ <output class="whitespace-nowrap">{c >= top ? '間引かない' : c.toFixed(2)}</output></span>
           <input type="range" min="0" max={top} step="0.01" value={c} oninput={e => (thinning.criterion = Number(e.currentTarget.value))} /></label
         >
-        {@const counts = [...new Set(scores.columns.map(c => c.reduced))].sort((x, y) => x - y)}
-        {@const shownCounts = thinning.reduced ?? counts}
         <fieldset class="control">
           <legend>減らした状態の数</legend>
           <div>
@@ -335,11 +336,12 @@
             {/each}
           </div>
         </fieldset>
+        </div>
       {/if}
       {#if pickable.length > 0}
-        {@render picker(choose(pickable, overlayPicked), '下で重ねるモデル', models => (overlayPicked = models))}
-        <label class="control basis-full"
-          >下で詳しく見るモデル（1 組・model） <select value={pairModel} onchange={e => (chosen = e.currentTarget.value)}>
+        <div class="flex w-full flex-wrap items-start gap-x-6 gap-y-3">{@render picker(choose(pickable, overlayPicked), '下で重ねるモデル', models => (overlayPicked = models))}</div>
+        <label class="control w-full"
+          ><span>下で詳しく見るモデル（1 組・model）</span> <select value={pairModel} onchange={e => (chosen = e.currentTarget.value)}>
             {#each overlay as model (model)}<option value={model}>{model}</option>{/each}
           </select></label
         >
