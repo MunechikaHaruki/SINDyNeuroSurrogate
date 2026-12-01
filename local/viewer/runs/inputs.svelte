@@ -29,7 +29,7 @@
     input: string;
     version: number;
     measures: Experiments['measures'];
-    /** 詳しく見るモデル（元の発火を保つかで選んだもの）の名前を外へ渡す。実験のページが models と parts のタブで使う。 */
+    /** 詳しく見るモデル（元の発火を保つかで選んだもの）の名前を外へ渡す。実験のページが model のタブで使う。 */
     focused?: string;
   } = $props();
 
@@ -339,7 +339,7 @@
       {#if pickable.length > 0}
         {@render picker(choose(pickable, overlayPicked), '下で重ねるモデル', models => (overlayPicked = models))}
         <label class="control basis-full"
-          >下で詳しく見るモデル（1 組・models・parts） <select value={pairModel} onchange={e => (chosen = e.currentTarget.value)}>
+          >下で詳しく見るモデル（1 組・model） <select value={pairModel} onchange={e => (chosen = e.currentTarget.value)}>
             {#each overlay as model (model)}<option value={model}>{model}</option>{/each}
           </select></label
         >

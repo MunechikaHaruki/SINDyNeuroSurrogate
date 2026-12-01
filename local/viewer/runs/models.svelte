@@ -1,4 +1,4 @@
-<!-- モデル 1 本（runs/models/<モデル>/）の部品。実験のページが models のタブに置く。モデルの run が持つものだけを出す：組み立て（細胞・形・膜電位へ吸収したゲートと、組んだ学習器と学習した入力の名前）と、組んだ 1 刻みの演算の回数。
+<!-- モデル 1 本（runs/models/<モデル>/）の部品。実験のページが model のタブの上に置く。モデルの run が持つものだけを出す：組み立て（cell type・形・膜電位へ吸収したゲートと、組んだ学習器と学習した入力の名前）と、組んだ 1 刻みの演算の回数。
   原系との比べ（入力の系列での発火の一致）はこのモデルの run に無いので、入力の部品（inputs.svelte）が持ち、ここは入力の名前だけ。 -->
 <script lang="ts">
   import type { ExperimentView, ModelsReply } from '../../../shared/api.ts';
@@ -37,19 +37,19 @@
   <Card kicker="モデル" title="組み立て" subtitle={`${r.run.state}・${r.run.run}`}>
     <table>
       <tbody>
-        <tr><th scope="row" class="pr-4 !text-left">細胞</th><td class="font-mono">{r.cell}</td></tr>
+        <tr><th scope="row" class="pr-4 !text-left">cell type</th><td class="font-mono">{r.cell}</td></tr>
         <tr><th scope="row" class="pr-4 !text-left">形</th><td class="font-mono">{r.form}</td></tr>
         <tr><th scope="row" class="pr-4 !text-left">膜電位へ吸収</th><td class="font-mono">{r.absorbed.length > 0 ? r.absorbed.join('・') : '無し'}</td></tr>
         {#if train}<tr><th scope="row" class="pr-4 !text-left">学習した入力</th><td><span class="font-mono">{train}</span></td></tr>{/if}
         <tr
-          ><th scope="row" class="pr-4 !text-left">parts</th><td
+          ><th scope="row" class="pr-4 !text-left">学習器</th><td
             >{#each r.parts as name, i (name)}{#if i > 0}・{/if}<span class="font-mono">{name}</span>{/each}</td
           ></tr
         >
       </tbody>
     </table>
     {#snippet info()}
-      <p>学習器の中身（KAM の重みと式(10)も）は parts のタブにある。</p>
+      <p>学習器の中身（KAM の重みと式(10)も）は、このカードの下で学習器を選んで見る。</p>
     {/snippet}
   </Card>
 

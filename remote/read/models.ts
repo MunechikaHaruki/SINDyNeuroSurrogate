@@ -1,4 +1,4 @@
-// モデル（runs/models/<モデル>/）の答え。モデルの run だけを読む：組み立て（spec の細胞・形・吸収と、組んだ学習器）と、組んだ 1 刻みの演算の回数（summary.json）。
+// モデル（runs/models/<モデル>/）の答え。モデルの run だけを読む：組み立て（spec の cell type・形・吸収と、組んだ学習器）と、組んだ 1 刻みの演算の回数（summary.json）。
 // 群ごとの縮約の中身（KAM の重みと式(10)も）は学習器の答え（parts.ts）が持つ。
 import type { CostRow, ModelsReply, ModelsRequest } from '../../shared/api.ts';
 import { RUN } from '../../shared/runs.ts';
