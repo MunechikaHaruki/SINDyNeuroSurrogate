@@ -9,7 +9,7 @@ affiliation: "Brandeis University 生物学科・物理学科、Center for Compl
 ---
 
 <script>
-  import Figure from '../lib/figure.svelte';
+  import Figure from '../../lib/figure.svelte';
   import Figures from './kepler-abbott-marder/figures.svelte';
 </script>
 

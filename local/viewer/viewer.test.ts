@@ -35,11 +35,17 @@ function sources(): string[] {
     .map(e => join(e.parentPath, e.name));
 }
 
-/** reports/ の直下の、拡張子 ext の report の名前。 */
-const reportsOf = (ext: string) =>
-  readdirSync(REPORTS)
-    .filter(f => f.endsWith(ext))
-    .map(f => f.slice(0, -ext.length));
+/** svx の report を束ねるまとまり：reports/ の直下で、svx を持つディレクトリ。 */
+const groups = () =>
+  readdirSync(REPORTS, { withFileTypes: true })
+    .filter(e => e.isDirectory() && readdirSync(join(REPORTS, e.name)).some(f => f.endsWith('.svx')))
+    .map(e => e.name);
+
+/** 拡張子 ext の report の、reports/ からのパス（拡張子なし）。svx はまとまりの中も数える。 */
+const reportsOf = (ext: string) => [
+  ...readdirSync(REPORTS).filter(f => f.endsWith(ext)).map(f => f.slice(0, -ext.length)),
+  ...(ext === '.svx' ? groups().flatMap(g => readdirSync(join(REPORTS, g)).filter(f => f.endsWith(ext)).map(f => `${g}/${f.slice(0, -ext.length)}`)) : []),
+];
 
 /** Svelte の report の module の report。 */
 function svelteReport(name: string): Report {
@@ -54,16 +60,22 @@ test('the directories are the tabs runs/, the reports reports/ and the invisible
   expect(dirs.map(e => e.name).sort()).toEqual(['lib', 'reports', 'runs']);
 });
 
-test('reports/ holds Svelte reports, Markdown reports and the figure directories of Markdown reports only', () => {
+test('reports/ holds Svelte reports, Markdown reports, their figure directories and one level of groups of Markdown reports only', () => {
   const svx = reportsOf('.svx');
   for (const entry of readdirSync(REPORTS, { withFileTypes: true }).filter(e => e.name !== '.DS_Store')) {
-    if (entry.isDirectory()) expect(svx, `reports/${entry.name}/ は svx の report の図と計算でない`).toContain(entry.name);
+    if (entry.isDirectory() && groups().includes(entry.name)) {
+      for (const inner of readdirSync(join(REPORTS, entry.name), { withFileTypes: true }).filter(e => e.name !== '.DS_Store')) {
+        const at = `${entry.name}/${inner.name}`;
+        if (inner.isDirectory()) expect(svx, `reports/${at}/ は svx の report の図と計算でない`).toContain(at);
+        else expect(inner.name, `reports/${at} は svx の report でない`).toMatch(/\.svx$/);
+      }
+    } else if (entry.isDirectory()) expect(svx, `reports/${entry.name}/ は svx の report の図と計算でない`).toContain(entry.name);
     else expect(entry.name, `reports/${entry.name} は report でない`).toMatch(/\.(svelte|svx)$/);
   }
 });
 
 test('experiments, Svelte reports and Markdown reports have different names, so the # of the URL opens one thing', () => {
-  const all = [...PLANS.experiments.map(e => e.id), ...reportsOf('.svelte'), ...reportsOf('.svx'), 'all'];
+  const all = [...PLANS.experiments.map(e => e.id), ...reportsOf('.svelte'), ...reportsOf('.svx').map(p => p.split('/').at(-1)!), ...groups(), 'all'];
   expect(all.filter((n, i) => all.indexOf(n) !== i)).toEqual([]);
 });
 

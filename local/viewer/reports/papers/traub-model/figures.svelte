@@ -1,9 +1,9 @@
 <!-- svx の report traub-model（../traub-model.svx）が置く図。図の名前 name を受け、その図（操作欄とグラフ）を描く。計算は model.ts。 -->
 <script lang="ts">
-  import { tex } from '../../lib/tex.ts';
-  import { plot } from '../../lib/plot.ts';
-  import { lineChart } from '../../lib/charts.ts';
-  import { matrixTable } from '../../lib/matrix.ts';
+  import { tex } from '../../../lib/tex.ts';
+  import { plot } from '../../../lib/plot.ts';
+  import { lineChart } from '../../../lib/charts.ts';
+  import { matrixTable } from '../../../lib/matrix.ts';
   import { DENSITY, GATES, REST, V_DOMAIN, gateTraces, orderGates, steady, timeConstant, type Gate } from './model.ts';
 
   /** 描く図の名前（.paper.yaml の figure）。 */

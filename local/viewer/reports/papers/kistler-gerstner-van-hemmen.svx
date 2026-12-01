@@ -9,7 +9,7 @@ affiliation: "ミュンヘン工科大学 物理学科 理論物理学研究所"
 ---
 
 <script>
-  import Figure from '../lib/figure.svelte';
+  import Figure from '../../lib/figure.svelte';
   import Figures from './kistler-gerstner-van-hemmen/figures.svelte';
 </script>
 

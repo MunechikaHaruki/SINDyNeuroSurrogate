@@ -1,7 +1,8 @@
 <!--
   ビューアの入口と左の目次。置く画面は endpoint（中継の URL。./lib/api.ts）を渡して、このコンポーネントを置くだけにする。
   ディレクトリは画面と一対一：experiments は ./experiments.svelte（宣言 config/experiments.yaml の実験 1 つのページ。タブの部品は run の置き場と同じ名前で ./runs/）、
-  reports は ./reports/（実験から結果を抜き出す Svelte の report <名前>.svelte と、人が文章を書く svx の report <名前>.svx。svx の report が置く図と計算は同じ名前のディレクトリ <名前>/）。
+  reports は ./reports/（実験から結果を抜き出す Svelte の report <名前>.svelte と、人が文章を書く svx の report <名前>.svx。svx の report が置く図と計算は同じ名前のディレクトリ <名前>/。
+  svx の report は一段のディレクトリ <まとまり>/ に束ねてよく、目次はまとまりごとに字下げして並べる）。
   画面に出ない仕組み（API への口、URL の # の読み取り、描く部品、report の約束）は ./lib/。
   URL の # で開くものを選ぶ：無いか当たらなければ最初の実験、#<実験の id> で実験、#<report の名前> で report。
   目次と実験は API が組んで返し、ビューアは宣言も run の形も読まない。目次と開いているものは 5 秒ごとに読み直し、
@@ -17,13 +18,16 @@
 
   /** Svelte の report ./reports/<名前>.svelte。module の report が道案内の一文と読む実験を出す。 */
   const SVELTE_REPORTS = import.meta.glob<{ default: Component<ReportProps>; report: Report }>('./reports/*.svelte', { eager: true });
-  /** svx の report ./reports/<名前>.svx。frontmatter は metadata（道案内 description と書誌）。 */
-  const SVX_REPORTS = import.meta.glob<{ default: Component; metadata: SvxMeta }>('./reports/*.svx', { eager: true });
+  /** svx の report ./reports/<名前>.svx と ./reports/<まとまり>/<名前>.svx。frontmatter は metadata（道案内 description と書誌）。 */
+  const SVX_REPORTS = import.meta.glob<{ default: Component; metadata: SvxMeta }>(['./reports/*.svx', './reports/*/*.svx'], { eager: true });
 
-  /** パス ./reports/<名前>.<拡張子> から report の名前。 */
-  const nameOf = (path: string) => path.replace(/^\.\/reports\/|\.(svelte|svx)$/g, '');
-  const svelteReports = Object.entries(SVELTE_REPORTS).map(([path, m]) => ({ name: nameOf(path), ...m.report, page: m.default }));
-  const svxReports = Object.entries(SVX_REPORTS).map(([path, m]) => ({ name: nameOf(path), ...m.metadata, page: m.default }));
+  /** パス ./reports/[<まとまり>/]<名前>.<拡張子> から report の名前と、まとまり（直下なら空）。 */
+  function placeOf(path: string): { name: string; group: string } {
+    const parts = path.replace(/^\.\/reports\/|\.(svelte|svx)$/g, '').split('/');
+    return { name: parts.at(-1)!, group: parts.length > 1 ? parts[0]! : '' };
+  }
+  const svelteReports = Object.entries(SVELTE_REPORTS).map(([path, m]) => ({ ...placeOf(path), ...m.report, page: m.default }));
+  const svxReports = Object.entries(SVX_REPORTS).map(([path, m]) => ({ ...placeOf(path), ...m.metadata, page: m.default }));
 
   /** 中継の URL（{ op, body } を POST すると API の口 op の答えを返す）。 */
   let { endpoint }: { endpoint: string } = $props();
@@ -87,10 +91,14 @@
     return `${counts.join(' ')} ${time}`;
   }
 
-  /** 左の目次の二つ。宣言の実験をそのまま見る experiments と、Svelte と svx の report を名前の順にまとめた reports。 */
+  /** 左の目次の二つ。宣言の実験をそのまま見る experiments と、Svelte と svx の report を、直下を先に、まとまりごとに名前の順に並べた reports。 */
   const layers = $derived([
-    { title: 'experiments', note: '宣言の実験をそのまま見る', items: (nav?.experiments ?? []).map(e => ({ name: e.id, description: e.description, note: rerunText(e.rerun) })) },
-    { title: 'reports', note: '実験から結果をまとめる', items: [...svelteReports, ...svxReports].sort((a, b) => a.name.localeCompare(b.name)) },
+    { title: 'experiments', note: '宣言の実験をそのまま見る', items: (nav?.experiments ?? []).map(e => ({ name: e.id, group: '', description: e.description, note: rerunText(e.rerun) })) },
+    {
+      title: 'reports',
+      note: '実験から結果をまとめる',
+      items: [...svelteReports, ...svxReports].sort((a, b) => a.group.localeCompare(b.group) || a.name.localeCompare(b.name)),
+    },
   ]);
 
   /** 開いているものの実験が読めているか。 */
@@ -106,9 +114,12 @@
         <section>
           <h3>{layer.title} <small class="font-normal text-neutral">{layer.note}</small></h3>
           <ol class="flex flex-col gap-0.5 text-sm">
-            {#each layer.items as item (item.name)}
+            {#each layer.items as item, k (item.name)}
               {@const on = item.name === opened}
-              <li>
+              {#if item.group && item.group !== layer.items[k - 1]?.group}
+                <li class="mt-1.5 px-2 font-mono text-xs text-subtle">{item.group}/</li>
+              {/if}
+              <li class={item.group ? 'ml-3 border-l border-line pl-1' : ''}>
                 <a href={`#${item.name}`} title={item.description || undefined} class={['block rounded-md px-2 py-1 font-mono leading-6', on ? 'bg-green/10 font-semibold text-green' : 'text-ink hover:bg-line/40']}
                   >{item.name}{#if 'note' in item && item.note}<small class="-mx-2 block overflow-hidden px-0.5 font-sans text-[9px] leading-4 font-normal tracking-tighter text-ellipsis whitespace-nowrap text-subtle">{item.note}</small>{/if}</a
                 >
@@ -123,7 +134,7 @@
       {#if svxReport}
         {@const SvxPage = svxReport.page}
         <header>
-          <h2 class="!mt-0 font-mono">{svxReport.name}</h2>
+          <h2 class="!mt-0 font-mono">{#if svxReport.group}<span class="font-normal text-subtle">{svxReport.group}/</span>{/if}{svxReport.name}</h2>
           {#if svxReport.title}<p class="font-semibold">{svxReport.title}</p>{/if}
           {#if svxReport.author || svxReport.venue}<p class="note">{[svxReport.author, svxReport.venue].filter(Boolean).join('、')}</p>{/if}
         </header>

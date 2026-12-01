@@ -9,7 +9,7 @@ affiliation: "IBM T. J. Watson 研究所、コロンビア大学、ニューヨ�
 ---
 
 <script>
-  import Figure from '../lib/figure.svelte';
+  import Figure from '../../lib/figure.svelte';
   import Figures from './traub-model/figures.svelte';
 </script>
 

@@ -1,7 +1,7 @@
 <!-- svx の report kepler-abbott-marder（../kepler-abbott-marder.svx）が置く図。図の名前 name を受け、その図（操作欄とグラフ）を描く。計算は model.ts。 -->
 <script lang="ts">
-  import { plot } from '../../lib/plot.ts';
-  import { lineChart } from '../../lib/charts.ts';
+  import { plot } from '../../../lib/plot.ts';
+  import { lineChart } from '../../../lib/charts.ts';
   import * as model from './model.ts';
 
   /** 描く図の名前（.paper.yaml の figure）。 */
