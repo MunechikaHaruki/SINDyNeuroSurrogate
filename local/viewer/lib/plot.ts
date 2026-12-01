@@ -3,7 +3,7 @@
 //   <div {@attach plot(({ width }) => Plot.plot({ ...PLOT_BASE, width, marks: [Plot.dot(points, { x: 'x', y: 'y' })] }))}></div>
 //
 // 図は読んだ状態が変わるか、幅が変わると描き直す。高さの目安は CSS 変数 --plot-height（置いた画面が決める）。
-// 地の書式は PLOT_BASE、補助線は guideMarks。決まった形の図（折れ線、平面、ラスター、符号の棒）は resources/formal/renderer/charts.ts。
+// 地の書式は PLOT_BASE、補助線は guideMarks。決まった形の図（折れ線、平面、ラスター、符号の棒）は ./charts.ts。
 import * as Plot from '@observablehq/plot';
 import type { Attachment } from 'svelte/attachments';
 import { PALETTE } from './palette.ts';

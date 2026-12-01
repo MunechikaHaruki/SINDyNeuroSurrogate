@@ -1,9 +1,9 @@
 <!--
   ビューアの入口と左の目次。置く画面は endpoint（中継の URL。./lib/api.ts）を渡して、このコンポーネントを置くだけにする。
   ディレクトリは画面と一対一：experiments は ./experiments.svelte（宣言 config/experiments.yaml の実験 1 つのページ。タブの部品は run の置き場と同じ名前で ./runs/）、
-  reports は ./reports/（実験から結果を抜き出す Svelte の report <名前>.svelte と、YAML で書く report <名前>.yaml。YAML の report の図と計算は同じ名前のディレクトリ <名前>/）。
-  画面に出ない仕組み（API への口、URL の # の読み取り、描く部品、report の約束、YAML の report を描く処理）は ./lib/。
-  URL の # で開くものを選ぶ：無いか当たらなければ最初の実験、#<実験の id> で実験、#<report の名前> で report（YAML の report の中の飛び先は #<名前>/<飛び先>）。
+  reports は ./reports/（実験から結果を抜き出す Svelte の report <名前>.svelte と、人が文章を書く svx の report <名前>.svx。svx の report が置く図と計算は同じ名前のディレクトリ <名前>/）。
+  画面に出ない仕組み（API への口、URL の # の読み取り、描く部品、report の約束）は ./lib/。
+  URL の # で開くものを選ぶ：無いか当たらなければ最初の実験、#<実験の id> で実験、#<report の名前> で report。
   目次と実験は API が組んで返し、ビューアは宣言も run の形も読まない。目次と開いているものは 5 秒ごとに読み直し、
   run が増えたときだけ図の答えを忘れて読み直させる（version）。置き方は ./viewer.test.ts が確かめる。
 -->
@@ -12,27 +12,18 @@
   import { hash as readHash } from './lib/hash.svelte.ts';
   import { call, connect, forget } from './lib/api.ts';
   import type { Experiments, ExperimentView, Rerun } from '../../shared/api.ts';
-  import type { Report, ReportProps } from './lib/report.ts';
+  import type { SvxMeta, Report, ReportProps } from './lib/report.ts';
   import Experiment from './experiments.svelte';
-  import Page from './lib/yaml-page.svelte';
-  import { parsePage } from './lib/yaml-page.ts';
 
   /** Svelte の report ./reports/<名前>.svelte。module の report が道案内の一文と読む実験を出す。 */
   const SVELTE_REPORTS = import.meta.glob<{ default: Component<ReportProps>; report: Report }>('./reports/*.svelte', { eager: true });
-  /** YAML の report ./reports/<名前>.yaml（宣言の文字列）。 */
-  const YAML_REPORTS = import.meta.glob<string>('./reports/*.yaml', { eager: true, query: '?raw', import: 'default' });
-  /** YAML の report の図 ./reports/<名前>/figures.svelte（図の名前 name を受けて描く）。 */
-  const FIGURES = import.meta.glob<{ default: Component<{ name: string }> }>('./reports/*/figures.svelte', { eager: true });
+  /** svx の report ./reports/<名前>.svx。frontmatter は metadata（道案内 description と書誌）。 */
+  const SVX_REPORTS = import.meta.glob<{ default: Component; metadata: SvxMeta }>('./reports/*.svx', { eager: true });
 
   /** パス ./reports/<名前>.<拡張子> から report の名前。 */
-  const nameOf = (path: string) => path.replace(/^\.\/reports\/|\.(svelte|yaml)$/g, '');
+  const nameOf = (path: string) => path.replace(/^\.\/reports\/|\.(svelte|svx)$/g, '');
   const svelteReports = Object.entries(SVELTE_REPORTS).map(([path, m]) => ({ name: nameOf(path), ...m.report, page: m.default }));
-  const yamlReports = Object.entries(YAML_REPORTS).map(([path, source]) => ({
-    name: nameOf(path),
-    description: parsePage(source).description,
-    source,
-    figures: FIGURES[`./reports/${nameOf(path)}/figures.svelte`]?.default,
-  }));
+  const svxReports = Object.entries(SVX_REPORTS).map(([path, m]) => ({ name: nameOf(path), ...m.metadata, page: m.default }));
 
   /** 中継の URL（{ op, body } を POST すると API の口 op の答えを返す）。 */
   let { endpoint }: { endpoint: string } = $props();
@@ -52,13 +43,13 @@
 
   /** URL の # の頭（実験の id か report の名前）。どれにも当たらなければ最初の実験。 */
   function openedOf(current: Experiments | null, head: string): string {
-    const known = current?.experiments.some(e => e.id === head) || [...svelteReports, ...yamlReports].some(r => r.name === head);
+    const known = current?.experiments.some(e => e.id === head) || [...svelteReports, ...svxReports].some(r => r.name === head);
     return known ? head : (current?.experiments[0]?.id ?? head);
   }
   const opened = $derived(openedOf(nav, readHash().split('/')[0]));
   const experiment = $derived(nav?.experiments.find(e => e.id === opened));
   const svelteReport = $derived(svelteReports.find(r => r.name === opened));
-  const yamlReport = $derived(yamlReports.find(r => r.name === opened));
+  const svxReport = $derived(svxReports.find(r => r.name === opened));
 
   /** # の頭が読む実験の id。 */
   function wanted(current: Experiments, head: string): string[] {
@@ -96,10 +87,10 @@
     return `${counts.join(' ')} ${time}`;
   }
 
-  /** 左の目次の二つ。宣言の実験をそのまま見る experiments と、Svelte と YAML の report を名前の順にまとめた reports。 */
+  /** 左の目次の二つ。宣言の実験をそのまま見る experiments と、Svelte と svx の report を名前の順にまとめた reports。 */
   const layers = $derived([
     { title: 'experiments', note: '宣言の実験をそのまま見る', items: (nav?.experiments ?? []).map(e => ({ name: e.id, description: e.description, note: rerunText(e.rerun) })) },
-    { title: 'reports', note: '実験から結果をまとめる', items: [...svelteReports, ...yamlReports].sort((a, b) => a.name.localeCompare(b.name)) },
+    { title: 'reports', note: '実験から結果をまとめる', items: [...svelteReports, ...svxReports].sort((a, b) => a.name.localeCompare(b.name)) },
   ]);
 
   /** 開いているものの実験が読めているか。 */
@@ -129,14 +120,24 @@
     </aside>
 
     <div class="flex min-w-0 flex-col gap-6">
-      {#if yamlReport}
-        <h2 class="!mt-0 font-mono">{yamlReport.name}</h2>
-        <Page source={yamlReport.source} id={yamlReport.name}>
-          {#snippet figure(name: string)}
-            {@const Draw = yamlReport.figures}
-            {#if Draw}<Draw {name} />{:else}<p class="note">図 {name} を描く reports/{yamlReport.name}/figures.svelte が無い。</p>{/if}
-          {/snippet}
-        </Page>
+      {#if svxReport}
+        {@const SvxPage = svxReport.page}
+        <header>
+          <h2 class="!mt-0 font-mono">{svxReport.name}</h2>
+          {#if svxReport.title}<p class="font-semibold">{svxReport.title}</p>{/if}
+          {#if svxReport.author || svxReport.venue}<p class="note">{[svxReport.author, svxReport.venue].filter(Boolean).join('、')}</p>{/if}
+        </header>
+        <article class="prose-column w-full min-w-0">{#key svxReport.name}<SvxPage />{/key}</article>
+        {#if svxReport.sources?.length}
+          <section>
+            <h3>原典</h3>
+            <ul>
+              {#each svxReport.sources as s (s)}
+                <li><a href={s.startsWith('10.') ? `https://doi.org/${s}` : s}>{s}</a></li>
+              {/each}
+            </ul>
+          </section>
+        {/if}
       {:else if !nav}
         <p class="note">目次を読んでいる。</p>
       {:else if experiment}

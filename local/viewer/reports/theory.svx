@@ -1,0 +1,344 @@
+---
+description: "Traub の単一区画の式と KAM の導出、NEURO2026 で発表した形。その場で計算する図"
+sources:
+  - "10.1073/pnas.1906995116"
+  - "10.1152/jn.1991.66.2.635"
+---
+
+<script>
+  import Figure from '../lib/figure.svelte';
+  import Figures from './theory/figures.svelte';
+</script>
+
+## Membrane and Currents
+
+$$
+C\dot V = I_{\text{ext}}(t) - I_{\text{ion}}, \qquad I_{\text{ion}} = I_{\text L}+I_{\text{Na}}+I_{\text{Ca}}+I_{\text{DR}}+I_{\text A}+I_{\text{AHP}}+I_{\text C}
+$$
+
+[Traub の CA3 ニューロンモデル](https://doi.org/10.1152/jn.1991.66.2.635) の局所の膜方程式を細胞体のパラメータで使い、外部電流だけで駆動する一つの膜を扱う。状態は膜電位 $V$、電位で動く 8 つのゲート、Ca 系 $\chi, q$ の 11 個である。外向き電流を正とし、電流は µA/cm²、$C = 3$ µF/cm² の密度で書く。
+
+| 電流 | 式 | g (mS/cm²) | 逆転電位 (mV) |
+| --- | --- | --- | --- |
+| $I_{\text L}$ リーク | $g_{\text L}(V-E_{\text L})$ | 0.1 | $E_{\text L}=-60$ |
+| $I_{\text{Na}}$ Na | $g_{\text{Na}}m^2h(V-E_{\text{Na}})$ | 30 | $E_{\text{Na}}=55$ |
+| $I_{\text{Ca}}$ Ca | $g_{\text{Ca}}s^2r(V-E_{\text{Ca}})$ | 4 | $E_{\text{Ca}}=80$ |
+| $I_{\text{DR}}$ 遅延整流 K | $g_{\text{DR}}n(V-E_{\text K})$ | 15 | $E_{\text K}=-75$ |
+| $I_{\text A}$ A 型 K | $g_{\text A}ab(V-E_{\text K})$ | 5 | $E_{\text K}=-75$ |
+| $I_{\text{AHP}}$ AHP 型 K | $g_{\text{AHP}}q(V-E_{\text K})$ | 0.8 | $E_{\text K}=-75$ |
+| $I_{\text C}$ C 型 K | $g_{\text C}c\min(1,\chi/250)(V-E_{\text K})$ | 10 | $E_{\text K}=-75$ |
+
+## Gates
+
+$$
+\dot x = k_x(V)\,[\bar x(V)-x], \qquad k_x=\alpha_x+\beta_x, \qquad \bar x=\frac{\alpha_x}{\alpha_x+\beta_x}
+$$
+
+電位で動くゲート $x\in\lbrace m,h,n,a,b,s,r,c\rbrace$ は、開くレート $\alpha_x(V)$ と閉じるレート $\beta_x(V)$（Traub 式(4)）から、速さ $k_x$ で定常値 $\bar x$ へ近づく。$1/k_x$ がゲートの時定数（ms）である。
+
+<Figure title="ゲートの速さ k" caption="k は α と β の和で、縦軸は対数で描く。">
+  <Figures name="speed" />
+</Figure>
+
+<Figure title="ゲートの定常値" caption="定常値は α を α と β の和で割ったもの。">
+  <Figures name="steady" />
+</Figure>
+
+$r$ と $c$ のレートは電位の範囲で式が切り替わり、片側で $\beta = 0$ となる（$u = V + 60$）。$\beta = 0$ の側では $\bar x = 1$ が厳密に成り立ち、傾きが 0 になる。残りの 6 つのレートは全電位で一つの式で、定常値は 0 や 1 に漸近するだけなので、平らな範囲を持たない。
+
+## Calcium
+
+$$
+\dot\chi=-\kappa I_{\text{Ca}}-0.075\chi, \qquad \dot q=\min(0.00002\chi,\,0.01)(1-q)-0.001q
+$$
+
+Ca 系 $\chi, q$ は電位で動くゲートではなく、Ca 電流で動く（Traub 式(3)）。
+
+## Equivalent Potential
+
+**equivalent-potential**
+
+$$
+\dot v_x = f_x(V,v_x) = \frac{k_x(V)\,[\bar x(V)-\bar x(v_x)]}{\bar x'(v_x)}
+$$
+
+[Kepler–Abbott–Marder のモデル縮約](https://doi.org/10.1007/BF00197717) の等価電位を Traub のゲートに当てはめたもの。
+
+<details>
+<summary>導出</summary>
+
+- h1：各ゲートを、それを定常値に持つ電位で表す（Kepler 規則 1）
+
+$$
+\dot x = k_x(V)\,[\bar x(V)-x], \qquad x = \bar x(v_x)
+$$
+
+← h1 を gate-kinetics に入れる
+
+$$
+\bar x'(v_x)\,\dot v_x = k_x(V)\,[\bar x(V)-\bar x(v_x)]
+$$
+
+← $\bar x'(v_x)$ で割る
+
+$$
+\dot v_x = f_x(V,v_x) = \frac{k_x(V)\,[\bar x(V)-\bar x(v_x)]}{\bar x'(v_x)}
+$$
+
+</details>
+
+$$
+\bar x'(v_x)\neq0
+$$
+
+変換できる条件。$\bar x$ が平らな電位では $v_x$ が一つに決まらず、$f_x$ の分母も 0 になる。
+
+<Figure title="定常値の傾き" caption="傾きが 0 になる範囲では等価電位に変換できない。">
+  <Figures name="slope" />
+</Figure>
+
+$\bar r$ は $v \le -60$、$\bar c$ は $v > -10$ で平らになり、そこでは等価電位に変換できない。残りの 6 つは全電位で変換できる。$c$ の傾きは場合分けの式をそのまま微分し、残りの 7 つは幅 ±10⁻⁴ mV の中心差分で求める。
+
+## Sensitivity
+
+$$
+D_x=\frac{\partial F}{\partial v_x}=\underbrace{\frac{\partial I_{\text{ion}}}{\partial x}}_{\text{電流の係数}}\cdot\underbrace{\bar x'(v_x)}_{\text{定常値の傾き}}
+$$
+
+膜電流を等価電位で書いた $F(V,\lbrace v_x\rbrace) := I_{\text{ion}}$ を、各等価電位で微分したもの。膜電位での微分 $D_0 = \partial F/\partial V$ はコンダクタンスの和で正である。電流の係数には、同じ電流に入るほかのゲートの今の値が入る。
+
+<Figure title="感度 D の値" caption="全状態が V で定常な点での感度を、ゲートごとに描く。">
+  <Figures name="sensitivity" />
+</Figure>
+
+ゲートと Ca 系を電位 $V$ での定常値に置き、電流の係数を計算する。発火中の軌道の上の値ではない。
+
+$$
+\operatorname{sign}D_x=\operatorname{sign}(V-E_x)\cdot\operatorname{sign}\bar x'(v_x)
+$$
+
+電流の係数は「正のコンダクタンス × ほかのゲート × $(V-E_x)$」の形なので、符号はこの積で決まる。$E_{\text K} < V < E_{\text{Na}}$ では次の表のとおりになる。
+
+| $x$ | $\operatorname{sign}(V-E_x)$ | $\operatorname{sign}\bar x'$ | $\operatorname{sign}D_x$ |
+| --- | --- | --- | --- |
+| $m$ | $-$ | $+$ | $-$ |
+| $h$ | $-$ | $-$ | $+$ |
+| $s$ | $-$ | $+$ | $-$ |
+| $r$ | $-$ | $-$（$v_r\le-60$ で 0） | $+$（$v_r\le-60$ で 0） |
+| $n$ | $+$ | $+$ | $+$ |
+| $a$ | $+$ | $+$ | $+$ |
+| $b$ | $+$ | $-$ | $-$ |
+| $c$ | $+$ | $+$（$v_c>-10$ で 0） | $+$（$v_c>-10$ で 0） |
+
+## Grouping
+
+$$
+G=\Phi\cup\Psi_1\cup\cdots\cup\Psi_K, \qquad z=(\phi,\psi_1,\dots,\psi_K,\chi,q), \qquad \text{状態の数}=1+K+2
+$$
+
+群分けは、ゲートの集合 $G=\lbrace m,h,n,a,b,s,r,c\rbrace$ の分け方である。
+
+- φ 群 $\Phi$：膜電位と一緒に代表電位 $\phi=\alpha_0V+\sum_{\mu\in\Phi}\alpha_\mu v_\mu$ にまとめる（Kepler 規則 2）。$\phi$ が縮約後の膜電位になる。
+- ψ 群 $\Psi_k$：ゲート同士で回復変数 $\psi_k=\sum_{i\in\Psi_k}\alpha_iv_i$ にまとめる（Kepler 規則 3）。1 つだけの群は元のゲートをそのまま残す。
+
+Kepler の方法は定常値が Ca 濃度にも依存するゲートを対象にしていない（p.382）ので、$\chi, q$ は群分けに入れずに残す。$\Phi$ が空で 8 つを一つずつの群にすると $K = 8$ で元の 11 状態に戻る。本研究の目標は、$m,h,n,a,b,c$ の 6 つを 3 つの変数にまとめる群分けである。
+
+$$
+\text{ψ 群は } \lbrace h,n,a,r,c\rbrace \text{ 同士か } \lbrace m,s,b\rbrace \text{ 同士}, \qquad \text{φ 群は } \lbrace m,s,b\rbrace \text{ から}
+$$
+
+ψ 群は感度の符号がそろうゲート同士（Kepler 規則 3）、φ 群は $D_\mu < 0$ のゲート（Kepler 規則 2）でしか作れない。$D = 0$ のゲートは重みが 0 になるだけで、ほかの重みは 0 と 1 の間に収まる。
+
+## Steady State
+
+$$
+I_{\text{ss}}(V) := I_{\text{ion}}\big(V,\{\bar x(V)\},q(V),\chi(V)\big) = I_0
+$$
+
+一定の外部電流 $I_0$ のもとで、ゲートと Ca 系を電位 $V$ での定常値に置いた膜電流（定常 I-V 曲線）。平衡点はこの根で、$I_0 = 0$ の根のうち系が留まる安定なものが静止電位である。
+
+<Figure title="定常 I-V 曲線と平衡点" caption="I₀ = 0 の根は 3 つあり、左端が静止電位になる。">
+  <Figures name="steadyCurrent" />
+</Figure>
+
+曲線が右上がりの根ではずれが戻り、右下がりの根ではずれが広がる。左の根（静止電位）は戻り、中の根は離れる（発火の閾値）。右の根も右上がりだが、ゲートが瞬時には追いつかないので 11 状態系では留まらない。各根から ±0.5 mV ずらして 11 状態系を 1000 ms 積分すると、元の電位に戻るのは左だけである。
+
+## Fast Group
+
+$$
+\Big|\frac{1}{Ck_\mu}D_\mu\Big|\ll1 \quad (\mu\in\Phi) \qquad \text{Kepler 式(11)}
+$$
+
+この値が小さいゲートだけを φ 群に入れられる。小さくなければ、$\alpha_0$ を式(9)で解いても縮約は成り立たない。式(11)の $k_\mu$ は展開の中心 $v_\mu = V = \phi$ で置いたもので、平衡点でなくても成り立つ。
+
+<Figure title="式(11) の判定" caption="φ 群の候補 m・s・b の判定量を、縦軸は対数で描く。">
+  <Figures name="criterion11" />
+</Figure>
+
+$b$ は膜電位よりずっと遅いので、φ 群に入れない。図は比較のため、全状態が $V$ で定常な点での値を $V$ の関数として描く。
+
+## Recovery Group
+
+$$
+\Big|\sum_{j\in\Psi_k}\alpha_jk_j-k_i\Big|\,\Big[\sum_{j\in\Psi_k}k_j\Big]^{-1}\ll1 \quad (i\in\Psi_k) \qquad \text{Kepler 式(10)}
+$$
+
+静止電位で式(10)の判定量が小さく、ψ 群に一つにまとめられる組は h と n だけである。
+
+<Figure>
+  <Figures name="criterion10" />
+</Figure>
+
+$$
+\alpha_j=\frac{D_j}{\sum_{l\in\Psi_k}D_l} \quad (j\in\Psi_k) \qquad \text{Kepler 式(6)}
+$$
+
+ψ 群の重みで、上の式(10)に入る。式(10)は平衡点で導いたもので、平衡点では $v_x = V$ だから、左辺は $V$ だけで決まり、静止電位で読む。静止電位 −69 mV で $\lbrace h,n\rbrace$ は 0.03、次に小さい $\lbrace h,n,a\rbrace$ でも 0.19 で、$r$ か $c$ を含む組と $m,s,b$ どうしの組は 0.45 以上になる。
+
+## Reduced Model
+
+| 条件 | 分かったこと |
+| --- | --- |
+| 変換できる条件 | $r$ は $v\le-60$、$c$ は $v>-10$ で変換できず、そこでは重みが 0 になる |
+| 感度の符号 | φ 群は $m,s,b$ から、ψ 群は $h,n,a,r,c$ どうしか $m,s,b$ どうしで作る |
+| 式(11) | $b$ は膜電位よりずっと遅いので、φ 群は $m,s$ から選ぶ |
+| 式(10) | 静止電位で小さいのは $\lbrace h,n\rbrace$（0.03）だけで、$b$ はどの群にも合わず元のまま残す |
+
+$$
+F_{\text{red}}(z)=I_{\text{ion}}\big(\phi,\ \lbrace\bar x(\phi)\rbrace_{x\in\Phi},\ \lbrace\bar x(\psi_k)\rbrace_{x\in\Psi_k},\ q,\ \chi\big)
+$$
+
+群分けを決めると、Kepler 規則 4,5 で縮約モデルが一つに決まる。各ゲートを属する群の代表値から作り直し（$x=\bar x(\phi)$ または $x=\bar x(\psi_k)$）、電流の表に入れて $V$ を $\phi$ に置き換えたものが縮約後の膜電流である。
+
+$$
+\alpha_0=\frac{2Ck_\mu}{(Ck_\mu+D_0)+\sqrt{(Ck_\mu-D_0)^2-4Ck_\mu D_\mu}}
+$$
+
+φ 群の重みは Kepler 式(9) の根で、$\Phi=\lbrace\mu\rbrace$ が一つならこの二次方程式の解になる。φ 群のゲートが十分速い（$k_\mu\to\infty$）とき $\alpha_0\to1$ になる解を使う。$\Phi$ が空なら $\alpha_0 = 1$ である。ψ 群の重みは感度の比 $\alpha_i=D_i/\sum_{j\in\Psi_k}D_j$（Kepler 式(6)）。感度は各時刻に $V=\phi$、$v_\mu=\phi$、$v_i=\psi_k$ で評価する。
+
+$$
+C\dot\phi=\alpha_0\,[I_{\text{ext}}(t)-F_{\text{red}}(z)], \qquad \dot\psi_k=\sum_{i\in\Psi_k}\alpha_i\,\frac{k_i(\phi)\,[\bar x_i(\phi)-\bar x_i(\psi_k)]}{\bar x_i'(\psi_k)}
+$$
+
+状態 $z$ は群ごとに一本ずつの式で動く。$\chi, q$ は元の式のままで、$I_{\text{Ca}}$ には作り直した $s, r$ と $\phi$ を入れる。式(11)が成り立つ φ 群では $\alpha_0$ は 1 に近いので、$\alpha_0 = 1$ と置く近似もとれる。
+
+## Choosing a Grouping
+
+$$
+\Big|\sum_{j\in\Psi_k}\alpha_jk_j-k_i\Big|\,\Big[\sum_{j\in\Psi_k}k_j\Big]^{-1}\le\varepsilon \quad (i\in\Psi_k)
+$$
+
+群分けの規則に従い、φ 群に $m$ を入れるかを選び、残りのゲートの ψ 群の組み分けのうち、静止電位で equivalent-potential から作った式(10)の左辺がすべて $\varepsilon$ 以下のものを選ぶ。$\varepsilon$ は Kepler が定めていない目安である。φ 群に入れられるのは感度が負で式(11)が小さい $m$ だけで、$s, r$ は Ca 系と一緒に元のまま残す。
+
+<Figure title="群分けと式(10) の判定" caption="φ 群と ψ 群の組み分けを選ぶと、下の図が同じ組で計算する。">
+  <Figures name="grouping" />
+</Figure>
+
+式(10)の列は、2 つ以上のゲートの ψ 群すべてでの左辺の最大で、ψ 群がなければ —。下の表は、選んだ組み分けのゲートごとの判定量である。
+
+## Input
+
+$$
+I_{\mathrm{ext}}(t)=I_0+\frac{A}{1.5}\left[\sin\left(\frac{2\pi t}{80}\right)+\frac12\sin\left(\frac{2\pi\sqrt2\,t}{80}\right)\right]
+$$
+
+元モデルと縮約に共通の、検証用に定義した準周期の注入電流密度。原著図8の数値や刺激の再現ではない。$A = 0$ で一定電流、$I_0 = A = 0$ で無入力になる。初期条件は $V = -60$ mV、電位依存ゲートはそこでの定常値、すべての ψ を −60 mV とし、無入力で 200 ms 動かした後を $t = 0$ として 500 ms 刺激する。ODEX の適応刻み（最大 0.1 ms）で積分し、0.1 ms 間隔で標本を取る。
+
+<Figure title="入力" caption="入力と表示の範囲を決めて、元モデルと縮約を積分する。">
+  <Figures name="input" />
+</Figure>
+
+## Enumeration
+
+$$
+\Phi\in\big\lbrace\lbrace m\rbrace,\ \emptyset\big\rbrace, \qquad \Psi_1\cup\cdots\cup\Psi_K=\lbrace m,h,n,a,b,c\rbrace\setminus\Phi
+$$
+
+群分けの選び方と同じ作り方で、φ 群に $m$ を入れるか入れないかと、残りのゲートの ψ 群の組み分けを総当たりで作る。$s, r$ は Ca 系と一緒に元のまま残す。
+
+## Trajectory
+
+$$
+\bar x^{-1}(x)\ \text{が在る}, \qquad \operatorname{sign}D_x\ \text{が群の中でそろう}
+$$
+
+縮約後の重みは各時刻の状態で決まるので、平衡点だけでは足りない。元モデルが実際にたどる各時刻の状態で、条件 1（群のすべてのゲートが等価電位 $v_x=\bar x^{-1}(x)$ を持つ）と条件 2（sensitivity の符号が、ψ 群では群の中でそろい、φ 群ではすべて負）を確かめる。$V$ を選べば膜電位側の群 φ、選ばなければ回復側の群 ψ として見る。
+
+<Figure title="見る組の軌道" caption="元モデルの軌道の上で、ゲートの値と等価電位と重みを見る。">
+  <Figures name="trajectory" />
+</Figure>
+
+等価電位はすべて mV になり、$V$ と同じ目盛りで重ねられる。よく重なる変数どうしが、一つにまとめる候補である。$\bar c$ は −10 mV より上で 1 に張り付くので、$v_c$ は −10 mV で頭打ちになる。
+
+## Comparison
+
+<Figure title="縮約の比較" caption="選んだ組で縮約した系を、元の 11 状態と同じ入力で比べる。">
+  <Figures name="comparison" />
+</Figure>
+
+φ 群のゲートは $\bar x(\phi)$ に置き、$\alpha_0$ は 1 と置くか各時刻に Kepler 式(9)の根を求める。ψ 群は各時刻の状態から式(6)の重みを計算する。発火は 0 mV の上向き通過で数え、標本間を線形補間する。発火数が一致しても、時刻や波形が一致するとは限らない。
+
+## Screening
+
+<Figure kicker="一段目" title="群分けの判定量" caption="静止電位での式(10)が目安以下の群分けを、小さい順に並べる。">
+  <Figures name="screening" />
+</Figure>
+
+式(10)の列は、2 つ以上のゲートの ψ 群すべてでの左辺の最大で、ψ 群がなければ —。変数は 6 ゲートが縮約後に何本になるか。
+
+## Where It Stops
+
+$$
+V < E_{\text K} \ \Rightarrow\ \operatorname{sign}D_x\ \text{が反転}
+$$
+
+入力が負になると膜電位が $E_{\text K}$ を下回り、K の電流に入るゲートの感度の符号が反転して、ψ 群の重みが正に定まらなくなる（$I_0 = 2$、$A = 5$ など）。そのときは積分を止め、クリップはしない。[Kepler et al. (1992)](https://doi.org/10.1007/BF00197717) 図8は HH + A 電流モデルの比較で、この Traub とは対象が異なる。
+
+## NEURO2026 Model
+
+$$
+z=E(x)\in\mathbb{R}^{d},\qquad \hat{x}=D(z)\in\mathbb{R}^{6},\qquad x=(m,n,c,a,h,b)
+$$
+
+6 ゲートを AutoEncoder で潜在変数 $z$ に縮め、$z$ の時間発展を SINDy で式として同定する（[Champion et al. 2019](https://doi.org/10.1073/pnas.1906995116)）。$E$ と $D$ は隠れ層 16 の tanh の層を一つずつ持つ。$E$ は学習と初期値にだけ使い、積分では $D$ だけを毎刻み呼ぶ。
+
+$$
+\frac{dz}{dt}=\Xi\,\Theta(z,V),\qquad \Theta=\big[\underbrace{\alpha_x(V),\ \beta_x(V)}_{\text{レート}},\ \underbrace{\alpha_x(V)z_j,\ \beta_x(V)z_j}_{\text{レート}\times\text{潜在}},\ V,\ z_j,\ 1\big]
+$$
+
+潜在変数の式は、候補の項 $\Theta$ の線形和で書く。項はゲートの式 $dx/dt=\alpha_x(1-x)-\beta_x x$ に現れる形を潜在変数へ移したもので、$x$ は $s, r$ を含む 8 ゲートを走る。
+
+$$
+|\Theta|=2G+2Gd+d+2,\qquad G=8,\ d=5\ \Rightarrow\ |\Theta|=103,\quad \Xi\ \text{は}\ 5\times103
+$$
+
+項の数はレートのゲート数 $G$ と潜在次元 $d$ で決まる。
+
+<Figure title="1 刻みの計算" caption="潜在 z を decoder でゲートに戻し、物理側の電流から V を進める。">
+  <Figures name="step" />
+</Figure>
+
+## NEURO2026 Multi-Compartment
+
+$$
+C\frac{dV_c}{dt}=I_{\mathrm{ext},c}-I_{\mathrm{ion}}(V_c;\ \hat{x}_c;\ g_c)-\sum_{c'\sim c}\frac{V_c-V_{c'}}{R_{cc'}},\qquad \frac{dz_c}{dt}=\Xi\,\Theta(z_c,V_c)
+$$
+
+Traub 原著はチャネルの動き方を全区画で同じとし、区画で違うのはコンダクタンス密度だけである（[Traub et al. 1991](https://doi.org/10.1152/jn.1991.66.2.635)）。密度は物理側の $I_{\mathrm{ion}}$ にしか入らないので、全区画で共通のサロゲートを 1 つ作る。
+
+$c$ は区画、$g_c$ はその区画の密度、和は隣の区画 $c'$ を走る。$\Xi$ と AE は区画によらず一つで、区画ごとに持つのは状態だけである。学習データは 19 区画すべての軌道から取る。置換は soma だけと全区画の二通りで、元の系と電位の誤差、発火数、スパイクの特徴量で比べる。
+
+## NEURO2026 Presentation and Rerun
+
+| 項目 | 発表時 | 今の回し直し（neuro2026-rerun） |
+| --- | --- | --- |
+| レート項のゲート | $s, r$ を含む 8 ゲート | 群のゲート 6 つ |
+| 発火の潜時 | 誤差 0.3 ms で合った | 強い電流でよく合う |
+| ピーク | 13 mV 低い | 差は発表時より小さい |
+| 立ち上がりの速度 | 21.0 mV/ms 違う | 差は発表時より小さい |
+| バーストの中のスパイク | — | 元より少ない |
+| 刺激の無いときの発火 | 再現されない（学習データに無い） | 再現されない（元のモデルは刺激が無くてもバーストを出す） |
+| 圧縮 | 6 → 5 本で頭打ち | — |
+| 時間刻み | 変わらない | — |
+| 1 刻みの計算 | 毎刻み decoder を通すぶん増えた | 元のモデルより増えた |
+| 係数 | 79.6% が非零で、疎にならなかった | ほとんどが非零で、疎にならなかった |

@@ -1,0 +1,587 @@
+---
+description: "Kepler・Abbott・Marder（1992）の等価電位による縮約。導出と図"
+title: "Reduction of conductance-based neuron models"
+sources:
+  - "10.1007/BF00197717"
+venue: "Biological Cybernetics 66, pp.381–387, 1992（Springer-Verlag）"
+author: "Thomas B. Kepler、L. F. Abbott、Eve Marder"
+affiliation: "Brandeis University 生物学科・物理学科、Center for Complex Systems"
+---
+
+<script>
+  import Figure from '../lib/figure.svelte';
+  import Figures from './kepler-abbott-marder/figures.svelte';
+</script>
+
+## Introduction
+
+$$
+\underbrace{C\dot V+I(V,\{x_i\})=I_\text{ext}(t), \quad \dot x_i=k_i(V)[\bar x_i(V)-x_i]}_{\text{コンダクタンスモデル}} \quad\longrightarrow\quad \underbrace{C\dot\varphi+\alpha_0 F(\varphi,\psi)=\alpha_0 I_\text{ext}(t), \quad \dot\psi=\sum_i \alpha_i f_i(\varphi,\psi)}_{\text{縮約モデル}}
+$$
+
+実験で測ったパラメータとの対応を残したまま、座標変換と摂動展開という決まった手順で、コンダクタンスモデルの変数を減らす。先行の縮約は、次の 2 つの考え方だった。
+
+- 速い変数を膜電位と合わせて 1 つにする（HH の $m$、特異摂動の考え方）。
+- 時間スケールと電流への効き方が似た変数を 1 つにまとめる（HH の $h,n$）。
+
+それとの違いは、元の系への忠実さを高めたことと、どの系にも当てはめられる手順にしたことである。
+
+|  | コンダクタンスモデル | 抽象モデル |
+| --- | --- | --- |
+| 例 | Hodgkin–Huxley（1952） | McCulloch–Pitts、Hopfield、FitzHugh、Lapicque |
+| 長所 | 生理のデータと仕組みに対応する | 数学的にも概念的にも単純 |
+| 短所 | 電流の種類が多く、変数が増えて解析しにくい | パラメータが実際のニューロンと対応しない |
+
+## Methods
+
+### Equivalent potentials
+
+$$
+C\dot V+I(V,\{x_i\})=I_\text{ext}(t), \quad \dot x_i=k_i(V)[\bar x_i(V)-x_i]
+$$
+
+$k_i=1/\tau_i>0$ はゲート $x_i$ の緩和の速さ、$\bar x_i(V)$ は電位を固定して待ったときの定常値である。
+
+$$
+v_i=\bar x_i^{-1}(x_i) \quad \leftrightarrow \quad x_i=\bar x_i(v_i)
+$$
+
+［mV］：電位を固定して待てば今のゲート値 $x_i$ になる電位。
+
+HH の $m,h,n$ はどれも 0 から 1 の値だが、$m=0.3$ と $h=0.3$ は同じ状態を意味せず、そのままでは比べられない。各ゲート変数をこの等価電位に置き換えても、系は厳密に元と同じである。
+
+**equivalent-potential-dynamics**
+
+$$
+\dot v_i=\frac{k_i(V)}{\bar x'_i(v_i)}[\bar x_i(V)-\bar x_i(v_i)] \equiv f_i(V,v_i) \tag{1}
+$$
+
+分子と分母の符号は一緒に反転するので、$\dot v_i$ はいつも $V-v_i$ と同じ符号で、$v_i$ は $V$ へ引き寄せられる。
+
+nullcline は $v_i=V$ だけで、平衡点ではすべての等価電位が膜電位に一致する。
+
+<details>
+<summary>導出</summary>
+
+- h1：ゲートの式 $\dot x_i=k_i(V)[\bar x_i(V)-x_i]$
+- h2：等価電位の定義 $x_i=\bar x_i(v_i)$
+- h3：$\bar x'_i(v_i)\neq 0$
+
+$$
+\bar x'_i(v_i)\dot v_i = k_i(V)[\bar x_i(V)-\bar x_i(v_i)]
+$$
+
+← 両辺を $\bar x'_i(v_i)$ で割る
+
+$$
+\dot v_i=\frac{k_i(V)}{\bar x'_i(v_i)}[\bar x_i(V)-\bar x_i(v_i)]
+$$
+
+</details>
+
+$$
+F(V,\{v_i\})\coloneqq I(V,\{\bar x_i(v_i)\}), \qquad C\dot V+F(V,\{v_i\})=I_\text{ext}(t)
+$$
+
+等価電位で書き直したイオン電流。ここまでは近似を含まない座標変換で、変数の数も減っていない。
+
+<Figure kicker="補足の図" title="定常値曲線を逆に読む" caption="ゲート値の横線が曲線と交わる電位が、等価電位になる。">
+  <Figures name="inverseCurve" />
+</Figure>
+
+静止電位 −65 mV の目盛りの HH で描いた。原典は Connor ら（1977）が変えた HH を使うので、電位の値はそのままは合わない。
+
+| 変換の条件 | 理由 |
+| --- | --- |
+| $\bar x_i$ が単調で、傾きが 0 にならない | 逆関数を取り、式(1) で $\bar x'_i$ で割るため |
+| Ca 濃度に依存するゲートを含まない | $\bar x_i$ が膜電位だけの関数でなくなるため |
+
+| 原典の図 | 描くもの | 読み方 |
+| --- | --- | --- |
+| 図1 | ランプ電流で繰り返し発火する HH の $V,m,h,n$ | 4 つが別々の形の軌道を描く |
+| 図2 | 同じ発火を等価電位で描いたもの | $v_m\approx V$、$v_h\approx v_n$ で、4 次元の運動がほぼ 2 次元の部分多様体に閉じる |
+
+### Perturbation series
+
+| 手順 | 式 | すること |
+| --- | --- | --- |
+| 群に分ける | (2),(3) | 群ごとに重み付き平均 $\varphi,\psi$ とずれ $\delta$ に分ける |
+| 展開する | (4),(5) | 運動方程式を $\delta$ の一次まで展開する |
+| 重みを決める | (6)〜(9) | 式(5) の一次の項を消す |
+| 確かめる | (10),(11) | 式(4) に残る一次の項が小さいかを見る |
+
+### Groups and Weighted Averages
+
+| 群 | 添字 | 中身（HH） | 代表値 |
+| --- | --- | --- | --- |
+| 膜電位の群 | $\mu=0,1,\dots$（$v_0\coloneqq V$） | $V$ と速いゲート（$v_m$） | $\varphi$ |
+| 回復群 | $i$ | 残りのゲート（$v_h,v_n$） | $\psi$ |
+
+$$
+\varphi = \sum_\mu \alpha_\mu v_\mu, \quad \psi = \sum_i \alpha_i v_i \tag{2}
+$$
+
+電位群と回復群の代表電位で、重みは群ごとに和が 1 で正。膜電位を含む群を代表電位 $\varphi$ に、残りの群を回復変数 $\psi$ に、重み付き平均でまとめる。
+
+回復群は複数あってよく、群どうしの操作は互いに干渉しない。
+
+$$
+v_\mu = \varphi + \delta_\mu, \quad v_i = \psi + \delta_i \tag{3}
+$$
+
+各電位の代表値からのずれ。$\varphi,\psi$ と $\delta$ を両方残せば元の状態を完全に表せ、$\delta$ を捨てたときに初めて変数が減る。
+
+$$
+\sum_\mu \alpha_\mu \delta_\mu = 0, \quad \sum_i \alpha_i \delta_i = 0
+$$
+
+ずれは独立でなく、重みを掛けて足すと必ず 0 になる（$\sum_i \alpha_i(v_i-\psi)=\psi-\psi$）。
+
+<Figure kicker="補足の図" title="回復群の重み付き平均" caption="棒の位置が等価電位、高さが重みで、縦線 ψ がその重心になる。">
+  <Figures name="weightedMean" />
+</Figure>
+
+制約 $\sum_i\alpha_i\delta_i=0$ は、棒が重心 $\psi$ のまわりで釣り合うことを言う。
+
+### First-Order Expansion of Deviations
+
+| 記号 | 意味 | 単位 |
+| --- | --- | --- |
+| $F(\varphi,\psi)$ | 電位群の座標をすべて $\varphi$、回復群の座標をすべて $\psi$ にした電流 |  |
+| $引数のない関数$ | $v_\mu=\varphi$、$v_i=\psi$ で評価する |  |
+| $D_\mu$、$D_i$ | $\partial F/\partial v_\mu$、$\partial F/\partial v_i$（電流の感度） |  |
+
+$$
+f_i(\varphi+\delta_0,\psi+\delta_i)=f_i(\varphi,\psi)+\delta_0 \frac{\partial f_i}{\partial v_0}+\delta_i \frac{\partial f_i}{\partial v_i}+O(\delta^2)
+$$
+
+$\psi,\varphi$ の運動方程式を、重みを定数として $\delta$ の一次まで展開する。$V=\varphi+\delta_0$、$v_i=\psi+\delta_i$ として一次まで展開する。
+
+**recovery-expansion**
+
+$$
+\dot\psi=\sum_i \alpha_i f_i(\varphi,\psi)+\underbrace{\delta_0 \sum_i \alpha_i \frac{\partial f_i}{\partial v_0}}_{\text{(D)}}+\underbrace{\sum_i \delta_i \alpha_i \frac{\partial f_i}{\partial v_i}}_{\text{(C)}}+O(\delta^2) \tag{4}
+$$
+
+(C),(D) が一次の補正である。
+
+<details>
+<summary>導出</summary>
+
+- h1：$\psi=\sum_i\alpha_iv_i$
+- h2：equivalent-potential-dynamics
+
+$$
+\dot\psi=\sum_i \alpha_i \dot v_i
+$$
+
+← equivalent-potential-dynamics を入れる
+
+$$
+\dot\psi=\sum_i \alpha_i f_i(V,v_i)
+$$
+
+← 上の一次の展開を入れ、$\alpha_i$ を掛けて $i$ で足す
+
+$$
+\dot\psi=\sum_i \alpha_i f_i(\varphi,\psi)+\underbrace{\delta_0 \sum_i \alpha_i \frac{\partial f_i}{\partial v_0}}_{\text{(D)}}+\underbrace{\sum_i \delta_i \alpha_i \frac{\partial f_i}{\partial v_i}}_{\text{(C)}}+O(\delta^2) \tag{4}
+$$
+
+</details>
+
+**voltage-expansion**
+
+$$
+\begin{split} &C\dot\varphi+\alpha_0 F(\varphi,\psi)+\underbrace{\alpha_0 \sum_i \delta_i D_i}_{\text{(A)}} \\ &+\underbrace{\delta_0 \left(\alpha_0 D_0-C\sum_{\mu \neq 0} \alpha_\mu k_\mu\right)+\sum_{\mu \neq 0} \delta_\mu(\alpha_0 D_\mu+C\alpha_\mu k_\mu)}_{\text{(B)}} \\ &+O(\delta^2)=\alpha_0 I_\text{ext}(t) \end{split} \tag{5}
+$$
+
+(A),(B) が一次の補正である。
+
+<details>
+<summary>導出</summary>
+
+- h1：$\varphi,\ \psi$ の $\varphi$
+- h2：$C\dot V=I_\text{ext}-F$
+- h3：equivalent-potential-dynamics
+
+$$
+C\dot\varphi=\alpha_0 I_\text{ext}-\alpha_0 F(V,\{v_\mu\},\{v_i\})+C\sum_{\mu \neq 0} \alpha_\mu f_\mu(V,v_\mu)
+$$
+
+← $F$ の各引数を代表値とずれに分けて一次まで展開
+
+$$
+F(\varphi+\delta_0,\{\varphi+\delta_\mu\},\{\psi+\delta_i\})=F(\varphi,\psi)+\delta_0 D_0+\sum_{\mu \neq 0} \delta_\mu D_\mu+\sum_i \delta_i D_i
+$$
+
+← 括弧が $V=v_\mu$ で 0、一次の係数は $\pm k_\mu$
+
+$$
+f_\mu(\varphi+\delta_0,\varphi+\delta_\mu)=k_\mu(\delta_0-\delta_\mu)
+$$
+
+← 代入して左辺へ移し、$\delta_0$・$\delta_\mu$ の項を括る
+
+$$
+\begin{split} &C\dot\varphi+\alpha_0 F(\varphi,\psi)+\alpha_0 \sum_i \delta_i D_i \\ &+\delta_0 \left(\alpha_0 D_0-C\sum_{\mu \neq 0} \alpha_\mu k_\mu\right)+\sum_{\mu \neq 0} \delta_\mu(\alpha_0 D_\mu+C\alpha_\mu k_\mu) \\ &+O(\delta^2)=\alpha_0 I_\text{ext}(t) \end{split}
+$$
+
+</details>
+
+### Handling the First-Order Terms
+
+$$
+\lambda_1 \sum_i \alpha_i \delta_i + \lambda_2 \sum_\mu \alpha_\mu \delta_\mu
+$$
+
+一次の項を消す条件は重みの数の 2 倍あるので、式(5) の項を消して重みを決め、式(4) に残る項は小さいことを確かめる。ずれの制約は、ラグランジュ乗数を掛けたこの項を式(5) に（式(4) にも同様に）足して入れる。
+
+大域的な基準は閉じた式を与えないので、平衡点の近くで展開が二次まで正確になるという局所的な基準で重みを選ぶ。
+
+| 項 | ずれ | 扱い | 式 |
+| --- | --- | --- | --- |
+| (A) | $\delta_i$ | 消すように回復群の重み $\alpha_i$ を決める | (6) |
+| (B) | $\delta_0,\delta_\mu$ | 消すように電位群の重み $\alpha_\mu$ を決める | (7)〜(9) |
+| (C) | $\delta_i$ | 平衡点で小さいかを確かめる | (10) |
+| (D) | $\delta_0$ | $\alpha_\mu$（$\mu\neq0$）が小さいかを確かめる | (11) |
+
+### Weights of Recovery Groups
+
+**recovery-weights**
+
+$$
+\alpha_i=\frac{D_i}{\sum_j D_j} \tag{6}
+$$
+
+(A) を消すと、回復群の重みは電流への感度 $D_i$ に比例する。電流によく効くゲートほど、代表値に重く数える。
+
+<details>
+<summary>導出</summary>
+
+- h1：voltage-expansion に乗数の項を足し、$\delta_i$ の係数を 0 と置く
+- h2：$\sum_i\alpha_i=1$
+
+$$
+\alpha_0 D_i + \lambda_1 \alpha_i = 0
+$$
+
+← $i$ で足し、$\sum_i\alpha_i=1$ を使う
+
+$$
+\lambda_1=-\alpha_0\sum_j D_j
+$$
+
+← $\lambda_1$ を最初の段に戻して $\alpha_i$ について解く
+
+$$
+\alpha_i=\frac{\partial F}{\partial v_i}\left[\sum_j \frac{\partial F}{\partial v_j}\right]^{-1}=\frac{D_i}{\sum_j D_j}
+$$
+
+</details>
+
+### Weights of Representative Potentials
+
+**voltage-weights**
+
+$$
+\alpha_0 \sum_\mu D_\mu - D_0 - C\sum_{\mu \neq 0} k_\mu D_\mu \left[C k_\mu-\alpha_0 \sum_\nu D_\nu\right]^{-1} = 0 \tag{9}
+$$
+
+(B) を消すと電位群の重みは連立方程式になり、縮約式に要る $\alpha_0$ は式(9) の根で決まる。recovery-weights と違い重みは書き下せず、$\alpha_0$ は $\varphi$ の群の電位の数 $N_1$ 次の多項式の根になる。根は、すべての $k_\mu\to\infty$ で $\alpha_0\to1$ となるものを選ぶ。
+
+<details>
+<summary>導出</summary>
+
+- h1：voltage-expansion に乗数の項を足し、$\delta_0$ と $\delta_\mu$ の係数を 0 と置く
+- h2：$\sum_\mu\alpha_\mu=1$
+
+$$
+\begin{gather} \alpha_0 D_0-C\sum_{\mu \neq 0}\alpha_\mu k_\mu+\lambda_2\alpha_0=0 \\ \alpha_0 D_\mu+C\alpha_\mu k_\mu+\lambda_2\alpha_\mu=0 \quad (\mu \neq 0) \end{gather}
+$$
+
+← 全部を足し、$\sum_\mu\alpha_\mu=1$ を使う
+
+$$
+\lambda_2=-\alpha_0\sum_\nu D_\nu
+$$
+
+← $\lambda_2$ を最初の段に戻す
+
+$$
+\begin{gather} \alpha_0^2 \sum_\mu D_\mu - \alpha_0 D_0 + C\sum_{\mu \neq 0} \alpha_\mu k_\mu = 0 \tag{7} \\ \alpha_0 \alpha_\mu \sum_\nu D_\nu - \alpha_0 D_\mu - C\alpha_\mu k_\mu = 0 \quad (\mu \neq 0) \tag{8} \end{gather}
+$$
+
+← 式(8) を $\alpha_\mu$ について解く
+
+$$
+\alpha_\mu = \frac{-\alpha_0 D_\mu}{C k_\mu-\alpha_0 \sum_\nu D_\nu} \quad (\mu \neq 0)
+$$
+
+← 式(7) に代入して $\alpha_0$ で割る
+
+$$
+\alpha_0 \sum_\mu D_\mu - D_0 - C\sum_{\mu \neq 0} k_\mu D_\mu \left[C k_\mu-\alpha_0 \sum_\nu D_\nu\right]^{-1} = 0 \tag{9}
+$$
+
+</details>
+
+$$
+C\dot\varphi+\alpha_0 F(\varphi,\psi)=\alpha_0 I_\text{ext}(t)
+$$
+
+縮約式に入る電位群の重みは $\alpha_0$ だけで、$\mu\neq0$ の $\alpha_\mu$ は整合性の確認にだけ使う。
+
+- 重みは $\varphi,\psi$ の関数として決まり、各時刻の状態で評価する。
+- こうするとどの外部電流の値でも同じように使える。
+- 重みの時間変化から一次の項 $\sum_\mu\dot\alpha_\mu\delta_\mu$ が残る。
+- $\dot\alpha$ は $\dot\varphi,\dot\psi$ に比例するので、平衡点で 0 になる。
+- だから展開が二次まで正確なのは平衡点の近くだけだが、遠くても経験的によく合う。
+
+### Consistency Condition
+
+$$
+\sum_i \alpha_i \left(\frac{\partial f_i}{\partial v_i}-\sum_j \alpha_j \frac{\partial f_j}{\partial v_j}\right) \delta_i
+$$
+
+式(4) に残る (C),(D) が小さいことは、回復群の速さがそろい、膜電位の群のゲートが十分速いことに帰着する。この式は、(C) に、乗数 $-\sum_j\alpha_j\partial f_j/\partial v_j$ を掛けた制約の項を足した形である。
+
+**gate-rate-derivative**
+
+$$
+\frac{\partial f_i}{\partial v_i} =-k_i(V)
+$$
+
+<details>
+<summary>導出</summary>
+
+- h1：equivalent-potential-dynamics
+- h2：平衡点 $V=v_i$
+
+$$
+\frac{\partial f_i}{\partial v_i} =k_i(V)\left[\frac{\partial}{\partial v_i}[\bar x_i(V)-\bar x_i(v_i)] \cdot \frac{1}{\bar x'_i(v_i)}+[\bar x_i(V)-\bar x_i(v_i)] \cdot \frac{\mathrm{d}}{\mathrm{d}v_i} \frac{1}{\bar x'_i(v_i)}\right]
+$$
+
+← 括弧と逆数をそれぞれ $v_i$ で微分する
+
+$$
+\frac{\partial f_i}{\partial v_i} =-k_i(V)-k_i(V)[\bar x_i(V)-\bar x_i(v_i)] \frac{\bar x''_i(v_i)}{\bar x'_i(v_i)^2}
+$$
+
+← 平衡点では $V=v_i$ なので、第 2 項の括弧が消える
+
+$$
+\frac{\partial f_i}{\partial v_i} =-k_i(V)
+$$
+
+</details>
+
+**例**
+
+$$
+\frac{\partial f_i}{\partial v_i}-\sum_j \alpha_j \frac{\partial f_j}{\partial v_j}=\underbrace{\sum_j \alpha_j k_j}_{\text{群の平均の速さ}}-\underbrace{k_i}_{\text{ゲート } i \text{ の速さ}}
+$$
+
+<details>
+<summary>導出</summary>
+
+- h1：平衡点で評価する
+
+← 各項に gate-rate-derivative を入れる
+
+$$
+\frac{\partial f_i}{\partial v_i}-\sum_j \alpha_j \frac{\partial f_j}{\partial v_j}=-k_i-\sum_j \alpha_j (-k_j)
+$$
+
+← 並べ替える
+
+$$
+\frac{\partial f_i}{\partial v_i}-\sum_j \alpha_j \frac{\partial f_j}{\partial v_j}=\sum_j \alpha_j k_j-k_i
+$$
+
+</details>
+
+$$
+\left|\sum_j \alpha_j k_j-k_i\right|\left[\sum_j k_j\right]^{-1} \ll 1 \tag{10}
+$$
+
+速さの和で割って無次元にした条件で、群の $k_i$ がすべて等しければ左辺は 0 になる。速さのそろったゲートだけを、同じ回復群にまとめてよい。
+
+**例**
+
+$$
+\delta_0 \approx \sum_{\mu \neq 0}\frac{D_\mu}{C k_\mu}\delta_\mu
+$$
+
+(D) は $D_\mu/(Ck_\mu)$ が小さいほど小さい。
+
+<details>
+<summary>導出</summary>
+
+- h1：ずれの制約 $\sum_\mu \alpha_\mu \delta_\mu = 0$
+- h2：voltage-weights で $\alpha_\mu$ について解いた段
+- h3：ゲートが速い：$Ck_\mu\gg|\alpha_0\sum_\nu D_\nu|$
+
+← h1 を $\delta_0$ について解く
+
+$$
+\delta_0=-\sum_{\mu \neq 0}\frac{\alpha_\mu}{\alpha_0}\delta_\mu
+$$
+
+← h2 を入れる
+
+$$
+\delta_0=\sum_{\mu \neq 0}\frac{D_\mu}{C k_\mu-\alpha_0 \sum_\nu D_\nu}\delta_\mu
+$$
+
+← h3 で分母の第 2 項を落とす
+
+$$
+\delta_0 \approx \sum_{\mu \neq 0}\frac{D_\mu}{C k_\mu}\delta_\mu
+$$
+
+</details>
+
+$$
+\left|\frac{1}{C k_\mu} \frac{\partial F}{\partial v_\mu}\right| \ll 1 \quad \leftrightarrow \quad \frac{1}{k_\mu} \ll \frac{C}{|D_\mu|} \tag{11}
+$$
+
+$C/|D_\mu|$ は $v_\mu$ に伴うコンダクタンスで決まる膜の時定数で、ゲートはそれより速くなければならない。膜電位より十分速いゲートだけを膜電位の群にまとめてよく、$k_\mu\to\infty$ で通常の特異摂動に戻る。
+
+### Signs of the Weights
+
+$$
+\operatorname{sgn} D_i \ \text{が群の中でそろう}, \quad D_\mu<0 \quad\Longrightarrow\quad \alpha_i>0, \ \alpha_\mu>0
+$$
+
+重みを正にするには、回復群の中で感度 $D_i$ の符号がそろい、膜電位の群では $D_\mu<0$ でなければならない。
+
+- 群は、時間スケールと電流への効き方の符号の両方が共通なゲートで作る。
+- HH の $h,n$ をまとめられるのは、等価電位が近いうえに $D_h,D_n$ の符号が同じだからである。
+- 最大コンダクタンスが 0 の電流のゲートは $D=0$ なので、重みも 0 になる。
+
+| 群 | 条件 | 理由 | 当てはまるゲート |
+| --- | --- | --- | --- |
+| 回復群 | $D_i$ の符号がそろう | 式(6) の分母が 0 になると、平衡点が吸引から反発へ切り替わりうる | HH の $h,n$（どちらも $D>0$） |
+| 膜電位の群 | $D_\mu<0$ | 式(8) で $\alpha_\mu>0$ になり、式(9) の分母も 0 にならない | 内向き電流の活性化（HH の $m$）か、外向き電流の不活性化 |
+
+## Results
+
+### Examples
+
+$$
+(V,m,h,n)\to(\varphi,\psi), \qquad (V,m,h,n,a,b)\to(\varphi,\psi,v_b)
+$$
+
+HH を 2 変数に、A 電流を加えた HH を 3 変数に縮約すると、元のモデルの波形、相図、発火頻度をよく再現する。
+
+- HH + $I_A$：HH に A 型の K 電流 $I_A$ を加えた Connor ら（1977）のモデル
+- $a,b$：$I_A$ の活性化と不活性化のゲート
+- $v_b$：単独の回復群として残り、$\dot v_b=f_b(\varphi,v_b)$ に従う
+
+| モデル | 元の変数 | $\varphi$ へ | $\psi$ へ | 独立に残す | 変数の数 |
+| --- | --- | --- | --- | --- | --- |
+| HH | $V,m,h,n$ | $V,m$ | $h,n$ | なし | 4 → 2 |
+| HH + $I_A$ | $V,m,h,n,a,b$ | $V,m$ | $h,n,a$ | $v_b$ | 6 → 3 |
+
+### Postinhibitory Rebound
+
+| 原典の図 | 描くもの | 読み方 |
+| --- | --- | --- |
+| 図3 | 過分極電流を加えて外したときの膜電位 | 1 回発火して静止し、元モデル（実線）と縮約（破線）はほぼ重なる |
+| 図4 | 同じ出来事の縮約モデルの $(\varphi,\psi)$ 平面 | 点線が $\dot\psi=0$、破線が $\dot\varphi=0$、A〜E は図3 の時点 |
+
+$$
+\dot\psi=0:\ \psi=\varphi, \qquad \dot\varphi=0:\ F(\varphi,\psi)=I_\text{ext}
+$$
+
+HH の抑制後リバウンドは、$(\varphi,\psi)$ 平面で、過分極で動いた状態が流れに掃かれて一周する動きである。外部電流で動くのは $\dot\varphi=0$ の nullcline だけで、$\varphi$ はほぼどこでも $\psi$ より速く変わる。
+
+1. A（過分極中）：$\dot\varphi=0$ の左の腕が下がり、状態は新しい平衡点へ向かう。
+2. B,C（電流を外す）：静止点へ戻る前に、循環する流れに掃かれて右の腕へ入る。
+3. D,E：右の腕を左へ進んで落ち、左の腕を下って静止点へ帰る。
+
+この一周が活動電位である。
+
+### Latency after Inhibition
+
+| 原典の図 | 描くもの | 読み方 |
+| --- | --- | --- |
+| 図5 | 過分極電流を 10 ms 加え、脱分極電流に切り替えたときの膜電位 | 最初の発火まで待ち時間があり、元モデルと縮約は重なる |
+| 図6 | 同じ出来事の $(\varphi,\psi,v_b)$ 空間と面 $\dot\varphi=0$ | 他の nullcline は平面 $\psi=\varphi$ と $v_b=\varphi$ |
+
+$$
+\dot\varphi=0:\ F(\varphi,\psi,v_b)=I_\text{ext}, \qquad \dot\psi=0:\ \psi=\varphi, \qquad \dot v_b=0:\ v_b=\varphi
+$$
+
+HH + $I_A$ では直前の過分極が深いほど最初の発火が遅れ、それは相空間の面 $\dot\varphi=0$ のくぼみに沿う遅い動きである。
+
+1. 過分極した状態は面の「後ろ」から出発し、$\varphi$ の大きい方へ進む。
+2. 面のくぼみに当たると速い方向が塞がれ、面に沿って遅く進む。
+3. 深く過分極したほど遠くから出発するので、潜時が長くなる。
+4. 平衡点の手前でくぼみの縁から落ち、繰り返し発火に入る。
+
+HH では最初の発火はすぐ起こり、直前の過分極の深さにほとんどよらない。
+
+### Firing Rate and Fluctuating Input
+
+| 原典の図 | 描くもの | 読み方 |
+| --- | --- | --- |
+| 図7 | 両モデルの発火頻度と注入電流 | 縮約はよく合い、分岐も同じ電流で起きる（HH は Hopf、HH + $I_A$ は saddle 型に見えるが、厳密には未確認） |
+| 図8 | HH + $I_A$ に準周期的な電流を入れたときの膜電位 | 元モデルのスパイクはすべて縮約側に対応があり、縮約側にだけ余分なスパイクが 1 つある |
+
+$$
+\dot v_i=f_i(V,v_i)
+$$
+
+縮約モデルは、定常入力での発火頻度と分岐の位置も、変動入力での発火時刻も元のモデルとよく合う。各ゲートが膜電位だけに駆動され互いに結合しないこの構造を縮約が保つので、変動入力にも使える。
+
+## Discussion
+
+| 規則 | すること | 式 |
+| --- | --- | --- |
+| 1 | 全ゲートを等価電位 $v_i$ に直す | (1) |
+| 2 | $D_\mu<0$ で式(11) を満たすゲートを $V$ と合わせて $\varphi$ にし、$\varphi$ を膜電位の代わりにする | (11) |
+| 3 | 残りを群に分け、群の中で $k_i$ がほぼそろい $D_i$ の符号が同じになるようにする | — |
+| 4 | 重み $\alpha_i$ と $\alpha_0$ を求める（$\mu\neq0$ の $\alpha_\mu$ は要らない） | (6),(9) |
+| 5 | 整合性条件を確かめ、満たせば縮約モデルを使う | (10) |
+
+$$
+C\dot\varphi+\alpha_0 F(\varphi,\psi)=\alpha_0 I_\text{ext}(t), \quad \dot\psi=\sum_i \alpha_i f_i(\varphi,\psi)
+$$
+
+縮約は上の 5 つの規則にまとまり、局所的な基準で分岐構造を保ち、失敗しそうなときは整合性条件が知らせる。これが規則 5 の縮約モデルで、$f_i$ は式(1) で $V=\varphi$、$v_i=\psi$ と置いたものである。
+
+同じ手続きを重ねれば、1 つの詳しいモデルから、互いに系統的につながった複雑さの違うモデルの族を作れる。
+
+$$
+F(\varphi,\psi)=\overline{g}_\text{Na} \bar m(\varphi)^3 \bar h(\psi)(\varphi-E_\text{Na}) + \overline{g}_\text{K} \bar n(\psi)^4 (\varphi-E_\text{K})+g_\text{L}(\varphi-E_\text{L})
+$$
+
+HH では定常値関数、最大コンダクタンス、逆転電位が元のまま残る。
+
+**例**
+
+$$
+C\dot\varphi=0, \quad \dot\psi=0 \quad (\varphi=\psi=V_*)
+$$
+
+縮約後も、元の平衡点はそのまま平衡点である。
+
+<details>
+<summary>導出</summary>
+
+- h1：元の平衡点 $V_*$ では全等価電位が $V_*$ に一致する
+
+← 縮約モデルに h1 の $\varphi=\psi=V_*$ を入れる
+
+$$
+C\dot\varphi=\alpha_0 [I_\text{ext}-F(V_*,V_*)], \quad \dot\psi=\sum_i \alpha_i f_i(V_*,V_*)
+$$
+
+← 元の平衡点では電流が釣り合い、$f_i(V_*,V_*)=0$
+
+$$
+C\dot\varphi=0, \quad \dot\psi=0
+$$
+
+</details>

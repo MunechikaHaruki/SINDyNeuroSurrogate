@@ -1,0 +1,498 @@
+---
+description: "Traub ら（1991）の CA3 錐体細胞モデル。19 区画の式、ゲート、図"
+title: "A Model of a CA3 Hippocampal Pyramidal Neuron Incorporating Voltage-Clamp Data on Intrinsic Conductances"
+sources:
+  - "10.1152/jn.1991.66.2.635"
+venue: "Journal of Neurophysiology 66(2), pp.635–650, 1991"
+author: "Roger D. Traub、Robert K. S. Wong、Richard Miles、Hillary Michelson"
+affiliation: "IBM T. J. Watson 研究所、コロンビア大学、ニューヨーク州立大学、パスツール研究所"
+---
+
+<script>
+  import Figure from '../lib/figure.svelte';
+  import Figures from './traub-model/figures.svelte';
+</script>
+
+## Introduction
+
+$$
+C_m \dot V_i=I_{\text{ext},i}-\underbrace{I_{\text{ion},i}}_{\text{全区画で共通の動態}\,\times\,\text{区画ごとの密度}}+\frac{1}{A_i}\sum_j G_{ij}(V_j-V_i)
+$$
+
+単離細胞の電位固定データで電流の動態を決め、区画ごとの密度を電流固定の記録に合わせた 19 区画の CA3 錐体細胞モデルを、この区画ごとの電流保存の式で作る。
+
+1. 単離細胞の電位固定データから 5 種の電流の動態を決める（K(C) はウシガエル交感神経）。
+2. 樹状突起のチャネルも細胞体と同じ動態と仮定し、樹状突起にも Ca 電流を置く。
+3. 基底側と尖端側の円柱をつなぎ、電流固定の記録と合う区画ごとの密度を試行錯誤で探す。
+
+動態は全区画で共通で、区画ごとに違うのは最大コンダクタンスの密度だけである。密度の分布はデータに合う一つの解で、一意ではない。
+
+要旨は樹状突起で約 12 Hz の Ca スパイクを出すのに Ca 濃度の減衰の時定数を約 20 ms と見積もるが、モデル本体の値は 13.33 ms である。シナプス入力、CA1 用の密度（表4）、ネットワークの結果はこの冊では扱わない。
+
+| 版 | 作り方 | 足りなかった点 |
+| --- | --- | --- |
+| 1979 | Ca 電流を樹状突起だけに置き、Na と K は細胞体と樹状突起の点在する領域に置く | 樹状突起が細胞体と独立にバーストを出す記録と合わない |
+| 1982 | 各領域にバーストを作る 4 電流を置き、動態は電流固定の記録から推定する | 強く脱分極してもバーストの繰り返しから単発スパイクの繰り返しへ切り替わらない |
+| 1991 | 電位固定のデータで動態を決め、密度を探す | — |
+
+| 種類 | 内容 |
+| --- | --- |
+| 再現 | バーストに届かない刺激の後に残る、Ca 依存の脱分極後電位（DAP） |
+| 再現 | 細胞体への注入を強めると、バーストの繰り返し → 混在 → 単発スパイクの繰り返しと様式が変わる |
+| 予言 | 樹状突起への持続注入で、細胞体への注入では出ない 1 Hz 未満〜約 12 Hz の短いバーストが出る |
+| CA1 | DR を増やし、樹状突起の Ca と C を減らすと CA1 のように振る舞う |
+
+## Methods
+
+### Compartmental Structure
+
+$$
+\underbrace{1 - \ldots - 8}_{\text{基底側}} - \underbrace{9}_{\text{細胞体}} - \underbrace{10 - \ldots - 19}_{\text{尖端側}}
+$$
+
+モデルは、19 区画の配置、区画ごとの膜と Ca の式、全区画で共通のゲートの動態、区画ごとの密度で決まる。配置は、基底樹状突起と尖端樹状突起をそれぞれ等価な円柱に置き換え、基底側 8・細胞体 1・尖端側 10 の 19 区画を一列につないだものである。
+
+分岐は省き、樹状突起の各区画は 0.1λ の膜を表す。錐体細胞の樹状突起の形は[別冊「ニューロンの形」](#neuron-shape)にある。
+
+- 両端の区画は隣が一つで、外へ軸方向電流を出さない（sealed end）。
+- 隣どうしの組は 18 組で、軸索の区画は持たない。
+- 等価円柱の上の距離は、実際の樹状突起の上の距離と一致しない。
+
+下の表の面積は膜電流の総量を、半径と長さは隣へ流れる電流を決める。
+
+| 量 | 値 |
+| --- | --- |
+| 内部抵抗率 $R_i$ | 100 Ω·cm |
+| 膜抵抗 $R_m$ | 10000 Ω·cm² |
+| 膜容量 $C_m$ | 3 µF/cm² |
+| 膜の時定数 $\tau_M$ | 30 ms |
+| 入力抵抗 | 尖端側 60 MΩ、基底側 90 MΩ、細胞全体 32 MΩ |
+
+| 区画 | 半径 | 長さ | 面積 |
+| --- | --- | --- | --- |
+| 細胞体（9） | 4.23 µm | 125 µm | 3320 µm² |
+| 尖端側（10〜19） | 2.89 µm | 120 µm | 2188 µm² |
+| 基底側（1〜8） | 2.42 µm | 110 µm | 1673 µm² |
+
+$$
+\lambda=\sqrt{\frac{\rho R_m}{2R_i}}, \quad \lambda_\text{apical}=\sqrt{\frac{0.000289 \times 10000}{200}}=0.120 \text{ cm}, \quad \lambda_\text{basilar}=\sqrt{\frac{0.000242 \times 10000}{200}}=0.110 \text{ cm}
+$$
+
+どちらも区画の長さの 10 倍で、各区画が 0.1λ であることと合う。
+
+### Voltage Scale
+
+$$
+u=V+60, \quad E_\text{L}=-60, \quad E_\text{Na}=55, \quad E_\text{Ca}=80, \quad E_\text{K}=-75
+$$
+
+原著の式と表は、静止電位 −60 mV を 0 とする相対電位 $u$ で書かれている。逆転電位は、原著の相対値 $0, 115, 140, -15$ mV から 60 を引いた絶対電位である。
+
+電流の電位差は目盛りによらないが、レート関数に絶対電位を入れると 60 mV ずれる（$V=-40$ なら $13.1-u=-6.9$ で、$53.1$ ではない）。
+
+### Axial Current between Compartments
+
+**例**
+
+$$
+C_m \dot V_i=I_{\text{ext},i}-I_{\text{ion},i}+\frac{1}{A_i}\sum_j G_{ij}(V_j-V_i)
+$$
+
+区画の電位は、隣の区画との電位差に比例する軸方向電流と、膜のイオン電流で変わる。原著の式(1) の量はすべて区画全体のもので、単位は mV・nA・ms・nF・µS である。
+
+$\gamma_{j,i}$ を $G_{ij}$、$C_i$ を $C_mA_i$ と書いた。もともと密度の膜電流には $1/A_i$ が付かず、軸方向電流だけに付く。
+
+<details>
+<summary>導出</summary>
+
+$$
+C_k \frac{\mathrm{d}V_k}{\mathrm{d}t} = \gamma_{k-1,k}(V_{k-1} - V_k) + \gamma_{k+1,k}(V_{k+1} - V_k) - I_{\text{ionic},k} \tag{1}
+$$
+
+← $G_{ij}$、$C_mA_i$ と書き、膜電流を密度×面積に
+
+$$
+C_m A_i \dot V_i=A_i(I_{\text{ext},i}-I_{\text{ion},i})+\sum_j G_{ij}(V_j-V_i)
+$$
+
+← 両辺を面積 $A_i$ で割る
+
+$$
+C_m \dot V_i=I_{\text{ext},i}-I_{\text{ion},i}+\frac{1}{A_i}\sum_j G_{ij}(V_j-V_i)
+$$
+
+</details>
+
+$$
+r_i=\frac{R_i \ell_i}{\pi \rho_i^2}, \quad G_{ij}=\frac{1}{r_i/2+r_j/2}=\frac{2}{r_i+r_j}
+$$
+
+隣とのコンダクタンスは、中心から中心までの半区画ずつの軸抵抗の逆数である。
+
+$R_i=0.1$ kΩ·cm と cm の寸法では抵抗が kΩ、逆数が mS になり、mS × mV ÷ cm² で膜電流と同じ µA/cm² になる。面積を掛けた区画全体の式を全区画で足すと、$G_{ij}=G_{ji}$ により内部の軸方向電流は打ち消し合う。
+
+### Membrane Currents
+
+$$
+\begin{align} I_{\text{ionic},k} &= g_{\text{L},k} V_k + I_{\text{synaptic},k} + \bar g_{\text{Na}} m_k^2 h_k (V_k - V_\text{Na}) + \bar g_\text{Ca} s_k^2 r_k (V_k - V_\text{Ca}) \notag \\ &\quad + \bar g_{\text{K(DR)}} n_k (V_k - V_\text{K}) + \bar g_{\text{K(A)}} a_k b_k (V_k - V_\text{K}) + \bar g_{\text{K(AHP)}} q_k (V_k - V_\text{K}) \notag \\ &\quad + \bar g_{\text{K(C)}} c_k \times \min\left(1, \frac{\chi_k}{250}\right) \times (V_k - V_\text{K}) - I_{\text{injected},k} \tag{2} \end{align}
+$$
+
+イオン電流はどれも最大コンダクタンス × ゲートの積 × 逆転電位との差の形で、電流ごとにゲートと逆転電位が違う。$\chi_k$ は膜直下の殻の Ca 濃度で、K(C) 電流だけは Ca の因子 $\min(1,\chi_k/250)$ も掛かる。
+
+$$
+C_m \dot V=I_\text{in}-I_\text{ion}, \quad I_\text{ion}=I_\text{L}+I_\text{Na}+I_\text{Ca}+I_\text{DR}+I_\text{A}+I_\text{AHP}+I_\text{C}
+$$
+
+区画の膜は、容量とイオンごとのコンダクタンスを並べた回路である。密度で書き、シナプス電流を除き、外からの注入と隣からの流入を $I_\text{in}$ にまとめる。
+
+- $m,s,n,a,c,q$ は活性化ゲートで、大きいほど電流を増やす。
+- $h,r,b$ は不活性化ゲートで、大きいほど電流が流れる余地が残る。
+
+Na は $m^2h$、DR は $n$ の 1 乗で、HH の $m^3h$ や $n^4$ ではない。$V$ は mV、$t$ は ms、$C_m=3$ µF/cm²、$g$ は mS/cm²、電流は µA/cm² で、原著の式(2) と比べるときは面積を掛ける。
+
+| 電流 | 式 | 履歴を担う状態 |
+| --- | --- | --- |
+| $I_\text{L}$ | $g_\text{L}(V-E_\text{L})$ | なし |
+| $I_\text{Na}$ | $g_\text{Na}m^2h(V-E_\text{Na})$ | $m,h$ |
+| $I_\text{Ca}$ | $g_\text{Ca}s^2r(V-E_\text{Ca})$ | $s,r$ |
+| $I_\text{DR}$ | $g_\text{DR}n(V-E_\text{K})$ | $n$ |
+| $I_\text{A}$ | $g_\text{A}ab(V-E_\text{K})$ | $a,b$ |
+| $I_\text{AHP}$ | $g_\text{AHP}q(V-E_\text{K})$ | $q$ |
+| $I_\text{C}$ | $g_\text{C}c\min(1,\chi/250)(V-E_\text{K})$ | $c$ と Ca 濃度 $\chi$ |
+
+### Submembrane Ca Concentration
+
+**例**
+
+$$
+\dot\chi_i=-\kappa_i I_{\text{Ca},i}-0.075\chi_i, \quad \kappa_i=1000\,\varphi_i A_i
+$$
+
+膜直下の殻の Ca 濃度 $\chi$ は、Ca 電流の流入で増え、時定数 13.33 ms で減る。$\beta_\chi=0.075$ ms⁻¹ は全区画で共通で、内向き（負）の Ca 電流が $\chi$ を増やす。
+
+- 拡散、取り込みと緩衝、細胞内からの放出は入れない。
+- 殻の厚さが分からないので、$\chi$ は任意単位である。
+- 流入がなければ $\chi(t)=\chi(0)e^{-0.075t}$ で減る。
+
+下の表で、細胞体とその両隣（8〜10）の $\kappa$ は樹状突起の 4.44 倍で、同じ Ca 流入で $\chi$ が速く大きく上がる。$\varphi_i$ は nA で数えた電流に掛ける係数で、µA のまま掛けると流入が 1000 分の 1 になる。
+
+<details>
+<summary>導出</summary>
+
+$$
+\frac{\mathrm{d}\chi_i}{\mathrm{d}t} = -\varphi_i I_{\text{Ca},i} - \beta_\chi \chi_i \tag{3}
+$$
+
+← 電流を密度（µA/cm²）× 面積（cm²）にし、nA へ換算（1000）
+
+$$
+\dot\chi_i=-\kappa_i I_{\text{Ca},i}-0.075\chi_i, \quad \kappa_i=1000\,\varphi_i A_i
+$$
+
+</details>
+
+| 区画 | $\varphi_i$ | $\kappa_i$ |
+| --- | --- | --- |
+| 1〜7（基底側） | 7769 | 130.0 |
+| 8 | 34530 | 577.7 |
+| 9（細胞体） | 17402 | 577.7 |
+| 10 | 26404 | 577.7 |
+| 11〜19（尖端側） | 5941 | 130.0 |
+
+### Gating Equations
+
+**例**
+
+$$
+x(t)=x_\infty+[x(0)-x_\infty]e^{-t/\tau_x}
+$$
+
+9 個のゲートはどれも一次の緩和の式に従い、レート関数は全区画で共通である。$\psi_k$ は 8 個の電位依存ゲートでは $V_k$、AHP ゲート $q$ では $\chi_k$ である。
+
+レートを全区画で共通にしたのは、樹状突起のチャネルの動態のデータが無いための仮定である。各レートの出どころは下の表にある。
+
+<details>
+<summary>導出</summary>
+
+$$
+\frac{\mathrm{d}x_k}{\mathrm{d}t} = \alpha_x(\psi_k)(1 - x_k) - \beta_x(\psi_k) x_k \tag{4}
+$$
+
+← 右辺を $\alpha_x-(\alpha_x+\beta_x)x$ とまとめる
+
+$$
+x_\infty=\frac{\alpha_x}{\alpha_x+\beta_x}, \quad \tau_x=\frac{1}{\alpha_x+\beta_x}, \quad \dot x=\frac{x_\infty-x}{\tau_x}
+$$
+
+← 入力が一定として解く
+
+$$
+x(t)=x_\infty+[x(0)-x_\infty]e^{-t/\tau_x}
+$$
+
+</details>
+
+$$
+V \to (m,h,n,a,b,s,r,c), \quad (V,s,r) \to I_\text{Ca} \to \chi \to (q,\ I_\text{C})
+$$
+
+行き先 $x_\infty$ からの差は $\tau_x$ ごとに $e^{-1}\approx0.37$ 倍になる。1 区画の状態は膜電位 1・ゲート 9・Ca 濃度 1 の 11 個で、19 区画で 209 個になる。$s,r$ は Ca チャネルのゲートだが電位で動き、$q$ は K チャネルのゲートだが Ca 濃度で動く。
+
+| 電流 | レートの出どころ（p.639） |
+| --- | --- |
+| Na | Sah ら（1988a）の定常曲線に合わせ、細胞体で活動電位の上昇が 100 V/s 以上になるよう拡大 |
+| Ca | Kay・Wong（1987）の高電位活性型で、遅い不活性化と Ca 依存の不活性化は省く |
+| DR | Sah ら（1988b）に近く、$\tau_n$ を約 15 mV 右へずらし、$n$ は 1 乗で不活性化なし |
+| A | Numann ら（1987）に合わせ、$\tau_b$ は絶対電位 −10 mV で 25 ms |
+| AHP | Ca 依存で電位によらず、バースト後のコンダクタンスの山が 100〜200 ms 遅れるよう拡大 |
+| C | ウシガエル交感神経（Adams ら 1982）から作る |
+
+### Na and K Rates
+
+$$
+L(z)=\frac{z}{e^z-1}, \quad L(0)\coloneqq 1
+$$
+
+レート関数に何度も出る形である。$e^z-1=z+z^2/2+\cdots$ なので $z\to0$ で 1 に近づく。分母がゼロになる点でも、$u=13.1$ で $\alpha_m=1.28$、$u=40.1$ で $\beta_m=1.40$、$u=35.1$ で $\alpha_n=0.080$ と有限である。
+
+Na は速い $m$ と遅い $h$ の積で一過性になり、DR は遅れて開き、A は過分極の前歴で強さが変わる。
+
+$$
+\alpha_m=1.28L\left(\frac{13.1-u}{4}\right), \quad \beta_m=1.40L\left(\frac{u-40.1}{5}\right)
+$$
+
+脱分極で $m_\infty$ が増え、速い $m$ が内向きの Na 電流を立ち上げる。
+
+$$
+\alpha_h=0.128e^{\frac{17-u}{18}}, \quad \beta_h=\frac{4}{1+e^{\frac{40-u}{5}}}
+$$
+
+遅れて $h$ が減ると Na 電流が流れる余地がなくなるので、Na 電流は一過性になる。
+
+$$
+\alpha_n=0.080L\left(\frac{35.1-u}{5}\right), \quad \beta_n=0.25e^{\frac{20-u}{40}}
+$$
+
+$n$ は遅れて開き、外向きの電流で膜電位を戻す。
+
+$$
+\alpha_a=0.20L\left(\frac{13.1-u}{10}\right), \quad \beta_a=0.175L\left(\frac{u-40.1}{10}\right)
+$$
+
+$a$ は比較的速く開くが、電流が流れるのは $b$ が残っている間だけである。
+
+$$
+\alpha_b=0.0016e^{\frac{-13-u}{18}}, \quad \beta_b=\frac{0.05}{1+e^{\frac{10.1-u}{5}}}
+$$
+
+過分極で $b$ が回復した後は、同じ脱分極でも A 電流が強く流れる。
+
+### Ca Channel Gates
+
+$$
+\alpha_s=\frac{1.6}{1+e^{-0.072(u-65)}}, \quad \beta_s=0.10L\left(\frac{u-51.1}{5}\right)
+$$
+
+活性化 $s$ は電位で速く動き、高い電位で大きく開く、高電位活性型の活性化である。不活性化 $r$ は電位によらない 200 ms の時定数で動く。
+
+**例**
+
+$$
+r_\infty=e^{-2} \approx 0.1353, \quad r(100)=0.1353+(1-0.1353)e^{-\frac{100}{200}} \approx 0.6598
+$$
+
+行き先は静止電位以下で 1、それより上では電位とともに下がり、$u=40$ では 100 ms 後に $r$ は約 0.66 まで下がる。$I_\text{Ca}$ は $r$ に比例するので、持続した脱分極では 100 ms で 3 割以上減る。
+
+図3 の電流–電位曲線は、ほかの状態を定常値に置き、$r=1$ とした擬似定常の曲線である。$r$ の時定数はバーストの脱分極の時間より長いのでバーストを読む図では $r=1$ と置けるが、動的なモデルから $r$ を除いたわけではない。
+
+<details>
+<summary>導出</summary>
+
+$$
+\alpha_r=\begin{cases} 0.005 & u\le 0 \\ 0.005e^{-\frac{u}{20}} & u>0 \end{cases}, \quad \beta_r=\begin{cases} 0 & u\le 0 \\ 0.005-\alpha_r & u>0 \end{cases}
+$$
+
+← どちらの枝でも $\alpha_r+\beta_r=0.005$
+
+$$
+\tau_r=200 \text{ ms}, \quad r_\infty(u)=\begin{cases} 1 & u\le 0 \\ e^{-\frac{u}{20}} & u>0 \end{cases}
+$$
+
+← $u=40$ に固定し、$r(0)=1$ から 100 ms 緩和させる
+
+$$
+r_\infty=e^{-2} \approx 0.1353, \quad r(100)=0.1353+(1-0.1353)e^{-\frac{100}{200}} \approx 0.6598
+$$
+
+</details>
+
+### Ca-Dependent K Current
+
+$$
+I_\text{C}=g_\text{C}\,c\,\min\left(1,\frac{\chi}{250}\right)(V-E_\text{K})
+$$
+
+K(C) 電流は、電位だけで動くゲート $c$ と、Ca 濃度で飽和する因子 $\min(1,\chi/250)$ の積で開き、$c$ のレートに $\chi$ は入らない。電位の飽和 $c_\infty=1$ と Ca の飽和 $\chi\ge250$ は別で、$c$ が 1 に近くても Ca が少なければ電流は小さい。
+
+**例**
+
+$$
+\tau_c=0.5e^{\frac{u-6.5}{27}}, \quad c_\infty=\begin{cases} \frac{e^{\frac{u-10}{11}}}{37.95} & u\le 50 \\ 1 & u>50 \end{cases}
+$$
+
+どちらの枝でも和は $\alpha_c+\beta_c=2e^{-(u-6.5)/27}$ で、$u\le50$ の枝では $e^{-(u-6.5)/27}$ が約分され、$18.975\times2=37.95$ が残る。
+
+<details>
+<summary>導出</summary>
+
+$$
+\alpha_c=\begin{cases} \frac{e^{\frac{u-10}{11}-\frac{u-6.5}{27}}}{18.975} & u\le 50 \\ 2e^{-\frac{u-6.5}{27}} & u>50 \end{cases}, \quad \beta_c=\begin{cases} 2e^{-\frac{u-6.5}{27}}-\alpha_c & u\le 50 \\ 0 & u>50 \end{cases}
+$$
+
+← 和 $\alpha_c+\beta_c$ の逆数と比を取る
+
+$$
+\tau_c=0.5e^{\frac{u-6.5}{27}}, \quad c_\infty=\begin{cases} \frac{e^{\frac{u-10}{11}}}{37.95} & u\le 50 \\ 1 & u>50 \end{cases}
+$$
+
+</details>
+
+| Adams ら（1982）のデータ | 式での形 |
+| --- | --- |
+| $\tau_c$ は 27 mV の脱分極で e 倍 | $\tau_c=0.5e^{(u-6.5)/27}$ |
+| $c_\infty$ は 11 mV の脱分極で e 倍 | $c_\infty\propto e^{(u-10)/11}$ |
+| $c_\infty$ は急に飽和する | $u>50$（$V=-10$ mV）で $c_\infty=1$ |
+| 単一の活動電位の間に一部開く | $u=60$ で $\tau_c=3.62$ ms |
+
+### AHP Gate
+
+**例**
+
+$$
+q_\infty(\chi)=\frac{\alpha_q}{\alpha_q+0.001}, \quad \tau_q(\chi)=\frac{1}{\alpha_q+0.001}
+$$
+
+AHP ゲート $q$ は Ca 濃度で開き、開く速さだけが Ca 濃度に依存し、電位にはよらない。$\alpha_q$ は $\chi=500$ で上限 0.01 に達する。
+
+Ca 濃度が 13.33 ms で減った後も、$q$ は 90.9〜1000 ms の時定数で残る。Ca 濃度より一桁以上長い履歴を持ち、発火後の発火しにくさを担う。
+
+<details>
+<summary>導出</summary>
+
+$$
+\alpha_q(\chi)=\min(0.00002\chi,0.01), \quad \beta_q=0.001
+$$
+
+← 和 $\alpha_q+\beta_q$ の逆数と比を取る
+
+$$
+q_\infty(\chi)=\frac{\alpha_q}{\alpha_q+0.001}, \quad \tau_q(\chi)=\frac{1}{\alpha_q+0.001}
+$$
+
+</details>
+
+| $\chi$ | $\alpha_q$ (ms⁻¹) | $\tau_q$ (ms) |
+| --- | --- | --- |
+| 0 | 0 | 1000 |
+| 50 | 0.001 | 500 |
+| $\ge500$ | 0.01 | 90.9 |
+
+### Comparison of Time Constants
+
+| 状態 | −60 mV | −40 mV | −20 mV | 0 mV |
+| --- | --- | --- | --- | --- |
+| $m$ | 0.0877 | 0.1188 | 0.0997 | 0.0662 |
+| $h$ | 3.0259 | 5.5465 | 0.4912 | 0.2538 |
+| $n$ | 2.4232 | 3.8110 | 3.6083 | 2.0279 |
+| $a$ | 1.2322 | 1.4640 | 1.3279 | 0.9982 |
+| $b$ | 150.7608 | 22.6296 | 20.0168 | 19.9898 |
+| $s$ | 0.9646 | 1.4630 | 2.1008 | 1.4417 |
+| $r$ | 200 | 200 | 200 | 200 |
+| $c$ | 0.3930 | 0.8244 | 1.7291 | 3.6267 |
+
+<Figure kicker="表1,2 から計算" title="ゲートの行き先と時定数" caption="時定数は対数目盛りで、Ca 濃度で動く q は載らない。">
+  <Figures name="kinetics" />
+</Figure>
+
+電位依存ゲートの時定数は、約 0.07 ms の $m$ から 200 ms の $r$ まで 3 桁以上にわたる。上の表の値は電位を固定したときの緩和時間（ms）で、列は絶対電位である。読む電位を −60、−40、−20、0 mV に合わせると、右の列が表の値と一致する。
+
+$\tau_h/\tau_n$ は −60 mV で約 1.25 だが、0 mV では $\tau_n/\tau_h$ が約 7.99 になり、二つの速さの比は電位で大きく変わる。
+
+**例**
+
+$$
+\tau_m=\frac{1}{2.687+5.731}\approx\frac{1}{8.418}\approx0.1188 \text{ ms}
+$$
+
+手で求めた $\tau_m\approx0.1188$ ms は、表の −40 mV の値と一致する。
+
+<details>
+<summary>導出</summary>
+
+- h1：$V=-40$ mV を $u=20$ に直して表1 の式に入れる。
+
+$$
+\alpha_m=1.28L(-1.725)\approx1.28\times2.099\approx2.687, \quad \beta_m=1.40L(-4.02)\approx1.40\times4.094\approx5.731
+$$
+
+← $\tau_m=1/(\alpha_m+\beta_m)$ に入れる
+
+$$
+\tau_m=\frac{1}{2.687+5.731}\approx\frac{1}{8.418}\approx0.1188 \text{ ms}
+$$
+
+</details>
+
+### Densities by Compartment
+
+<Figure kicker="原著 表3" title="19 区画の最大コンダクタンス" caption="色が濃いほど密度が大きく、単位は mS/cm² で · は 0。">
+  <Figures name="densities" />
+</Figure>
+
+Na と DR は細胞体のまわりに、A は細胞体だけに置き、Ca と C は両端を除く全区画に置く。両端の区画（1, 19）は能動電流の密度がすべて 0 なので、ゲートの値は膜電位に影響しない。
+
+列は区画で、1〜8 が基底側、9 が細胞体、10〜19 が尖端側。全区画で $g_\text{L}=0.1$。
+
+| 電流 | 置き方の根拠 |
+| --- | --- |
+| Na | 細胞体 30 mS/cm²（単離細胞で最大 40）、各樹状突起に Na スパイクを出せる区画を 1 つ（20） |
+| Ca | 細胞体とその両隣で面積平均 6.15（単離細胞の推定約 7）、樹状突起には Ca スパイクを出せる量 |
+| DR | 樹状突起の Na スパイクを戻すのに要るが、遠くに置くと Ca スパイクを抑えるので細胞体のまわりだけ |
+| C | Ca の密度にほぼ沿わせ、Ca スパイクを戻す主な外向き電流にする |
+| AHP | Ca のある区画に一定で、バースト後の AHP が 5〜10 mV になる量 |
+| A | 細胞体だけで、効きは小さい |
+
+## Results
+
+### Membrane Events during a Burst
+
+$$
+C_m \dot V_9=I_{\text{ext},9}-I_{\text{ion},9}+\underbrace{\frac{1}{A_9}\sum_{j=8,10} G_{9j}(V_j-V_9)}_{\text{樹状突起から戻る電流}}
+$$
+
+バーストは細胞体の Na スパイクと樹状突起の Ca スパイクの往復で作られ、細胞体への注入を強めると発火の様式が変わる。バーストの緩やかな脱分極は、細胞体の Ca 電流ではなく、樹状突起の Ca スパイクがこの軸方向電流として細胞体へ戻って作る。
+
+1. 細胞体の速い Na スパイクが樹状突起へ電気的に伝わる。
+2. 樹状突起の脱分極が Ca 電流を呼び、続くと大きな Ca スパイクになる。
+3. Ca スパイクが細胞体へ戻り、速いスパイクが乗る緩やかな脱分極を作る。
+4. 細胞体では DR と C が膜電位を戻し、Ca で動く AHP が発火後も長く残る。
+
+図7 は細胞体へ 0.3 nA を注入したときの細胞体と尖端側 0.6λ の区画を並べ、0.6λ には Na と DR が無いので $m^2h$ と $n$ を描かない。描く量と比例するコンダクタンスは下の表のとおりで、細胞体の $s^2r$ は短い振れの列、持続した成分は樹状突起の $s^2r$ にだけある。
+
+| 描く量 | 比例するコンダクタンス |
+| --- | --- |
+| $m^2h$ | $g_\text{Na}$ |
+| $s^2r$ | $g_\text{Ca}$ |
+| $n$ | $g_\text{K(DR)}$ |
+| $q$ | $g_\text{K(AHP)}$ |
+| $c\chi$ | $g_\text{K(C)}$（$\chi<250$ の間だけ） |
+
+### Injection Strength and Firing Mode
+
+| 注入 | 発火の様式 | 仕組み |
+| --- | --- | --- |
+| 細胞体へ 0.2 nA 未満 | 低い頻度（0.3〜1.0 Hz）で安定したバーストの繰り返し | AHP が薄れてから細胞体のスパイクが出て、樹状突起で Ca スパイクを起こす |
+| 細胞体へ 0.3 nA | AHP を伴う完全なバーストと、樹状突起の Ca スパイクを伴わない短いスパイクの列が混ざる | 短いスパイクの列は樹状突起の Ca スパイクを伴わないので、後に完全な AHP が来ない |
+| 細胞体へ 0.5 nA 以上 | 最初のバーストの後、単発スパイクの安定した繰り返し（最低約 25 Hz、約 80 Hz/nA で増える） | 細胞体は発火するが、AHP の分流で樹状突起は完全な Ca スパイクに至らない |
+| 細胞体へ 1.4 nA 以上 | 細胞体が脱分極ブロックに入る | — |
+| 樹状突起へ強く（予言） | Ca スパイクを高い頻度で繰り返す | 分流に勝つ。頻度は AHP でなく Ca 濃度の減衰（13.33 ms）などの速い過程が決める |

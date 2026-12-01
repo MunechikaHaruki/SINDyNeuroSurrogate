@@ -1,11 +1,11 @@
 // ビューアの置き方の検査：ディレクトリは実験のページのタブの部品 runs/、report の reports/、画面に出ない仕組みの lib/ だけ。実験と report の名前は URL の # で重ならず、
-// Svelte の report は在る実験を読み、YAML の report は型と飛び先が合い、実験のページのタブは run の置き場の名前で、
+// Svelte の report は在る実験を読み、svx の report は道案内を持ち、実験のページのタブは run の置き場の名前で、
 // ビューアの外から引くのは口の型と元のモデルの物理定数と、local/package.json の依存だけ。
 import { expect, test } from 'bun:test';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import type { Plans } from '../../shared/spec.ts';
-import { anchorsOf, labelsOf, linksOf, parsePage, refsOf, textsOf } from './lib/yaml-page.ts';
+import { parseAllDocuments } from 'yaml';
 import type { Report } from './lib/report.ts';
 
 /** run の置き場（runs/ の直下）の名前。タブの部品 runs/ はこの名前だけを置く。 */
@@ -28,10 +28,10 @@ function names(dir: string): string[] {
   ].sort();
 }
 
-/** ビューアの、テストでない .ts と .svelte。 */
+/** ビューアの、テストでない .ts と .svelte と、svx の report。 */
 function sources(): string[] {
   return readdirSync(import.meta.dir, { recursive: true, withFileTypes: true })
-    .filter(e => e.isFile() && /\.(svelte|ts)$/.test(e.name) && !e.name.endsWith('.test.ts'))
+    .filter(e => e.isFile() && /\.(svelte|ts|svx)$/.test(e.name) && !e.name.endsWith('.test.ts'))
     .map(e => join(e.parentPath, e.name));
 }
 
@@ -54,16 +54,16 @@ test('the directories are the tabs runs/, the reports reports/ and the invisible
   expect(dirs.map(e => e.name).sort()).toEqual(['lib', 'reports', 'runs']);
 });
 
-test('reports/ holds Svelte reports, YAML reports and the figure directories of YAML reports only', () => {
-  const yaml = reportsOf('.yaml');
+test('reports/ holds Svelte reports, Markdown reports and the figure directories of Markdown reports only', () => {
+  const svx = reportsOf('.svx');
   for (const entry of readdirSync(REPORTS, { withFileTypes: true }).filter(e => e.name !== '.DS_Store')) {
-    if (entry.isDirectory()) expect(yaml, `reports/${entry.name}/ は YAML の report の図と計算でない`).toContain(entry.name);
-    else expect(entry.name, `reports/${entry.name} は report でない`).toMatch(/\.(svelte|yaml)$/);
+    if (entry.isDirectory()) expect(svx, `reports/${entry.name}/ は svx の report の図と計算でない`).toContain(entry.name);
+    else expect(entry.name, `reports/${entry.name} は report でない`).toMatch(/\.(svelte|svx)$/);
   }
 });
 
-test('experiments, Svelte reports and YAML reports have different names, so the # of the URL opens one thing', () => {
-  const all = [...PLANS.experiments.map(e => e.id), ...reportsOf('.svelte'), ...reportsOf('.yaml'), 'all'];
+test('experiments, Svelte reports and Markdown reports have different names, so the # of the URL opens one thing', () => {
+  const all = [...PLANS.experiments.map(e => e.id), ...reportsOf('.svelte'), ...reportsOf('.svx'), 'all'];
   expect(all.filter((n, i) => all.indexOf(n) !== i)).toEqual([]);
 });
 
@@ -78,25 +78,11 @@ test('each Svelte report says what it shows and reads only declared experiments'
   }
 });
 
-test('each YAML report fits the type, its references and links point at what exists, and its figures have a figures.svelte', () => {
-  const problems: string[] = [];
-  for (const name of reportsOf('.yaml')) {
-    const file = `reports/${name}.yaml`;
-    const declared = parsePage(readFileSync(join(import.meta.dir, file), 'utf8'));
-    const labels = labelsOf(declared).map(l => l.name);
-    for (const label of labels.filter((n, i) => labels.indexOf(n) !== i))
-      problems.push(`${file} のラベル ${label} が重なる`);
-    const anchors = anchorsOf(declared);
-    const texts = textsOf(declared);
-    for (const ref of refsOf(texts)) if (!labels.includes(ref)) problems.push(`${file} の @${ref} のラベルが無い`);
-    for (const href of linksOf(texts))
-      if (href.startsWith('#') ? !anchors.has(href.slice(1)) : !/^[a-z][a-z0-9+.-]*:/i.test(href))
-        problems.push(`${file} の ${href} の飛び先が無い（ページの中は #<ラベル>・#<節の題>、外は https://…）`);
-    const figures = declared.sections.some(([, blocks]) => blocks.some(b => 'figure' in b));
-    if (figures && !existsSync(join(REPORTS, name, 'figures.svelte')))
-      problems.push(`${file} は図を持つのに reports/${name}/figures.svelte が無い`);
+test('each Markdown report says what it shows in the description of its frontmatter', () => {
+  for (const name of reportsOf('.svx')) {
+    const [front] = parseAllDocuments(readFileSync(join(REPORTS, `${name}.svx`), 'utf8').split(/^---$/m)[1] ?? '').map(d => d.toJS() as { description?: unknown });
+    expect(typeof front?.description === 'string' && front.description !== '', `reports/${name}.svx の frontmatter に description が無い`).toBe(true);
   }
-  expect(problems).toEqual([]);
 });
 
 test('runs/ holds the tabs named after the places of runs (parts, models, inputs, bench)', () => {

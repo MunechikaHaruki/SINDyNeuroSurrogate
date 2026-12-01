@@ -4,12 +4,18 @@
   "description": "手元の TS が使う依存（宣言のスキーマと、ビューアの Svelte と図）",
   "dependencies": {
     "@observablehq/plot": "0.6.17",
+    "@threlte/core": "8.6.1",
+    "@threlte/extras": "9.22.0",
     "katex": "0.18.7",
     "marked": "18.1.1",
     "mermaid": "11.17.2",
     "odex": "3.0.0-rc.4",
     "svelte": "5.57.0",
+    "three": "0.186.1",
     "yaml": "2.9.1",
     "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/three": "0.186.0"
   }
 }

@@ -1,0 +1,41 @@
+---
+description: "錐体細胞の形と、樹状突起を等価な円柱に置き換える縮約"
+title: "ニューロンの形"
+---
+
+<script>
+  import Figure from '../lib/figure.svelte';
+  import Figures from './neuron-shape/figures.svelte';
+</script>
+
+<Figure>
+  <Figures name="pyramidalCell" />
+</Figure>
+
+$$
+\underbrace{1 - \cdots - N_b}_{\text{基底側の等価円柱}} - \underbrace{N_b + 1}_{\text{細胞体}} - \underbrace{N_b + 2 - \cdots - N_b + 1 + N_a}_{\text{尖端側の等価円柱}}
+$$
+
+樹状突起が入力を集め軸索が出力を運び、形は上下二本の等価円柱の区画列に縮められる。
+
+## Components
+
+| 部分 | 出る場所と形 | 信号の向き |
+| --- | --- | --- |
+| 尖端樹状突起 | 錐の先から太い 1 本 | 入力を受けて細胞体へ集める |
+| 基底樹状突起 | 底の側から細い枝が何本も | 入力を受けて細胞体へ集める |
+| 細胞体 | — | 集めた入力からスパイクを作る |
+| 軸索 | 底の側から | 出力をほかの細胞へ運ぶ（樹状突起と逆向き） |
+
+## Reduction
+
+| 記号 | 意味 | 単位 |
+| --- | --- | --- |
+| $N_b$ | 基底側の等価円柱を切る区画の数（図の既定は 8） |  |
+| $N_a$ | 尖端側の等価円柱を切る区画の数（図の既定は 10。尖端側を太く長く描く） |  |
+
+$$
+\underbrace{1 - \cdots - 8}_{\text{基底側}} - \underbrace{9}_{\text{細胞体}} - \underbrace{10 - \cdots - 19}_{\text{尖端側}}
+$$
+
+$N_b = 8$、$N_a = 10$ の例。枝分かれを一本ずつ追わず、基底側と尖端側をそれぞれ一本の円柱にまとめ、細胞体の上下につないで一列に切る。軸索は区画に含めないことが多い。

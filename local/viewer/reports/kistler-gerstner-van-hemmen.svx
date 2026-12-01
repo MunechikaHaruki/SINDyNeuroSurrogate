@@ -1,0 +1,509 @@
+---
+description: "Kistler ら（1997）の HH から 1 変数のしきい値モデルへの縮約。導出と図"
+title: "Reduction of the Hodgkin–Huxley Equations to a Single-Variable Threshold Model"
+sources:
+  - "10.1162/neco.1997.9.5.1015"
+venue: "Neural Computation 9(5), pp.1015–1045, 1997（MIT Press）"
+author: "Werner M. Kistler、Wulfram Gerstner、J. Leo van Hemmen"
+affiliation: "ミュンヘン工科大学 物理学科 理論物理学研究所"
+---
+
+<script>
+  import Figure from '../lib/figure.svelte';
+  import Figures from './kistler-gerstner-van-hemmen/figures.svelte';
+</script>
+
+## Introduction
+
+$$
+u(t)=\underbrace{\eta(t-t^f)}_{\text{記録した発火の波形}}+\underbrace{\int_0^\infty \mathrm{d}s\,\epsilon^{(1)}(t-t^f;s)\,I(t-s)}_{\text{記録した揺れの足し合わせ}}+\cdots \tag{1.1}
+$$
+
+ニューロンを「膜電位がしきい値を越えたら発火する素子」と見る描像が、HH について成り立つかを問う式である。HH は 4 変数の非線形な微分方程式で見通しにくく計算も重いので、膜電位 1 変数のこの式へ縮め、HH と同じ入力での発火時刻の一致で評価する。
+
+式の 2 つの項は、HH を叩いて記録したものである。
+
+1. $\epsilon$：HH に短いパルスを 1 回入れたときの膜電位の揺れ。
+2. $\eta$：HH を 1 回発火させたときの波形。
+3. 以後は HH を解かず、記録した揺れを足し、しきい値を越えたら $\eta$ を貼る。
+
+チャネルの動きは追わず、入力に対する膜電位の応答の仕方だけを写し取るので、追う変数は膜電位 $u$ と、最後に発火した時刻 $t^f$ だけになる。
+
+## Background
+
+### Membrane Equation
+
+$$
+C\frac{\mathrm{d}v}{\mathrm{d}t}=I(t)-\underbrace{\left[g_\text{Na}m^3h(v-v_\text{Na})+g_\text{K}n^4(v-v_\text{K})+g_\text{L}(v-v_\text{L})\right]}_{I_\text{ion}(v,\,m,\,h,\,n)}
+$$
+
+§2 の「膜電位は、過去の入力それぞれが起こした揺れの足し算」を式にするための出発点である。
+
+$m,h,n$ はチャネルの開き具合で、$v$ に応じて動く（式(3.2)）。$m^3h$ や $n^4$ の積があるので、$I_\text{ion}$ は $v$ についても $m,h,n$ についても一次式でない。
+
+### Linearity of Small Perturbations
+
+$$
+C\frac{\mathrm{d}u}{\mathrm{d}t}=-g\,u+I(t)
+$$
+
+静止電位からのずれを $u$ と書く。ずれが小さい間は、イオン電流のずれは $u$ にほぼ比例し、ゲートが動かない受動膜ではこの式になる。$u$ についても $I$ についても一次式なので、
+
+- 入力の和への答えは、答えの和になる（2 つの式を辺々足す）。
+- 2 倍の入力への答えは 2 倍になる（両辺を 2 倍する）。
+
+この 2 つが成り立つことを線形という。HH もゲートを含めて、静止電位の近くでは線形とみなせる。
+
+### Response to a Single Pulse
+
+$$
+u(t)=\frac{c}{C}\,e^{-t/\tau}\qquad(t>0)
+$$
+
+強さ（電流 × 時間）$c$ のパルスは、膜電位を一気に $c/C$ だけ押し上げる。受動膜なら、その後は時定数 $\tau=C/g$ で戻る。HH ではゲートが遅れて追うので、戻るときに少し下へ行き過ぎる。
+
+強さ 1 の一瞬の電流への揺れ方 $\epsilon(s)$ を、応答カーネルと呼ぶ。
+
+<Figure kicker="補足の図" title="パルス 1 回への揺れ ε(s)" caption="2 ms で半分ほどに下がり、5〜8 ms で少し負に行き過ぎる。">
+  <Figures name="impulse" />
+</Figure>
+
+強さ 1（µA·ms/cm²）のパルスは容量 1 µF/cm² の膜を 1 mV 押し上げるので、揺れは 1 から始まる。形は 2.4 で求める $\epsilon_0^{(1)}$ である。
+
+- $s$ はパルスを入れてからの時間（ms）である。
+- $s<0$ では 0 である（パルスより前には揺れない）。
+- 神経の言葉では、1 つの入力が作るシナプス後電位の形である。
+
+### Convolution
+
+$$
+u(t)=c_1\,\epsilon(t-t_1)+c_2\,\epsilon(t-t_2)+c_3\,\epsilon(t-t_3)
+$$
+
+線形なら、膜電位は過去の各入力が起こした揺れの足し算になる。$\epsilon(t-t_1)$ は、1 回目のパルスが今起こしている揺れである。
+
+<Figure kicker="補足の図" title="パルスを 3 回入れたときの足し算" caption="破線が 1 回ずつの揺れ、実線がその足し算。">
+  <Figures name="sum" />
+</Figure>
+
+パルスは 0 ms・2 回目・20 ms の 3 回で、強さはどれも 1。
+
+**例**
+
+$$
+u(t)=\int_0^\infty \mathrm{d}s\;\underbrace{\epsilon(s)}_{s\text{ ms 前のパルスの今の揺れ}}\;\underbrace{I(t-s)}_{s\text{ ms 前の電流}}
+$$
+
+足し算の極限が畳み込みの積分である。足す相手を「今から何 ms 前か」$s$ で数え直した形で、原著の式(1.1)・(2.1) の積分になる。
+
+<details>
+<summary>導出</summary>
+
+- h1：連続した電流も、幅 $\Delta t$ ごとのパルスの連打と見なせる。時刻 $t_k$ のパルスの強さは $I(t_k)\Delta t$ である。
+
+$$
+u(t)=\sum_k \epsilon(t-t_k)\,I(t_k)\,\Delta t
+$$
+
+← $\Delta t\to0$ で和を積分にし、$s=t-t_k$ で数え直す
+
+$$
+u(t)=\int_0^\infty \mathrm{d}s\;\underbrace{\epsilon(s)}_{s\text{ ms 前のパルスの今の揺れ}}\;\underbrace{I(t-s)}_{s\text{ ms 前の電流}}
+$$
+
+</details>
+
+### Deviation from Linearity
+
+<Figure kicker="補足の図" title="パルス 2 回の本物と足し算" caption="弱いうちは重なり、強くすると離れる。">
+  <Figures name="pair" />
+</Figure>
+
+線形だったのは、コンダクタンス $g$ を一定とみなしたからである。パルスが強いとチャネルが開閉して $g$ が変わり、さらに強いとスパイクが出るので、揺れは足し算からずれる。そのずれを入力の組ごとの補正の項で足す展開が、Volterra 展開（式(2.1)）である。
+
+0 ms と 3 ms に同じ強さのパルスを入れた。縦軸は 20 mV で切ったので、発火の頂点（約 100 mV）は枠の外に出る。
+
+## Methods
+
+### Standard Volterra Expansion
+
+$$
+u(t)=\int_0^\infty \mathrm{d}s\,\epsilon_0^{(1)}(s)I(t-s)+\frac{1}{2!}\int_0^\infty\!\!\mathrm{d}s\int_0^\infty\!\!\mathrm{d}s^\prime\,\epsilon_0^{(2)}(s,s^\prime)I(t-s)I(t-s^\prime)+\cdots \tag{2.1}
+$$
+
+出発点は、静止状態のまわりで入力に対する膜電位を展開した式で、ここから発火の形を外に出した展開（式(2.2)）を立てる。1 次の項は線形応答、2 次以降は異なる時刻の入力どうしの非線形な相互作用である。
+
+- 添字 0：発火を 1 つも覚えていない（静止状態のまわりで展開する）。
+- この級数が速く収束するかは自明でない（原著の断り）。
+
+### Expansion During and After Spikes
+
+$$
+\begin{aligned} u(t)&=\eta_1(t-t^f)+\int_0^\infty \mathrm{d}s\,\epsilon_1^{(1)}(t-t^f;s)I(t-s) \\ &\quad+\frac{1}{2!}\int_0^\infty\!\!\mathrm{d}s\int_0^\infty\!\!\mathrm{d}s^\prime\,\epsilon_1^{(2)}(t-t^f;s,s^\prime)I(t-s)I(t-s^\prime)+\cdots \end{aligned} \tag{2.2}
+$$
+
+発火中の軌道は入力によらずほぼ同じなので、発火の形を展開の外に出し、カーネルを発火からの経過に依存させる。
+
+1. 入力への揺れを足し、しきい値 $\vartheta$ を越えた時刻を $t^f$ とする。
+2. $t^f$ から、HH で記録したスパイクの波形 $\eta$ を貼る。
+3. 揺れ方を、発火からの経過 $\sigma=t-t^f$ で変える。
+
+第 1 項が貼った波形、第 2 項以降が経過に応じた揺れの足し合わせである。
+
+$$
+\eta_p(\sigma_1,\dots,\sigma_p)=\sum_{k=1}^{p}\eta_1(\sigma_k) \tag{2.4}
+$$
+
+添字 1 は直近の発火 1 つだけを考えることを表す。直近 $p$ 個を考える一般形が式(2.3) で、$\eta_p$ は単一の発火の和で近似する。HH は目立った適応を示さないので、$p=1$（式(2.2)）で十分である。
+
+### Relation to Integrate-and-Fire Models
+
+$$
+\tau\frac{\mathrm{d}u}{\mathrm{d}t}=-u+I(t), \qquad u(t^f)=u_0
+$$
+
+LIF は、式(2.2) のカーネルを指数関数に置いた特別な場合である。入力を溜めて時定数 $\tau$ で漏らし、発火で $u_0$ に戻す。
+
+**例**
+
+$$
+u(t)=u_0\,e^{-\sigma/\tau}+\int_0^{\sigma}\mathrm{d}s\,\frac{1}{\tau}e^{-s/\tau}\,I(t-s)
+$$
+
+第 1 項はリセット値から戻り、第 2 項はリセット後の入力を漏らしながら溜める。リセット後の入力だけが効く。
+
+<details>
+<summary>導出</summary>
+
+- h1：両辺に $e^{t/\tau}$ を掛けて $t^f$ から $t$ まで積分し、$\sigma=t-t^f$、入力を「何 ms 前か」$s$ で数え直す。
+
+$$
+\frac{\mathrm{d}}{\mathrm{d}t}\left(e^{t/\tau}u\right)=\frac{1}{\tau}e^{t/\tau}I(t)
+$$
+
+← $t^f$ から $t$ まで積分し、$\sigma$ と $s$ で数え直す
+
+$$
+u(t)=u_0\,e^{-\sigma/\tau}+\int_0^{\sigma}\mathrm{d}s\,\frac{1}{\tau}e^{-s/\tau}\,I(t-s)
+$$
+
+</details>
+
+$$
+\eta_1(\sigma)=u_0\exp(-\sigma/\tau)\,\Theta(\sigma), \qquad \epsilon_1^{(1)}(\sigma;s)=\tau^{-1}\exp(-s/\tau)\,\Theta(s)\,\Theta(\sigma-s) \tag{2.5}
+$$
+
+式(2.2) の 1 次までに代入すると、$\Theta(\sigma-s)$ が積分を $s\le\sigma$ に切り、LIF を解いた形と一致する。LIF のカーネルは手で決めた指数関数で、2 次以上はすべて 0 である。原著はこれを HH から求めた形に替える。
+
+|  | LIF を解いた形 | 式(2.2) の項 | 意味 |
+| --- | --- | --- | --- |
+| 第 1 項 | $u_0e^{-\sigma/\tau}$ | $\eta_1(\sigma)$ | リセット値から指数関数で戻る |
+| 重み | $\tau^{-1}e^{-s/\tau}$ | $\epsilon_1^{(1)}(\sigma;s)$ | 入力 1 回への揺れが指数関数で漏れる |
+| 範囲 | $0\le s\le\sigma$ | $\Theta(\sigma-s)$ | リセットより前の入力は消える |
+
+$$
+\int_0^\infty \mathrm{d}s\,\epsilon_1^{(1)}(\sigma;s)I(t-s)+\eta_1(\sigma)=\vartheta_0+\vartheta(\sigma) \tag{2.6}
+$$
+
+時間で変わるしきい値は、両辺から $\vartheta(\sigma)$ を引けば $\eta=\eta_1-\vartheta$ の式(1.1) に戻る。
+
+### Derivation of the Kernels
+
+$$
+\lim_{\sigma\to\infty}\epsilon_1^{(1)}(\sigma;s)=\epsilon_0^{(1)}(s) \tag{2.9}
+$$
+
+カーネルはどれも HH を短いパルスで叩いて記録すれば求まり、自由なパラメータはしきい値 $\vartheta$ だけである。発火から十分たてば、揺れ方は静止した膜のものに戻る。
+
+| 部品 | 何か | HH の叩き方 |
+| --- | --- | --- |
+| $\epsilon_0^{(1)}$ | 静止状態での揺れ方 | 弱いパルスを 1 回 |
+| $\epsilon_1^{(1)}$ | 発火後の揺れ方 | 強いパルスで発火させ、少し後に弱いパルス |
+| $\eta_1$ | 発火の軌道 | 強いパルスを 1 回 |
+
+$$
+i_{t_0}(t)=\tau^{-1}\,\Theta(t-t_0+\tau/2)\,\Theta(\tau/2-t+t_0)
+$$
+
+時刻 $t_0$ を中心に幅 $\tau$・面積 1 の矩形で、HH にはこれを $c$ 倍して流す。
+
+$$
+\epsilon_0^{(1)}(t)=\lim_{c\to0,\ \tau\to0}\frac{u[c\,i_{t_0}](t+t_0)-\bar u}{c}
+$$
+
+弱いパルスへのずれを、注いだ電荷 $c$ で割る。
+
+$$
+\delta u=\lim_{c_2\to0,\ \tau\to0}c_2^{-1}\{u[c_1 i_{t_1}+c_2 i_{t_2}]-u[c_1 i_{t_1}]\} \tag{2.7}
+$$
+
+発火だけの軌道との差を取ると、後の弱いパルスの揺れだけが残る。
+
+$$
+\epsilon_1^{(1)}(s+t_2-t^f;s)=\delta u(s+t_2) \tag{2.8}
+$$
+
+遅れ $t_2-t^f$ を変えて繰り返し、遅れごとの揺れの束を 1 つの記号にまとめる。
+
+**例**
+
+$$
+\epsilon_1^{(1)}(s+t_2-t^f;s)=\delta u(s+t_2)
+$$
+
+<details>
+<summary>導出</summary>
+
+- h1：弱いパルスは $t^f$ より後に来るので、発火時刻は変わらない。式(2.2) に 2 つのパルスを入れる。
+
+$$
+u[c_1 i_{t_1}+c_2 i_{t_2}](t)=\eta_1(t-t^f)+c_2\!\int_0^\infty\!\mathrm{d}s\,\epsilon_1^{(1)}(t-t^f;s)\,i_{t_2}(t-s)+O(c_2^2)
+$$
+
+← 式(2.7) で引いて $\eta_1$ と高次を消し $c_2$ で割る
+
+$$
+\delta u(t)=\lim_{\tau\to0}\int_0^\infty\!\mathrm{d}s\,\epsilon_1^{(1)}(t-t^f;s)\,i_{t_2}(t-s)
+$$
+
+← $\tau\to0$ でパルスが $s=t-t_2$ の一点に縮む
+
+$$
+\delta u(t)=\epsilon_1^{(1)}(t-t^f;\ t-t_2)
+$$
+
+← $t=s+t_2$ と置くと式(2.8)
+
+$$
+\epsilon_1^{(1)}(s+t_2-t^f;s)=\delta u(s+t_2)
+$$
+
+</details>
+
+$$
+\eta_1(t-t^f)=\lim_{\tau\to0}u[c\,i_{t_0}](t)-\bar u \qquad (t>t_0)
+$$
+
+強いパルスの軌道から $\bar u$ を引き、$\vartheta$ を越えた時刻を $\sigma=0$ とする。
+
+<Figure kicker="原著 図1" title="η1 と ε1(1)" caption="発火の 6.5 ms 後の入力への応答は、小さく速く消える。">
+  <Figures name="kernels" />
+</Figure>
+
+パルスの幅は 0.1 ms、弱いパルスは 0.1、強いパルスは 15（µA·ms/cm²）。(a) の原点は $\vartheta=4.7$ mV を越えた時刻。
+
+$$
+u(t)=\eta_1(t-t^f)+\int_0^\infty \mathrm{d}s\,\epsilon_1^{(1)}(t-t^f;s)\,I(t-s) \tag{4.2}
+$$
+
+記録したカーネルを入れた 1 次までの式が、最終的なモデルである。$u$ が $\vartheta$ を下から越えたら、その時刻を新しい $t^f$ にする。
+
+| 部品 | この冊での持ち方（原著は刻みを書いていない） |
+| --- | --- |
+| $\epsilon_1^{(1)}$ | $\sigma$ を 0〜40 ms まで 0.5 ms 刻み、揺れを 0〜40 ms まで 0.1 ms 刻みの表 |
+| $\sigma>40$ ms | 式(2.9) により $\epsilon_0^{(1)}$ をそのまま使う（未発火のときも同じ） |
+| 積分 | 0.1 ms 刻みの和で、40 ms より前の入力は足さない |
+| $\eta_1$ | 0.01 ms 刻みの表を直線で補う |
+
+### Comparison with Wiener Expansions
+
+|  | Wiener の方法 | この論文 |
+| --- | --- | --- |
+| 入力 | ガウス型の白色雑音 | よく設計した短いパルス |
+| 求め方 | 確率的で、大量の入出力データが要る | 少数の応答から決定論的に求まる |
+| 適用の条件 | — | カーネルが（ほぼ至る所で）連続 |
+| 近似できる写像 | なめらかなものだけ | しきい値で不連続なものも（越えるたび $\eta$ を足す） |
+| 展開の中心 | 定常解 | 標準の活動電位 $\eta(t-t^f)$ |
+
+### Hodgkin–Huxley Spike Trains
+
+$$
+C\frac{\mathrm{d}v}{\mathrm{d}t}=I(t)-g_\text{Na}m^3h(v-v_\text{Na})-g_\text{K}n^4(v-v_\text{K})-g_\text{L}(v-v_\text{L}) \tag{3.1}
+$$
+
+HH を式(2.2) の SRM へ縮める。縮める元は、静止電位を 0 とする目盛りで書いた HH である。
+
+$$
+\frac{\mathrm{d}x}{\mathrm{d}t}=\alpha_x(v)(1-x)-\beta_x(v)x, \quad x\in\{m,n,h\} \tag{3.2}
+$$
+
+静止電位を 0 に取る原典の Hodgkin–Huxley の表記とは、電位の原点が 65 mV ずれる。
+
+| $x$ | $v_x$ | $g_x$ | $\alpha_x(v)$ | $\beta_x(v)$ |
+| --- | --- | --- | --- | --- |
+| Na / m | 115 mV | 120 mS/cm² | $(2.5-0.1v)/[e^{2.5-0.1v}-1]$ | $4e^{-v/18}$ |
+| K / n | −12 mV | 36 mS/cm² | $(0.1-0.01v)/[e^{1-0.1v}-1]$ | $0.125e^{-v/80}$ |
+| L / h | 10.6 mV | 0.3 mS/cm² | $0.07e^{-v/20}$ | $1/[e^{3-0.1v}+1]$ |
+
+<Figure kicker="原著 図2" title="1 ms のパルスへの応答" caption="6.9 と 7.0 の間で、発火するかどうかが分かれる。">
+  <Figures name="threshold" />
+</Figure>
+
+刻み 0.01 ms の Runge–Kutta で、境目は原著と同じく 6.9 と 7.0 の間。縦軸は原著と同じく 16 mV で切った。
+
+<Figure kicker="原著 図3" title="揺らぐ電流で駆動した HH" caption="縮めたモデルに当てさせる対象。">
+  <Figures name="train" />
+</Figure>
+
+入力は、2 ms ごとに平均 0・標準偏差 $\sigma$ のガウス乱数を引き、間を直線でつないだ電流である。これで HH を駆動すると、発火は不規則な間隔で起こる。
+
+原著の (b) は 100 s 分、ここは 20 s 分。$\sigma=3$ で、間隔は 20〜25 ms に鋭い山を持ち、長い側へ裾を引く。
+
+### Approximation by a Threshold Model
+
+| 節 | 使う部品（2.4） | 結果 |
+| --- | --- | --- |
+| 3.2.1 | $\epsilon_0^{(1)}$ だけ | 発火の前は合い、発火の間は合わない |
+| 3.2.2 | ＋$\eta_1$、揺れ方を $\epsilon_1^{(1)}$ に替える | 発火の後もほぼ重なる |
+| 3.2.3 | しきい値 $\vartheta$ | いつ発火させるかを決める |
+
+### Standard Volterra Expansion for HH
+
+**例**
+
+$$
+u_{12}-u_1-u_2=c_1c_2\,\epsilon_0^{(2)}(s_1,s_2)
+$$
+
+2 つが一緒に来た分だけが残るので、HH を 3 回解けば 2 次のカーネルを逆算できる。
+
+<details>
+<summary>導出</summary>
+
+- h1：2 つのパルス $I(t)=c_1\,\delta(t-t_1)+c_2\,\delta(t-t_2)$、$s_i=t-t_i$
+
+← h1 を式(2.1) に入れると積分がはずれる
+
+$$
+u_{12}=c_1\epsilon_0^{(1)}(s_1)+c_2\epsilon_0^{(1)}(s_2)+\frac{1}{2}\sum_{i,j}c_ic_j\,\epsilon_0^{(2)}(s_i,s_j)+\cdots
+$$
+
+← 1 つずつの応答を引き、交差の項だけを残す
+
+$$
+u_{12}-u_1-u_2=c_1c_2\,\epsilon_0^{(2)}(s_1,s_2)
+$$
+
+</details>
+
+<Figure kicker="原著 図4" title="2 次のカーネル" caption="2 つのパルスが近いほど、足し算より強く揺れる。">
+  <Figures name="secondOrder" />
+</Figure>
+
+2 次のカーネルは 1 次（最大で約 1）の数 % の小さな補正で、最終的なモデル（式(4.2)）では使わない。
+
+原著は $(s,s')$ 平面の等高線図で、ここは間隔 $d=s-s'$ ごとの断面。パルスの強さは 0.25、幅は 0.1 ms。
+
+<Figure kicker="原著 図6" title="発火の間の Volterra 展開" caption="展開は発火の位置に山を作るだけで、活動電位は作れない。">
+  <Figures name="during" />
+</Figure>
+
+静止状態のカーネルだけの展開は、発火の前は合うが、発火の間は 3 次まで足しても合わない。
+
+入力は $\sigma=3$ µA/cm² の揺らぐ電流で、原著と乱数の列は違う。縦軸は ±20 mV で切り、2 次・3 次は描いていない。
+
+### Expansion Including Action Potentials
+
+<Figure kicker="原著 図5" title="展開と HH の比較" caption="発火の前は 1 次の展開で合い、発火の直後は改良したカーネルで合う。">
+  <Figures name="afterSpike" />
+</Figure>
+
+- 左下（発火の前）：$\epsilon_0^{(1)}$ の 1 次で合う。
+- 右下（発火の直後）：$\eta_1$ を足しても $\epsilon_0^{(1)}$ のままではずれる。
+- 右下：揺れ方を $\epsilon_1^{(1)}$ に替えるとほぼ重なる。
+
+右下の形式的な発火時刻は HH の最大の 2.15 ms 前（$\vartheta=4.7$ mV、原著 図7 の値）。原著の左下にある 2 次の展開は描いていない。
+
+### Threshold Criterion
+
+<Figure kicker="3.2.3" title="しきい値で発火を決める" caption="HH の頂点は、越えた時刻の約 2 ms 後に来る。">
+  <Figures name="crossing" />
+</Figure>
+
+展開した膜電位がしきい値 $\vartheta$ を越えた時刻を発火とし、そこから $\eta$ を貼る。$\vartheta$ は合わせ込む自由なパラメータで、遅れ $\delta$ とともに 4 章で最適化する。
+
+$\vartheta=4.7$ mV（原著 図7 の値）。HH と発火時刻を比べるときは、その分 $\delta$ だけずらす。縦軸は 30 mV で切った。
+
+## Results
+
+### Coincidence Measure
+
+| 記号 | 意味 | 単位 |
+| --- | --- | --- |
+| $N_\text{HH}$ | HH の発火の数 |  |
+| $N_\text{SRM}$ | 縮めたモデルの発火の数（当たりも外れも含む） |  |
+| $N_\text{coinc}$ | HH の発火から ±2 ms 以内にあった発火の数 |  |
+| $K$ | 全体を 4 ms ずつに区切ったビンの数（10 s なら 2500） |  |
+
+$$
+\langle N_\text{coinc}\rangle=N_\text{SRM}\times\frac{N_\text{HH}}{K}
+$$
+
+でたらめに置いた発火が HH のビンに当たる数の平均である（不応期でビンに発火は高々 1 つ）。
+
+$$
+\Gamma=\frac{\overbrace{N_\text{coinc}-\langle N_\text{coinc}\rangle}^{\text{偶然を引いた当たりの数}}}{\underbrace{\tfrac12(N_\text{HH}+N_\text{SRM})}_{\text{発火の数の平均}}}\;\mathcal N^{-1}, \qquad \mathcal N=1-\frac{N_\text{HH}}{K} \tag{4.1}
+$$
+
+HH と縮めたモデルに同じ揺らぐ入力を入れ、発火時刻の一致を数える。一致の数から偶然の一致を引き、完全一致で 1 になるようにそろえた数が一致率 $\Gamma$ で、$\mathcal N$ はそのための因子である。
+
+1 つ外すと後も連鎖して外れるので、外した後は HH の発火の位置に $\eta$ を置き直してから数える。
+
+**例**
+
+$$
+\Gamma=\left(1-\frac{N}{K}\right)\mathcal N^{-1}=\mathcal N\,\mathcal N^{-1}=1
+$$
+
+<details>
+<summary>導出</summary>
+
+- h1：$N_\text{HH}$、$N_\text{SRM}$、$N_\text{coinc}$ を全部 $N$ と置く。
+
+$$
+\Gamma=\frac{N-N\cdot N/K}{N}\,\mathcal N^{-1}
+$$
+
+← 分子を $N$ で割ると $\mathcal N$ になる
+
+$$
+\Gamma=\left(1-\frac{N}{K}\right)\mathcal N^{-1}=\mathcal N\,\mathcal N^{-1}=1
+$$
+
+</details>
+
+| $\Gamma$ | 読み方 |
+| --- | --- |
+| 1 | 完全に一致 |
+| 0 | でたらめに発火したのと同じ程度 |
+| 負 | でたらめより悪い（下限は −1） |
+
+$$
+\Gamma=\frac{300-340\cdot330/2500}{\tfrac12(330+340)}\times\frac{1}{1-330/2500}\approx0.88
+$$
+
+10 s で HH 330 回・モデル 340 回・一致 300 回の例で、当たりの割合 0.91 より少し下がる。
+
+### High Firing Rate
+
+| 入力 | 使うカーネル | 原著の $\Gamma$ |
+| --- | --- | --- |
+| 発火の少ない入力（4.2） | $\epsilon_0$ を 3 次まで＋$\eta$ | 約 0.86 |
+| 発火の多い入力（4.3） | $\epsilon_1^{(1)}$ の 1 次＋$\eta$ | 約 0.9（30 Hz より上） |
+| 同上で直前の発火を無視 | $\epsilon_0$ を 2 次まで＋$\eta$ | 約 0.73 |
+
+<Figure kicker="原著 図7" title="入力の σ ごとの一致率" caption="しきい値 4.25 mV、遅れ 3 ms で走らせる。">
+  <Figures name="sweep" />
+</Figure>
+
+発火の多い入力では、直前の発火を覚えたカーネル $\epsilon_1^{(1)}$ の 1 次だけで、HH の発火のおよそ 9 割を当てる。
+
+原著は $\sigma$ ごとに 10 s を 10 回回し、平均発火率は 23〜40 Hz。ここは $\sigma$ ごとに 1 回だけ回す。
+
+<Figure kicker="原著 図8" title="しきい値モデルの比較" caption="同じテストを LIF と、しきい値が時間で変わる LIF でも行う。">
+  <Figures name="models" />
+</Figure>
+
+$\eta$ とカーネルは HH を叩いて測るだけで決まり、合わせるのはしきい値 $\vartheta$ と遅れ $\delta$ だけである。
+
+原著の値はおよそ i&f 0.4、i&f* 0.7、SRM 0.85。LIF の発火時刻にも同じ $\delta$ を足したのは、この冊の仮定である。
