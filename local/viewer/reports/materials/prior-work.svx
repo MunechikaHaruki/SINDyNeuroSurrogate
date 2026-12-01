@@ -69,28 +69,41 @@ Ca 系 $\chi, q$ は電位でなく Ca 電流で動く。
 ## Kepler–Abbott–Marder Reduction
 
 $$
-x=\bar x(v_x), \qquad \dot v_x = \frac{k_x(V)\,[\bar x(V)-\bar x(v_x)]}{\bar x'(v_x)}
+x=\bar x(v_x) \qquad (v_x\text{：等価電位})
 $$
 
-[Kepler et al. 1992](#kepler-abbott-marder) は、各ゲートをそれを定常値に持つ電位（等価電位 $v_x$）で表し、似た等価電位どうしを一つにまとめて変数を減らす。$\bar x'(v_x) = 0$ の電位では変換できない。
+[Kepler et al. 1992](#kepler-abbott-marder)
+
+### Reduced Model
 
 $$
-\phi=\alpha_0V+\sum_{\mu\in\Phi}\alpha_\mu v_\mu, \qquad \psi_k=\sum_{i\in\Psi_k}\alpha_iv_i, \qquad \alpha_i=\frac{D_i}{\sum_{j\in\Psi_k}D_j}, \qquad D_x=\frac{\partial I_{\text{ion}}}{\partial v_x}
+\underbrace{(V,\ x_1,\dots,x_8,\ \chi,\ q)}_{11}\ \longrightarrow\ \underbrace{(\phi,\ \psi_1,\dots,\psi_K,\ \chi,\ q)}_{1+K+2}, \qquad G=\Phi\cup\Psi_1\cup\cdots\cup\Psi_K
 $$
 
-速いゲートの群 $\Phi$ は膜電位と一緒に $\phi$ に、残りは群 $\Psi_k$ ごとに回復変数 $\psi_k$ にまとめる。重みは膜電流への感度 $D_x$ の比で、群の中で感度の符号がそろう必要がある。$\alpha_0$ は式(9) の根で、$\Phi$ が速ければ 1 に近い。
-
 $$
-\Big|\frac{D_\mu}{Ck_\mu}\Big|\ll1 \quad (\mu\in\Phi), \qquad \Big|\sum_{j\in\Psi_k}\alpha_jk_j-k_i\Big|\Big[\sum_{j\in\Psi_k}k_j\Big]^{-1}\ll1 \quad (i\in\Psi_k)
+x=\begin{cases}\bar x(\phi) & x\in\Phi\\[2pt] \bar x(\psi_k) & x\in\Psi_k\end{cases}
 $$
 
-群に入れてよいかの目安。左は式(11)（φ 群のゲートが膜電位より十分速い）、右は式(10)（ψ 群のゲートの速さがそろう）。
-
 $$
-C\dot\phi=\alpha_0\,[I_{\text{ext}}(t)-I_{\text{ion}}(\phi,\lbrace\bar x(\phi)\rbrace_{\Phi},\lbrace\bar x(\psi_k)\rbrace_{\Psi_k})], \qquad \dot\psi_k=\sum_{i\in\Psi_k}\alpha_i\,\frac{k_i(\phi)\,[\bar x_i(\phi)-\bar x_i(\psi_k)]}{\bar x_i'(\psi_k)}
+C\dot\phi=\alpha_0\,\big[I_{\text{ext}}-I_{\text{ion}}(\phi,\lbrace x\rbrace)\big], \qquad \alpha_0\xrightarrow{\ k_\mu\to\infty\ }1
 $$
 
-縮約後は、各ゲートを属する群の代表値から $\bar x$ で作り直して膜電流に入れ、群ごとに一本の式で動かす。
+$$
+\dot\psi_k=\sum_{i\in\Psi_k}\alpha_i\,\underbrace{\frac{k_i(\phi)\,[\bar x_i(\phi)-\bar x_i(\psi_k)]}{\bar x_i'(\psi_k)}}_{\dot v_i}, \qquad \alpha_i=\frac{D_i}{\sum_{j\in\Psi_k}D_j}, \qquad D_i=\frac{\partial I_{\text{ion}}}{\partial v_i}
+$$
+
+### Conditions
+
+| 条件 | 破れると |
+| --- | --- |
+| $\bar x'(v_x)\neq0$ | $v_x=\bar x^{-1}(x)$ が不定 |
+| $\operatorname{sign}D_i=\operatorname{sign}D_j\quad(i,j\in\Psi_k)$ | $\alpha_i\notin(0,1)$ |
+| $\varepsilon_{10}\ll1$ | $\psi_k$ が $\lbrace v_i\rbrace_{i\in\Psi_k}$ を代表しない |
+| $\varepsilon_{11}\ll1$ | $\alpha_0\not\approx1$ |
+
+$$
+\varepsilon_{10}=\max_{i\in\Psi_k}\frac{\big|\sum_{j\in\Psi_k}\alpha_jk_j-k_i\big|}{\sum_{j\in\Psi_k}k_j}\ \ \text{（式(10)）}, \qquad \varepsilon_{11}=\max_{\mu\in\Phi}\Big|\frac{D_\mu}{Ck_\mu}\Big|\ \ \text{（式(11)）}
+$$
 
 ## KAM on Traub
 
