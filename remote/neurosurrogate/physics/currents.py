@@ -145,7 +145,25 @@ def _generate_pulse_train(
     return apply
 
 
+@_current_generator
+def _generate_quasiperiodic(
+    mean: float = 5.0, amplitude: float = 10.0, period: float = 80.0
+):
+    """Kepler 1992 の図8 のような準周期の電流 (式は原典に無いので、周期の比を無理数にした
+    2 つのサインの和で作る)。I = mean + (amplitude/1.5)[sin(2πt/T) + ½ sin(2π√2 t/T)]。
+    mean/amplitude [μA/cm²]、period [ms]"""
+
+    def apply(active: np.ndarray, dt: float) -> None:
+        t = np.arange(len(active)) * dt
+        slow = np.sin(2 * np.pi * t / period)
+        fast = 0.5 * np.sin(2 * np.pi * math.sqrt(2) * t / period)
+        active[:] = mean + amplitude * (slow + fast) / 1.5
+
+    return apply
+
+
 _PERIODIC_FUNC: dict[str, Callable[..., Callable[[float], np.ndarray]]] = {
+    "periodic&quasi": _generate_quasiperiodic,
     "periodic&sinousoidal": _generate_sinousoidal,
     "periodic&chirp": _generate_chirp,
     "periodic&pulse": _generate_pulse_train,
@@ -283,6 +301,18 @@ def _generate_release(value: float = -5.0, hold: float = 100.0):
 
 
 @_current_generator
+def _generate_switch(before: float = -6.0, after: float = 5.0, hold: float = 10.0):
+    """値の切り替え (Kepler 1992 の図5 の、過分極から脱分極への切り替え)。最初の hold [ms] を
+    before、そのあとを after [μA/cm²] にする。"""
+
+    def apply(active: np.ndarray, dt: float) -> None:
+        active[: int(hold / dt)] = before
+        active[int(hold / dt) :] = after
+
+    return apply
+
+
+@_current_generator
 def _add_white_noise(sigma: float = 0.1):
     """既存の電流にガウスホワイトノイズを加算する。sigma [μA/cm²]"""
 
@@ -318,6 +348,7 @@ _OTHER_FUNC: dict[str, Callable[..., Callable[[float], np.ndarray]]] = {
     "_traub_soma_dc": _traub_soma_dc,
     "step": _generate_step,
     "release": _generate_release,
+    "switch": _generate_switch,
     "noise": _add_white_noise,
 }
 
@@ -337,7 +368,11 @@ PARAM_UNITS: dict[str, str] = {
     "max_val": "μA/cm²",
     "sigma": "μA/cm²",
     "mean": "μA/cm²",
+    "before": "μA/cm²",
+    "after": "μA/cm²",
     "frequency": "Hz",
+    "period": "ms",
+    "hold": "ms",
     "f_start": "Hz",
     "f_stop": "Hz",
     "rate": "Hz",

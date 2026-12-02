@@ -560,6 +560,16 @@ class Net:
     def index(self, name: str) -> int:
         return self._index[name]
 
+    def sub(self, names: list[str]) -> "Net":
+        """names の区画だけを、このネットの並びのまま抜き出したネット。抜き出した区画どうしの
+        結合は残し、抜いた区画との結合は切る (その端は封じた端になる)。"""
+        if missing := [n for n in names if n not in self._index]:
+            raise ValueError(f"区画 {missing} はネット {self.names} に無い")
+        keep = set(names)
+        nodes = [c for c in self.nodes if c.name in keep]
+        edges = [e for e in self.edges if e.src in keep and e.dst in keep]
+        return Net(nodes, edges)
+
 
 # --- Traub 19 区画 (原著の表 3 と p.637) ----------------------------------------
 

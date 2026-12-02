@@ -9,6 +9,8 @@ export type SimSpec = {
   current_params: Record<string, number>;
   /** 注入ノード名。省略は soma。 */
   stim?: string;
+  /** 適用先から抜き出す区画（並びは適用先のまま。抜いた区画との結合は切る）。省略は全部。 */
+  comps?: string[];
 };
 
 /** 閉包項の項ライブラリの 1 項。type は Python の項カタログの名前。 */

@@ -71,6 +71,7 @@ const SimSpec = z.strictObject({
   dt: z.number().positive(),
   current_params: z.record(z.string(), z.number()),
   stim: z.string().optional(),
+  comps: z.array(z.string()).nonempty().optional(),
 });
 type Sim = z.infer<typeof SimSpec>;
 
@@ -245,11 +246,12 @@ function currentName(spec: Sim, base: Sim): string {
 }
 
 /** 系列の名前。中身から付ける：`<ネット>-<電流>-in.<注入する区画>-sub.<置き換える区画を + でつないだもの>`。
- * ネットは区画の数を名前に持つ（traub1・traub19）。電流は currentName で、基準 base（評価は config/sim.json、学習は config/sim.fit.json の input.spec）から変えた値を持つ。
+ * ネットは区画の数を名前に持ち（traub1・traub19）、区画を抜き出せば `.<抜き出した区画を + でつないだもの>` を足す（traub19.c07+soma）。電流は currentName で、基準 base（評価は config/sim.json、学習は config/sim.fit.json の input.spec）から変えた値を持つ。
  * 例 traub1-steady-in.soma-sub.soma、traub19-train.duration=1000-in.soma-sub.c05+c07+soma+c09+c11。 */
 export function seriesName(series: Pick<Series, 'spec' | 'replace_targets'>, base: Sim = INPUT_SPEC): string {
   const { spec } = series;
-  return `${spec.target}-${currentName(spec, base)}-in.${spec.stim ?? 'soma'}-sub.${series.replace_targets.join('+')}`;
+  const net = spec.comps ? `${spec.target}.${spec.comps.join('+')}` : spec.target;
+  return `${net}-${currentName(spec, base)}-in.${spec.stim ?? 'soma'}-sub.${series.replace_targets.join('+')}`;
 }
 
 /** 系列を値にする。基準に差分を当てて形を確かめ、指し方の掃引を添えて、中身から名前を付ける。where は誤りの文に出す場所。 */
@@ -261,6 +263,11 @@ export function inputOf(ref: SeriesRef, where = ''): { name: string; series: Ser
   const { replace_targets } = model;
   const sweep = written ? (([param, values]) => ({ param, values }))(Object.entries(written)[0]) : null;
   const name = seriesName({ spec, replace_targets });
+  if (spec.comps) {
+    const outside = [spec.stim, ...replace_targets].filter(c => !spec.comps!.includes(c));
+    if (outside.length > 0)
+      throw new Error(`${where}系列 ${name}：${outside.join('・')} を抜き出す区画 comps に入れていない`);
+  }
   if (sweep && sweep.param in spec.current_params)
     throw new Error(`${where}系列 ${name}：掃引する ${sweep.param} を current_params にも書いている（どちらか一方に）`);
   return { name, series: { spec, sweep, replace_targets } };

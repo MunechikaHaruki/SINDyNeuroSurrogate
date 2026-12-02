@@ -86,3 +86,17 @@ def test_traub19_dimensions_follow_the_paper() -> None:
     areas = [traub19_params(i).area for i in range(19)]
     assert areas[:TRAUB19_SOMA] == [1.673e-5] * 8
     assert areas[TRAUB19_SOMA + 1 :] == [2.188e-5] * 10
+
+
+def test_a_net_keeps_only_the_compartments_it_is_cut_to() -> None:
+    """抜き出したネットは区画の並びと、その区画どうしの結合だけを持つ。抜いた区画との結合は切る。"""
+    net = NETS["traub19"].sub(["c07", "soma", "c09"])
+    assert net.names == ["c07", "soma", "c09"]
+    assert {(e.src, e.dst) for e in net.edges} == {("c07", "soma"), ("soma", "c09")}
+    with pytest.raises(ValueError):
+        NETS["traub19"].sub(["dend"])
+    spec = {"target": "traub19", "current_type": "lin&steady", "dt": 0.01}
+    whole = SimSpec.from_dict(spec)
+    assert "comps" not in whole.to_dict() and whole.net is NETS["traub19"]
+    cut = SimSpec.from_dict({**spec, "comps": ["soma"]})
+    assert cut.to_dict()["comps"] == ["soma"] and cut.net.names == ["soma"]

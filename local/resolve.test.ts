@@ -167,6 +167,13 @@ test('a learner is named from what it holds, and its compressor and right-hand s
 
 test('a series is named from what it holds: net with its compartment count, current with the values changed from the base, where it injects and what it replaces', () => {
   expect(inputOf({}).name).toBe('traub1-steady-in.soma-sub.soma');
+  expect(
+    inputOf({
+      input: { spec: { target: 'traub19', comps: ['c07', 'soma'] } },
+      model: { replace_targets: ['c07', 'soma'] },
+    }).name,
+  ).toBe('traub19.c07+soma-steady-in.soma-sub.c07+soma');
+  expect(() => inputOf({ input: { spec: { target: 'traub19', comps: ['c07'] } } })).toThrow(/comps に入れていない/);
   expect(inputOf({ input: { spec: { target: 'traub19' } }, model: { replace_targets: ['c05', 'soma'] } }).name).toBe(
     'traub19-steady-in.soma-sub.c05+soma',
   );

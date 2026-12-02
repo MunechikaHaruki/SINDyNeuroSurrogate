@@ -241,6 +241,7 @@ class SimSpec:
     dt: float
     current_params: dict = field(default_factory=dict)
     stim: str = "soma"  # 注入する区画の名前
+    comps: list[str] | None = None  # 適用先から抜き出す区画 (None なら全部)
 
     def to_dict(self) -> dict:
         return {
@@ -249,6 +250,7 @@ class SimSpec:
             "dt": self.dt,
             "current_params": self.current_params,
             "stim": self.stim,
+            **({"comps": self.comps} if self.comps is not None else {}),
         }
 
     @classmethod
@@ -259,11 +261,13 @@ class SimSpec:
             dt=float(d["dt"]),
             current_params=dict(d.get("current_params") or {}),
             stim=str(d.get("stim", "soma")),
+            comps=[str(c) for c in d["comps"]] if d.get("comps") is not None else None,
         )
 
     @property
     def net(self) -> Net:
-        return NETS[self.target]
+        net = NETS[self.target]
+        return net if self.comps is None else net.sub(self.comps)
 
     def current(self) -> np.ndarray:
         return CURRENTS[self.current_type](**self.current_params)(self.dt)
