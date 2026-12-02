@@ -1,6 +1,7 @@
 <!--
   スライドの枠。svx の report のうち frontmatter に slides: true を持つものを、本文の --- （mdsvex が <hr> にする）で区切り、16:9 のスライドを縦に並べて見せる。
-  1 枚目が # の題で始まれば表紙（中央寄せ）にする。本文のスライドは ## を左上の見出しにし、右下に番号を置く。飾りは置かない。<div class="cols"> で 2 段組み。
+  見た目は beamer の既定のテーマに寄せる（構造の色は beamer の structure の青、箇条書きは青い三角）。
+  1 枚目が # の題で始まれば表紙（中央寄せ）にする。本文のスライドは ## を左上の見出しにし、右下に番号を置く。飾りは置かない。<div class="cols"> で 2 段組み、<strong> は beamer の alert の赤。
   F で全画面の発表になり、← → でめくる。URL の #<名前>/<番号>（1 始まり）で何枚目かを指す。印刷では 1 枚 1 ページ（PDF はブラウザの印刷から）。
   区切りの前には空行を置く（--- の直前が文の行だと、Markdown は見出しにしてしまう）。
 -->
@@ -8,6 +9,10 @@
   import { onMount, type Snippet } from 'svelte';
   import { hash as readHash } from '../app/hash.svelte.ts';
   import { PALETTE } from './palette.ts';
+
+  /** beamer の既定のテーマの structure の色（rgb 0.2, 0.2, 0.7）と alert の色（red）。 */
+  const BEAMER_STRUCTURE = 'rgb(51 51 179)';
+  const BEAMER_ALERT = 'rgb(255 0 0)';
 
   /** name は report の名前（URL の # の頭）、children は svx の本文。 */
   let { name, children }: { name: string; children: Snippet } = $props();
@@ -132,7 +137,8 @@
     <button type="button" onclick={present}>発表（F）</button>
     <button type="button" onclick={() => print()}>PDF（印刷）</button>
   </div>
-  <div class="deck-stage" bind:this={stage} style:--deck-ink={PALETTE.ink} style:--deck-accent={PALETTE.blue}></div>
+  <div class="deck-stage" bind:this={stage} style:--deck-ink={PALETTE.ink} style:--deck-accent={BEAMER_STRUCTURE}
+    style:--deck-alert={BEAMER_ALERT}></div>
 </div>
 <!-- 本文はいったんここに組み、onMount で section.slide に移す -->
 <div hidden bind:this={source}>{@render children()}</div>
@@ -161,23 +167,27 @@
     flex-direction: column;
     gap: 1.8cqw;
     padding: 3.5cqw 5cqw 5cqw;
-    font-size: 2.2cqw;
-    line-height: 1.6;
+    font-size: 2.4cqw;
+    line-height: 1.5;
   }
   .deck-stage :global(.slide-body > :is(p, ul, ol, table, .katex-display)) {
     margin: 0;
   }
   .deck-stage :global(.slide-body > h2) {
     margin: 0 0 1cqw;
-    font-size: 3.3cqw;
-    font-weight: 500;
+    font-size: 3.4cqw;
+    font-weight: 400;
     color: var(--deck-accent);
   }
   .deck-stage :global(.slide-body h3) {
     margin: 0;
-    font-size: 2.4cqw;
-    font-weight: 500;
+    font-size: 2.5cqw;
+    font-weight: 400;
     color: var(--deck-accent);
+  }
+  .deck-stage :global(.slide-body strong) {
+    font-weight: inherit;
+    color: var(--deck-alert);
   }
   .deck-stage :global(.slide-body :is(ul, ol)) {
     display: flex;
@@ -206,8 +216,22 @@
     margin-top: 0.6cqw;
     font-size: 0.9em;
   }
+  /* 表は booktabs の罫線（上下と見出しの下） */
+  .deck-stage :global(.slide-body table) {
+    border-collapse: collapse;
+    border-top: 0.15cqw solid var(--deck-ink);
+    border-bottom: 0.15cqw solid var(--deck-ink);
+  }
+  .deck-stage :global(.slide-body thead th) {
+    border-bottom: 0.08cqw solid var(--deck-ink);
+    font-weight: 400;
+  }
+  .deck-stage :global(.slide-body :is(th, td)) {
+    padding: 0.3cqw 1.2cqw;
+    text-align: left;
+  }
   .deck-stage :global(.slide-body .katex-display) {
-    font-size: 1.15em;
+    font-size: 1em;
   }
   .deck-stage :global(.slide-body .cols) {
     display: grid;
@@ -231,8 +255,8 @@
   }
   .deck-stage :global(section.slide.cover h1) {
     margin: 0;
-    font-size: 3.6cqw;
-    font-weight: 500;
+    font-size: 4cqw;
+    font-weight: 400;
     line-height: 1.4;
     color: var(--deck-accent);
   }
