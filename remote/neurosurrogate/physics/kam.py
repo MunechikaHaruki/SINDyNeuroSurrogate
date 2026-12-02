@@ -150,11 +150,11 @@ class KamCompressor:
     psi_range = _RANGE  # decode の曲線を描く ψ の範囲 [mV]
 
     def describe(self) -> dict[str, Any]:
-        """KAM の条件 (区画の型の静止状態で)。
+        """KAM の条件 (区画の型の静止状態で): 式(10) の左辺 criterion。
 
-        式(6) の重み weights と式(10) の左辺 criterion。
+        式(6) の重みは静止状態の 1 点の値で、右辺は時刻ごとに重みを計算し直すので書かない。
         """
-        return {"kind": "kam", **conditions(self.cell, self.gates, self.params)}
+        return {"kind": "kam", "criterion": conditions(self.cell, self.gates, self.params)["criterion"]}
 
     def opcost(self) -> OpCost:
         """decode: ゲートごとに ψ でのレートの組と x̄ の割り算。"""

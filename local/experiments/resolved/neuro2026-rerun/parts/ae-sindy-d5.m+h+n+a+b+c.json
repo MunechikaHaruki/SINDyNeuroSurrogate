@@ -1,5 +1,5 @@
 {
-  "format": 24,
+  "format": 25,
   "device": "gpu",
   "kind": "part",
   "cell": "Traub",
@@ -37,6 +37,6 @@
       ]
     }
   },
-  "input": "ad6c080ca813",
+  "input": "131068e18488",
   "train_comp": null
 }

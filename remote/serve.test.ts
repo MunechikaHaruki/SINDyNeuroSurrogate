@@ -208,7 +208,7 @@ put(PART, 'part', {
       },
     ],
   },
-  'fit/soma/summary.json': { reconstruction_mse: 0.01, reconstruction_mse_ratio: 0.1 },
+  'fit.json': { comps: ['soma'] },
 });
 put(KAM_PART, 'part', {
   'compressor/decode.json': {
@@ -225,12 +225,10 @@ put(KAM_PART, 'part', {
       },
     ],
   },
-  'compressor/own.json': { kind: 'kam', weights: [0.4, 0.6], criterion: 0.2 },
+  'compressor/own.json': { kind: 'kam', criterion: 0.2 },
   'rhs/own.json': { kind: 'kam' },
 });
 put(KAM_MODEL, 'model', { 'summary.json': {} });
-for (const file of ['latent', 'recon_rmse'])
-  write(join(runs, dirOf(PART), `fit/soma/${file}.f64`), Buffer.from(new Float64Array(N).fill(0.5).buffer));
 const cost = Object.fromEntries(
   ['exp', 'div', 'pm', 'mul'].flatMap(op => [
     [`cost/surrogate/${op}`, 2],

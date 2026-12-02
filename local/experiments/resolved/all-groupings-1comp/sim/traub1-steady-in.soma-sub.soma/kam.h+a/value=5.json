@@ -1,5 +1,5 @@
 {
-  "format": 15,
+  "format": 16,
   "device": "cpu",
   "kind": "sim",
   "input": {
@@ -16,7 +16,7 @@
     }
   },
   "model": {
-    "surrogate": "ae3a143b1635",
+    "surrogate": "efb02e61d6d0",
     "replace_targets": [
       "soma"
     ]

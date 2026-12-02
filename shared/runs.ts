@@ -15,8 +15,7 @@ export const RUN = {
   field: 'rhs/field.json',
   compressor: 'compressor/own.json',
   rhs_own: 'rhs/own.json',
-  fit: 'fit',
-  fitSummary: (comp: string) => `fit/${comp}/summary.json`,
+  fit: 'fit.json',
   summary: 'summary.json',
   spec: 'spec.json',
   projected: (comp: string) => `projected/${comp}`,
@@ -96,19 +95,18 @@ export type FieldJson = {
   V: number[];
   latents: { latent: string; z: number[]; learned: (number | null)[][]; original: (number | null)[][] }[];
 };
-/** 学習器の run の、圧縮器に固有の中身（compressor/own.json）。 */
-/** 学習器の run の、圧縮器に固有の中身（compressor/own.json）。KAM は Kepler 1992 の式(6)の重み（群のゲートの順）と式(10)の左辺（区画の型の静止状態で読む）。 */
+/** 学習器の run の、圧縮器に固有の中身（compressor/own.json）。KAM は Kepler 1992 の式(10)の左辺（区画の型の静止状態で読む）。 */
 export type CompressorJson =
   | { kind: 'pca'; explained_variance_ratio: number[]; n_components: number; components: number[][]; mean: number[] }
   | { kind: 'ae'; hidden: number }
-  | { kind: 'kam'; weights: number[]; criterion: number };
+  | { kind: 'kam'; criterion: number };
+/** 学習器の run の、学習に使った区画の名前（fit.json。学習した学習器だけ）。 */
+export type FitJson = { comps: string[] };
 /** 学習器の run の、右辺に固有の中身（rhs/own.json）。 */
 export type RhsJson =
   | { kind: 'sindy'; targets: string[]; features: string[]; xi: number[][] }
   | { kind: 'ude'; layers: number[][]; losses: Record<string, number | null> }
   | { kind: 'kam' };
-/** 学習器の run の、学習区画ごとの全区間のまとめ（fit/<区画の名前>/summary.json）。 */
-export type FitSummary = { reconstruction_mse: number | null; reconstruction_mse_ratio: number | null };
 
 /** GPU の実測の run の中身。細胞の数ごとのディレクトリ `<細胞の数>/` に、使ったツールの出力を加工せずにツールごとのファイルで置く（remote/neurosurrogate/bench.py と揃える）。
  * own は bench.py が自分で測ったもの（BenchOwn）、jaxPlaced と jaxAfter は入力を置いた後と回した後の JAX の memory_stats、smiApps と smiGpu は nvidia-smi の CSV（このプロセスの使用量と GPU の全容量）、

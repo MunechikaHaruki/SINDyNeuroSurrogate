@@ -98,12 +98,8 @@ def test_runs_hold_what_the_figures_read(runs: Path) -> None:
     (JS が読めない)。"""
     decode = json.loads((runs / "parts/P/compressor/decode.json").read_text())
     latents = [axis["latent"] for axis in decode["axes"]]
-    n_time = json.loads((runs / "inputs/T/original/waves/meta.json").read_text())
-    latent = np.fromfile(runs / "parts/P/fit/soma/latent.f64", dtype="<f8")
-    assert latent.size == len(latents) * n_time["n"][0]
-    recon = np.fromfile(runs / "parts/P/fit/soma/recon_rmse.f64", dtype="<f8")
-    assert recon.size == n_time["n"][0]
-    assert [p.name for p in (runs / "parts/P/fit").iterdir()] == ["soma"]
+    fit = json.loads((runs / "parts/P/fit.json").read_text())
+    assert fit == {"comps": ["soma"]}
     assert (runs / "parts/P/learner.joblib").exists()
     kinds = [
         json.loads((runs / p / "meta.json").read_text())["kind"]
@@ -129,10 +125,12 @@ def test_runs_hold_what_the_figures_read(runs: Path) -> None:
     assert "cost/surr-orig/mul" in strict("models/M/summary.json")
     assert strict("parts/P/rhs/own.json")["kind"] == "sindy"
     assert strict("parts/P/compressor/own.json")["kind"] == "pca"
-    assert "reconstruction_mse_ratio" in strict("parts/P/fit/soma/summary.json")
     projected = json.loads((runs / "inputs/I/R/projected/soma/meta.json").read_text())
     names = [v for _, v, _ in projected["features"]]
     assert names[0] == "V" and names[1:] == latents
+    # 射影と傾きは waves の写しを持たない (注入電流は waves/ だけ)
+    assert not (runs / "inputs/I/R/projected/soma/0/I_ext.f64").exists()
+    assert (runs / "inputs/I/R/waves/0/I_ext.f64").exists()
     assert all(
         m["elapsed"] >= 0
         for m in map(
@@ -143,18 +141,18 @@ def test_runs_hold_what_the_figures_read(runs: Path) -> None:
 
 
 def test_a_kam_learner_needs_no_training_input(tmp_path: Path) -> None:
-    """KAM の学習器は学習の入力を指さずに回り、式(6)の重みと式(10)の左辺、decode と
-    右辺の格子を書く (fit/ は無い)。それを組んだモデルは演算コストだけを書く。"""
+    """KAM の学習器は学習の入力を指さずに回り、式(10)の左辺と decode を書く (右辺の格子と
+    fit.json は無い)。それを組んだモデルは演算コストだけを、それで置き換えた系は波形だけを書く。"""
     config = declared_config("_test_traub_kam")
     part = {"kind": "part", "cell": config["cell"], "form": config["form"]}
     keys = []
     for i, group in enumerate(config["groups"]):
         root = _put(tmp_path, f"parts/K{i}", {**part, "group": group})
         own = json.loads((root / "compressor/own.json").read_text())
-        assert own["kind"] == "kam" and len(own["weights"]) == len(group["gates"])
+        assert own["kind"] == "kam" and set(own) == {"kind", "criterion"}
         assert (root / "compressor/decode.json").exists()
-        assert (root / "rhs/field.json").exists()
-        assert not (root / "fit").exists()
+        assert not (root / "rhs/field.json").exists()
+        assert not (root / "fit.json").exists()
         keys.append(f"K{i}")
     model = {"kind": "model", "cell": config["cell"], "form": config["form"]}
     root = _put(tmp_path, "models/K", {**model, "parts": keys})
@@ -164,6 +162,12 @@ def test_a_kam_learner_needs_no_training_input(tmp_path: Path) -> None:
         "spec.json",
         "summary.json",
     ]
+    # KAM の置換系は waves/ だけを書く (1 組は元のモデルの波形と decoder で描く)
+    series = _unreplaceable()
+    series["spec"]["current_params"]["duration"] = 30.0
+    _put(tmp_path, "inputs/J/original", _sim(series, None))
+    replaced = _put(tmp_path, "inputs/J/K", _sim(series, {"surrogate": "K", "replace_targets": ["soma"]}))
+    assert sorted(p.name for p in replaced.iterdir()) == ["meta.json", "spec.json", "waves"]
 
 
 def _unreplaceable() -> dict:

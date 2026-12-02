@@ -424,9 +424,8 @@ def test_an_ae_grid_covers_every_gate_on_one_common_range() -> None:
 def test_a_kam_learner_describes_itself_without_training_data() -> None:
     """KAM の学習器は学習データを読まずに書き出す。
 
-    圧縮器は群ごとの式(6)の重み (和が 1) と式(10)の左辺を持ち、decode は ψ の範囲を
-    掃き、右辺の格子は学習器と元のモデルの ψ の速さを (V, ψ) の上に持つ (どちらも
-    有限な値が大半)。学習区画の CompFit は無い。
+    圧縮器は群ごとの式(10)の左辺だけを持ち、decode は ψ の範囲を掃く。右辺は学習しない
+    ので右辺の格子は書かない。学習区画の CompFit は無い。
     """
     s = fit_declared("_test_traub_kam")
     for group, part in zip(s.config.groups, s.parts, strict=True):
@@ -436,16 +435,11 @@ def test_a_kam_learner_describes_itself_without_training_data() -> None:
         files, fits = describe_group(alone, group, part, None)
         assert fits == {}
         own = files["compressor/own.json"]
-        assert own["kind"] == "kam"
-        assert sum(own["weights"]) == pytest.approx(1.0)
+        assert set(own) == {"kind", "criterion"}
         assert own["criterion"] >= 0
         [axis] = files["compressor/decode.json"]["axes"]
         assert (axis["z"][0], axis["z"][-1]) == part[0].psi_range
-        [field] = files["rhs/field.json"]["latents"]
-        for key in ("learned", "original"):
-            values = np.asarray(field[key], dtype=float)
-            assert values.shape == (len(field["z"]), len(files["rhs/field.json"]["V"]))
-            assert np.isfinite(values).mean() > 0.5
+        assert "rhs/field.json" not in files
 
 
 def test_a_learner_does_not_depend_on_the_other_groups() -> None:

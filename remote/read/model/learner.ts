@@ -5,7 +5,8 @@
 import { gateCurvesOf } from '../lib/physics.ts';
 import type { Line, Window } from '../../../shared/api/common.ts';
 import type { CompressorOwn, GateSpace, Learner, LearnerIo, RhsField, RhsOwn, SindyEquation, Training, TrainingSet } from '../../../shared/api/model.ts';
-import { type CompressorJson, type DecodeJson, type FieldJson, type PlaneJson, RUN, type RhsJson, type WaveMeta, compArray, internalArray } from '../../../shared/runs.ts';
+import { type CompressorJson, type DecodeJson, type FieldJson,
+  type FitJson, type PlaneJson, RUN, type RhsJson, type WaveMeta, compArray, internalArray } from '../../../shared/runs.ts';
 import type { Spec } from '../../../shared/spec.ts';
 import { experimentStatus } from '../../run/status.ts';
 import { type Context, learnedRun } from '../lib/context.ts';
@@ -231,8 +232,6 @@ export function compressorOf(own: CompressorJson): CompressorOwn {
       components: own.components,
       mean: own.mean,
     };
-  // KAM の式(6)の重みは静止状態の 1 点の値で、シミュレーションは時刻ごとに重みを計算し直すので出さない
-  if (own.kind === 'kam') return { kind: 'kam', criterion: own.criterion };
   return own;
 }
 
@@ -263,7 +262,7 @@ export function trailOf(
 ): Trail {
   // fit/ の下は区画の名前。並びは区画の番号の順
   const order = (name: string) => meta.names?.[name] ?? Number.POSITIVE_INFINITY;
-  const comps = ctx.files.dirs(run, RUN.fit).sort((a, b) => order(a) - order(b));
+  const comps = ctx.files.json<FitJson>(run, RUN.fit).comps.sort((a, b) => order(a) - order(b));
   const shown = request.comps ?? comps.slice(0, 1);
   const duration = meta.n[0] * meta.dt;
   const span = spanOf(meta, request.window, duration);

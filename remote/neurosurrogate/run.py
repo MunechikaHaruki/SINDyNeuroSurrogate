@@ -46,15 +46,15 @@ JSON の nan は null):
                encoder が返す潜在の格子)、rhs/field.json (学習器の右辺と、元のモデルの
                潜在の速さの (V, z) の格子)、compressor/own.json と
                rhs/own.json (圧縮器と右辺に固有の中身。kind で形が変わる。PCA は
-               向きと平均も、KAM は Kepler 1992 の式(6)の重みと式(10)の左辺)、
-               学習した学習器だけ fit/<区画の名前>/ に {latent,recon_rmse}.f64 と
-               summary.json (再構成の MSE と分散比)。KAM は学習データを持たないので、
-               decode と右辺の格子を ψ の範囲と区画の型の静止状態で書く
+               向きと平均も、KAM は Kepler 1992 の式(10)の左辺)、
+               学習した学習器だけ fit.json (学習に使った区画の名前)。KAM は学習データを
+               持たないので、decode を ψ の範囲で書き、右辺の格子は書かない
     model      summary.json (組んだ 1 刻みの演算コスト。学習器の中身は学習器の run)
-    sim        waves/。置き換えたモデルは加えて、projected/<comp>/ (置換した comp の
-               original/ のゲートを潜在へ射影したもの。waves と同じ形) と、その上の
-               その上の潜在の傾きの正解 (射影の前進差分) slope/<comp>/ と、学習器の
-               右辺が返す dz/dt の predicted/<comp>/ (どちらも同じ形)。
+    sim        waves/。学習した学習器で置き換えたモデルは加えて、projected/<comp>/ (置換した
+               comp の original/ のゲートを潜在へ射影したもの。waves と同じ形で I_ext.f64 は
+               持たない) と、その上の潜在の傾きの正解 (射影の前進差分) slope/<comp>/ と、
+               学習器の右辺が返す dz/dt の predicted/<comp>/ (どちらも同じ形)。KAM のモデルは
+               waves/ だけ。
                run は生データだけを持ち、スパイクの特徴量 (spikes.py) と元のモデルとの差は API が
                頼まれるたびに波形から計算する
     bench      <細胞の数>/ に、bench.json (bench.py が自分で測った時間・状態の置き方・
@@ -116,7 +116,7 @@ from .surrogate.model import (
 
 # spec の種類ごとの形式の版。段取りが spec に入れる = 形式を変えたらその種類の鍵が変わる
 # (shared/spec.ts の FORMATS と揃える)
-_FORMATS = {"part": 24, "model": 15, "sim": 15, "bench": 12}
+_FORMATS = {"part": 25, "model": 15, "sim": 16, "bench": 12}
 _NOT_REPLACEABLE = 3
 _RUNNING = 4
 _CLAIM_GRACE = 60.0  # [s] 書きかけを作ってから pid を置くまでの猶予 (これより古く pid の無いものは残骸)
@@ -141,9 +141,15 @@ def _comp_columns(features: Sequence[Sequence[Any]], comp_id: int) -> list[int]:
 
 
 def _write_waves(
-    root: Path, waves: list[xr.Dataset], names: dict[str, int] | None = None
+    root: Path,
+    waves: list[xr.Dataset],
+    names: dict[str, int] | None = None,
+    current: bool = True,
 ) -> None:
-    """点の並びの波形を `root` へ書く。全点が同じ features を持つ。"""
+    """点の並びの波形を `root` へ書く。全点が同じ features を持つ。
+
+    current でなければ注入電流 I_ext.f64 を書かない (射影と傾きは waves の写しを持たない)。
+    """
     first = waves[0]
     features = [(int(c), str(v), bool(g)) for c, v, g in first.indexes["features"]]
     nodes = [int(i) for i in first["node_id"].values] if "I_internal" in first else None
@@ -166,7 +172,8 @@ def _write_waves(
             _write_f64(
                 point / f"comp{comp}.f64", values[:, _comp_columns(features, comp)].T
             )
-        _write_f64(point / "I_ext.f64", ds["I_ext"].to_numpy())
+        if current:
+            _write_f64(point / "I_ext.f64", ds["I_ext"].to_numpy())
         if nodes is not None:
             _write_f64(point / "I_internal.f64", ds["I_internal"].to_numpy().T)
 
@@ -244,13 +251,10 @@ def _part(root: Path, spec: dict) -> dict:
     files, fits = describe_group(config, group, part, data)
     for path, value in files.items():
         _write_json(root / path, value)
-    for comp_id, comp_fit in fits.items():
+    if fits:
         assert config.data is not None
-        folder = root / "fit" / config.data.net.nodes[comp_id].name
-        folder.mkdir(parents=True)
-        _write_f64(folder / "latent.f64", comp_fit.latent.T)
-        _write_f64(folder / "recon_rmse.f64", comp_fit.recon_rmse)
-        _write_json(folder / "summary.json", comp_fit.summary)
+        names = [config.data.net.nodes[comp_id].name for comp_id in sorted(fits)]
+        _write_json(root / "fit.json", {"comps": names})
     return {}
 
 
@@ -321,13 +325,15 @@ def _sim(root: Path, spec: dict) -> dict:
         _logger.warning("置換系の電位が発散 (%s): %s", point.current_type, broken)
     _write_waves(root / "waves", [ds], _names(series))
     net = point.net
-    for comp in targets:
+    # KAM の 1 組は元のモデルの波形と decoder だけで描くので、射影と傾きは学習した学習器だけ
+    learned = any(g.compressor != "kam" for g in surrogate.config.groups)
+    for comp in targets if learned else []:
         projected = _project(surrogate, original, net.index(comp))
-        _write_waves(root / "projected" / comp, [projected])
+        _write_waves(root / "projected" / comp, [projected], current=False)
         slopes = _slopes(surrogate, original, net.index(comp), net)
         if slopes is not None:
-            _write_waves(root / "slope" / comp, [slopes[0]])
-            _write_waves(root / "predicted" / comp, [slopes[1]])
+            _write_waves(root / "slope" / comp, [slopes[0]], current=False)
+            _write_waves(root / "predicted" / comp, [slopes[1]], current=False)
     return {"units": series.units}
 
 

@@ -728,61 +728,6 @@ def rhs_field(
     return {"V": v_grid.tolist(), "latents": out}
 
 
-_KAM_V = (
-    -100.0,
-    40.0,
-)  # KAM の右辺の格子の膜電位の範囲 [mV] (学習データを持たないので固定)
-
-
-def kam_field(config: Config, group: Group, part: tuple[Any, Any], params: Any) -> dict:
-    """KAM の右辺 dψ/dt と元のモデルの ψ の速さを (V, ψ) の格子で読む。
-
-    rhs_field の KAM 版。
-
-    学習データを持たないので、群に入らない状態は区画の型の静止状態に置き、群のゲートは
-    x̄(ψ) (decode) に置く。ψ は decode の曲線と同じ範囲、膜電位は _KAM_V。元のモデルの
-    速さは rhs_field と同じく、元のゲートの式 ẋ で動かしたときの encode の中心差分。
-    """
-    compressor, rhs = part
-    cell = config.cell_type
-    assert cell.derivs is not None
-    rest = dict(zip(cell.states, cell.inits(params)[1:], strict=True))
-    v_grid = np.linspace(*_KAM_V, _FIELD_V)
-    psi_low, psi_high = compressor.psi_range
-    z_axis = np.linspace(psi_low, psi_high, _FIELD_Z)
-    zz, vv = np.meshgrid(z_axis, v_grid, indexing="ij")
-    z, v = zz.ravel()[:, None], vv.ravel()
-    x = np.asarray(compressor.decode(jnp.asarray(z)))
-    state = {name: jnp.full_like(jnp.asarray(v), value) for name, value in rest.items()}
-    for j, gate in enumerate(group.gates):
-        state[gate] = jnp.asarray(x[:, j])
-    learned = np.asarray(
-        rhs.rhs_columns()(jnp.asarray(z.T), jnp.asarray(v), state, params)[0]
-    )
-    x_dot = np.stack(
-        [
-            np.asarray(cell.derivs[g](params, jnp.asarray(v), state))
-            for g in group.gates
-        ],
-        axis=1,
-    )
-    h = _FIELD_STEP
-    ahead = np.asarray(compressor.encode(x + h * x_dot))[:, 0]
-    behind = np.asarray(compressor.encode(x - h * x_dot))[:, 0]
-    original = (ahead - behind) / (2 * h)
-    return {
-        "V": v_grid.tolist(),
-        "latents": [
-            {
-                "latent": group_latents(group)[0],
-                "z": z_axis.tolist(),
-                "learned": learned.reshape(zz.shape).tolist(),
-                "original": original.reshape(zz.shape).tolist(),
-            }
-        ],
-    }
-
-
 def _padded(low: float, high: float) -> tuple[float, float]:
     """学習データの幅を両側へ広げる。図の端 (0 と 1) で格子が切れないよう [0, 1] には
     収めない (encoder は範囲の外の値も写せる)。"""
@@ -800,10 +745,11 @@ def describe_group(
     (等高線に使う。範囲は群の全ゲートを合わせた学習データの幅を少し広げたもので、
     どの軸も同じ。ほかのゲートは学習データの平均。PCA は軸に
     垂直な直線になり、KAM は学習データの軌道を持たないので書かない)、
-    rhs/field.json は学習器の右辺と元のモデルの潜在の速さの (V, z) の格子 (rhs_field)、
+    rhs/field.json は学習した右辺と元のモデルの潜在の速さの (V, z) の格子 (rhs_field。
+    KAM は右辺を学習しないので書かない)、
     compressor/own.json と rhs/own.json は圧縮器と右辺に固有の中身 (PCA は向きと
-    平均も、KAM の右辺は kind だけ)。学習しない KAM は学習データを読まず、ψ の範囲で
-    曲線を描き、学習区画も CompFit も持たない。学習する学習器は、学習データの上の
+    平均も、KAM の圧縮器は式(10)の左辺だけ、KAM の右辺は kind だけ)。学習しない KAM は
+    学習データを読まず、ψ の範囲で曲線を描き、学習区画も CompFit も持たない。学習する学習器は、学習データの上の
     潜在の範囲と平均で曲線を描く。
     """
     compressor, rhs = part
@@ -823,12 +769,10 @@ def describe_group(
     if data is None:
         if group.compressor != "kam":
             raise ValueError(f"{group.compressor} の群は学習データの上で書き出す")
-        params = config.cell_type.param_cls()  # type: ignore[misc]
         low, high = compressor.psi_range
         files["compressor/decode.json"] = decode(
             [(low, high)], np.array([(low + high) / 2])
         )
-        files["rhs/field.json"] = kam_field(config, group, part, params)
         return files, {}
     net = config._net()
     ids = config.train_ids()

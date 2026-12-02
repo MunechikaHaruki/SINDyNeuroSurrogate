@@ -239,15 +239,15 @@ JSON の nan は null):
                encoder が返す潜在の格子)、rhs/field.json (学習器の右辺と、元のモデルの
                潜在の速さの (V, z) の格子)、compressor/own.json と
                rhs/own.json (圧縮器と右辺に固有の中身。kind で形が変わる。PCA は
-               向きと平均も、KAM は Kepler 1992 の式(6)の重みと式(10)の左辺)、
-               学習した学習器だけ fit/<区画の名前>/ に {latent,recon_rmse}.f64 と
-               summary.json (再構成の MSE と分散比)。KAM は学習データを持たないので、
-               decode と右辺の格子を ψ の範囲と区画の型の静止状態で書く
+               向きと平均も、KAM は Kepler 1992 の式(10)の左辺)、
+               学習した学習器だけ fit.json (学習に使った区画の名前)。KAM は学習データを
+               持たないので、decode を ψ の範囲で書き、右辺の格子は書かない
     model      summary.json (組んだ 1 刻みの演算コスト。学習器の中身は学習器の run)
-    sim        waves/。置き換えたモデルは加えて、projected/<comp>/ (置換した comp の
-               original/ のゲートを潜在へ射影したもの。waves と同じ形) と、その上の
-               その上の潜在の傾きの正解 (射影の前進差分) slope/<comp>/ と、学習器の
-               右辺が返す dz/dt の predicted/<comp>/ (どちらも同じ形)。
+    sim        waves/。学習した学習器で置き換えたモデルは加えて、projected/<comp>/ (置換した
+               comp の original/ のゲートを潜在へ射影したもの。waves と同じ形で I_ext.f64 は
+               持たない) と、その上の潜在の傾きの正解 (射影の前進差分) slope/<comp>/ と、
+               学習器の右辺が返す dz/dt の predicted/<comp>/ (どちらも同じ形)。KAM のモデルは
+               waves/ だけ。
                run は生データだけを持ち、スパイクの特徴量 (spikes.py) と元のモデルとの差は API が
                頼まれるたびに波形から計算する
     bench      <細胞の数>/ に、bench.json (bench.py が自分で測った時間・状態の置き方・
