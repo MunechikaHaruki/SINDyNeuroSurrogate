@@ -26,7 +26,7 @@ HH 型マルチコンパートメントニューロンの一部ノードを SIND
 | 数値計算の Python（元のモデル `remote/neurosurrogate/physics/`、学習と置換 `remote/neurosurrogate/surrogate/`、計算の入口 `remote/neurosurrogate/run.py`、GPU の実測 `remote/neurosurrogate/bench.py`、API が呼ぶ eFEL の特徴量 `remote/neurosurrogate/spikes.py`）とそのテスト | `remote/neurosurrogate/`、`remote/tests/` |
 | 入口。送られてきた resolved/ の spec を回す段取り（先に要る run を用意し、Python の計算の入口を起こす。run・list の CLI もここ） | `remote/run-spec.ts` |
 | 段取りの部品。実験の状態 `status.ts`、置き場（resolved/ からパスで spec を引く、runs/ の置き場と run 1 本の状態）`places.ts` | `remote/run/` |
-| API の答えを作る部品。画面の口ごとに答えを組む `experiments.ts`（左の目次と実験の見出し）・`inputs.ts`・`model.ts`・`bench.ts`、run のファイルを読んで回線に出す形にする `waves.ts`、波形から先の統計量を全部、頼まれるたびに純粋関数で計算する `comparison.ts` | `remote/read/` |
+| API の答えを作る部品。直下は画面の口ごとに答えを組む 4 つだけ（`experiments.ts`（左の目次と実験の見出し）・`inputs.ts`・`model.ts`・`bench.ts`）。口だけが使う部品は口と同じ名前のディレクトリ（`remote/read/inputs/` は 1 組の系統ごとに `learned.ts`・`kam.ts`、`remote/read/model/learner.ts` は学習器 1 本、`remote/read/bench/rows.ts` はツールの出力の行）、画面をまたいで使う部品は `remote/read/lib/`（宣言の写しと run の引き方 `context.ts`、run のファイルを読んで回線に出す形にする `waves.ts`、波形から先の統計量を全部、頼まれるたびに純粋関数で計算する `comparison.ts`、Python の式を起こす `physics.ts`）。口どうしは import し合わない | `remote/read/` |
 | 計算する機械の側の通信。答えを小さい JSON で返す API（口は見せる画面ごとに 1 つ：左の目次と実験の見出し、inputs・model・bench。口を `remote/run/`・`remote/read/` の関数に渡すだけで、何も回さない） | `remote/serve.ts` |
 | 計算する機械のイメージと Python の依存 | `remote/Dockerfile`、`remote/pyproject.toml`、`remote/uv.lock` |
 | run | 計算する機械の `~/sindy/runs/`（手元の runs は `local/remote.sh fetch` の写しだけ。どちらも Git の外） |
@@ -112,7 +112,7 @@ hybrid で群に入らなかった状態。元のモデルの微分の式 (`Cell
 
 - **TS と Python はコードを import し合わない。** TS が読むのはデータだけ（設定 JSON と runs の run）。シミュレータは TS にも二重にあってよく、ずれは共通の基準値のテストで見張る。
 - 依存の向きは `physics ← surrogate ← run`。表は `remote/tests/test_conventions.py` の `_ALLOWED`。落ちたらテストを緩めずコードを直す。
-- `remote/neurosurrogate/` は記録・設定の基盤（MLflow や Hydra）を知らない。run の保存形式を知るのは `run.py` と、置き場から学習器とモデルを読む `store.py` だけ。Python は数値計算と eFEL だけを持ち、それより先の統計量は `remote/read/comparison.ts`、段取りは TS が持つ。
+- `remote/neurosurrogate/` は記録・設定の基盤（MLflow や Hydra）を知らない。run の保存形式を知るのは `run.py` と、置き場から学習器とモデルを読む `store.py` だけ。Python は数値計算と eFEL だけを持ち、それより先の統計量は `remote/read/lib/comparison.ts`、段取りは TS が持つ。
 - 結果を読む図は `local/viewer/` だけに置く。ビューアは置く画面の部品に依存せず、引くのは `local/package.json` の依存と、口の型（`shared/api.ts` と `shared/api/<口>.ts`）と、元のモデルのレートの式（physics/ の JSON）だけ（`local/viewer/viewer.test.ts`）。API は計算する機械にあるので、置く画面は { op, body } を API へ渡す中継を一つ持つ（`local/viewer/lib/app/api.ts` の `relay`）。見た目の地（Tailwind と文の組版）は置く画面が持つ。
 - ファイルは動く側で置く。手元だけが使うものは `local/`、計算する機械だけが使うものは `remote/`、両方が使う形だけを `shared/` に置き、最上位にはほかを置かない。`local/` と `remote/` の直下には、直に走らせる入口と、役割ごとのディレクトリと、依存やイメージを決めるファイル（`package.json`、`Dockerfile`、`pyproject.toml` など）だけを置き、コードは役割のディレクトリに番号なしの名前で平らに置く。テストは隣の `<名前>.test.ts`、参照値は `<名前>.reference.json`。人が書く宣言（JSON と YAML）は `local/experiments/config/` に置き、コードは置かない。
 - `_` 始まりの名前は「そのファイルの外から参照しない」印（`remote/tests/test_conventions.py` が見る）。

@@ -1,18 +1,18 @@
 import { expect, test } from 'bun:test';
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
 import { hashOf, inputKey } from '../shared/hash.ts';
-import { FORMATS, pointsOf, type Plans, type Spec } from '../shared/spec.ts';
+import { FORMATS, type Plans, type Spec, pointsOf } from '../shared/spec.ts';
 import type { WaveMeta } from '../shared/runs.ts';
 import type { ExperimentView, Experiments } from '../shared/api/experiments.ts';
 import type { InputsReply } from '../shared/api/inputs.ts';
 import type { Learner, ModelReply } from '../shared/api/model.ts';
-import { seriesComparison } from './read/comparison.ts';
-import type { Context } from './read/experiments.ts';
+import { seriesComparison } from './read/lib/comparison.ts';
+import type { Context } from './read/lib/context.ts';
 import { inputs } from './read/inputs.ts';
 import { model } from './read/model.ts';
-import { runFiles, type RunFiles } from './read/waves.ts';
+import { type RunFiles, runFiles } from './read/lib/waves.ts';
 import { dirOf } from './run/places.ts';
 import { server } from './serve.ts';
 
@@ -495,4 +495,22 @@ test('each screen opens only the runs it shows and the runs their specs point to
   expect(read(ctx => inputs(ctx, { experiment: 'e', ...pair }))).toEqual(
     [dirOf(ORIGINAL), dirOf(REPLACED), dirOf(MODEL), dirOf(PART)].sort(),
   );
+});
+
+test('remote/read/ holds only the four screen ops at its top, and no op reaches into another op or its directory', () => {
+  const read = join(import.meta.dir, 'read');
+  const top = readdirSync(read).filter(name => name.endsWith('.ts'));
+  expect(top.sort()).toEqual(['bench.ts', 'experiments.ts', 'inputs.ts', 'model.ts']);
+  const ops = ['bench', 'experiments', 'inputs', 'model'];
+  const crossing: string[] = [];
+  for (const file of readdirSync(read, { recursive: true }) as string[]) {
+    if (!file.endsWith('.ts')) continue;
+    const own = file.split('/')[0].replace(/\.ts$/, '');
+    for (const [, path] of readFileSync(join(read, file), 'utf8').matchAll(/from '(\.[^']+)'/g)) {
+      const target = relative(read, resolve(dirname(join(read, file)), path));
+      const op = target.split('/')[0].replace(/\.ts$/, '');
+      if (ops.includes(op) && op !== own) crossing.push(`${file} → ${target}`);
+    }
+  }
+  expect(crossing).toEqual([]);
 });

@@ -1,11 +1,9 @@
 // 波形。run のファイルを読んで覚え（runs/ の外を指すパスは弾き、.f64 は丸ごと読んで古く使ったものから忘れる）、回線に出す形（表示の範囲で間引いた線・相平面の軌跡、表示に要る桁）にする。
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join, normalize } from 'node:path';
-import type { Line, Point } from '../../shared/api/common.ts';
-import type { SlopeCompare } from '../../shared/api/inputs.ts';
-import type { ArrayRef } from '../../shared/runs.ts';
-
-// ---- run のファイルを読む
+import type { Line, Point, Window } from '../../../shared/api/common.ts';
+import type { SlopeCompare } from '../../../shared/api/inputs.ts';
+import { RUN, type ArrayRef, type WaveMeta } from '../../../shared/runs.ts';
 
 /** 覚えておく .f64 の合計の上限 [バイト]。超えたら古く使ったものから忘れる。 */
 const BUDGET = 2 ** 31;
@@ -255,4 +253,18 @@ export function strided(columns: Float64Array[], from: number, to: number, limit
     if (point.every(Number.isFinite)) points.push(point);
   }
   return points;
+}
+
+/** run の波形の点の番号。run 1 本は入力 1 本なので、波形の点は 0 だけ。 */
+export const WAVE = 0;
+
+/** 元のモデルの run の目録（waves/meta.json）。 */
+export function wavesOf(ctx: { files: RunFiles }, run: string): WaveMeta {
+  return ctx.files.json<WaveMeta>(run, RUN.meta(RUN.waves));
+}
+
+/** 範囲 window（省けば全体）の、目録 meta の時刻の並び。 */
+export function spanOf(meta: { t0: number; dt: number }, window: Window | undefined, duration: number): Span {
+  const [start, end] = window ?? [0, duration];
+  return { t0: meta.t0, dt: meta.dt, start, end };
 }

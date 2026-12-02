@@ -1,6 +1,6 @@
 // 区画の型の式だけで決まる値：群の Kepler 1992 の式(10)の左辺と、ゲート 1 本の定常値 x̄(V) と時定数 τ(V)。
 // 式は Python（neurosurrogate.physics.kam）だけが持つので、まだ知らない分だけ子プロセスで一度起こし、API が立っている間は覚えておく。
-import { PROJECT, PYTHON } from '../run/places.ts';
+import { PROJECT, PYTHON } from '../../run/places.ts';
 
 /** 頼みの鍵 → 答え（読めなければ null）。 */
 const memo = new Map<string, unknown>();

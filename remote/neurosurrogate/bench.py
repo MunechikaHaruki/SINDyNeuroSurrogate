@@ -6,7 +6,7 @@ spec は run.py の `bench` の spec (入力と、元のモデルか学習器を
 1 つの細胞の数だけを測り、自分で測ったもの (時間、状態の置き方、発火の回数) を JSON で
 標準出力に書く。`--out` を渡せば、使ったツールの出力を加工せずにそのディレクトリへ
 ツールごとのファイルで書く (JAX の memory_stats、nvidia-smi の CSV)。ncu の CSV は
-ncu をかぶせる側 (`cache`) が同じディレクトリに書く。集計は API (remote/read/bench.ts)
+ncu をかぶせる側 (`cache`) が同じディレクトリに書く。集計は API (remote/read/bench/rows.ts)
 が頼まれるたびにこれらから計算する。細胞の数ごとに別のプロセスで呼ぶのは、XLA の先取りを
 切って VRAM を細胞の数ごとに測るためと、Nsight Compute (ncu) をかぶせるため。`--once` は
 ncu の下で 1 回だけ回す (時間は測らない)。

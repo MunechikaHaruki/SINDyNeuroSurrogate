@@ -3,7 +3,7 @@
 `python -m neurosurrogate.spikes '[{"dt": 刻み, "n": 長さ}, ...]'` が、標準入力の
 little-endian float64 を並びの長さで切った波形ごとに、特徴量を JSON の並びで書く
 (nan は null)。run の形式は知らない。波形を読んで渡すのも、元のモデルとの比べも
-API (../read/comparison.ts) が持つ。
+API (../read/lib/comparison.ts) が持つ。
 """
 
 import json

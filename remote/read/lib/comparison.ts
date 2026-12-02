@@ -2,8 +2,10 @@
 // 波形 1 本の特徴量（eFEL・0 mV の上向きの横切り・山の平均の形・発散）、原系と置き換えた列の点ごとの指標（rmse・mae、ISI の統計、周期の差、形の相関、横切りで数えた差、
 // coincidence factor Γ）と、列ごとのまとめ（発火の始まり）。eFEL は Python（neurosurrogate/spikes.py）を子プロセスで起こし、波形を標準入力で渡す。
 // 物差しの値（Γ の許容幅 Δ）は手元が頼み方で渡す。run は書き換わらないので、特徴量は run・区画ごとに、答えは頼み方ごとに覚えておく。
-import type { Coincidence, ColumnSummary, SpikeTrain } from '../../shared/api/inputs.ts';
-import type { CompressorJson, DecodeJson } from '../../shared/runs.ts';
+import type { Coincidence, ColumnSummary, SpikeTrain } from '../../../shared/api/inputs.ts';
+import { type CompressorJson, type DecodeJson, RUN, type WaveMeta, compArray } from '../../../shared/runs.ts';
+import { PROJECT, PYTHON } from '../../run/places.ts';
+import type { RunFiles } from './waves.ts';
 
 /** 1 ペア（原系, 置換系）の 1 区画の指標。rows は両方にある指標の [原系, 置換系]、scalars は比べて決まる指標。null は値が無い（nan）。答えには出さず、発散と Γ のまとめに使う。 */
 export type PairMetrics = {
@@ -38,9 +40,6 @@ export type SeriesMetrics = {
   summaries: Record<string, ColumnSummary>;
   trains: { original: SpikeTrain[]; columns: Record<string, SpikeTrain[]> };
 };
-import { compArray, RUN, type WaveMeta } from '../../shared/runs.ts';
-import { PROJECT, PYTHON } from '../run/places.ts';
-import type { RunFiles } from './waves.ts';
 
 /** eFEL の特徴量の名前 → 値の並び（波形 1 本）。null は eFEL の nan。 */
 export type Spikes = Record<string, (number | null)[]>;

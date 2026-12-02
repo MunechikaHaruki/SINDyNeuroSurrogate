@@ -60,7 +60,7 @@ JSON の nan は null):
     bench      <細胞の数>/ に、bench.json (bench.py が自分で測った時間・状態の置き方・
                発火の回数)、jax.memory_stats.{placed,after}.json、nvidia-smi.{apps,gpu}.csv、
                ncu.csv (`ncu` が真なら)。どれもツールの出力のままで、集計は API が
-               頼まれるたびに計算する (remote/read/bench.ts)
+               頼まれるたびに計算する (remote/read/bench/rows.ts)
 
     waves/meta.json           t0, dt, 点ごとの長さ n (sim は入力 1 本なので点 0 だけ),
                               features [[comp_id, 変数, gate]],

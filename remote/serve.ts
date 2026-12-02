@@ -5,11 +5,12 @@
 //   bun remote/serve.ts
 import type { Api } from '../shared/api.ts';
 import { bench } from './read/bench.ts';
-import { seriesComparison } from './read/comparison.ts';
-import { type Context, experiment, experiments } from './read/experiments.ts';
+import { seriesComparison } from './read/lib/comparison.ts';
+import type { Context } from './read/lib/context.ts';
+import { experiment, experiments } from './read/experiments.ts';
 import { inputs } from './read/inputs.ts';
 import { model } from './read/model.ts';
-import { runFiles } from './read/waves.ts';
+import { runFiles } from './read/lib/waves.ts';
 import { RUNS } from './run/places.ts';
 
 const PORT = Number(process.env.SINDY_PORT ?? 8787);

@@ -1,18 +1,5 @@
 import { expect, test } from 'bun:test';
-import {
-  coincidence,
-  compare,
-  crossingDiff,
-  crossings,
-  distance,
-  diverged,
-  efel,
-  equivalentOf,
-  rheobase,
-  seriesMetrics,
-  shape,
-  type TraceFeatures,
-} from './comparison.ts';
+import { type TraceFeatures, coincidence, compare, crossingDiff, crossings, distance, diverged, efel, equivalentOf, rheobase, seriesMetrics, shape } from './comparison.ts';
 
 /** 山を 2 つ持つ波形（dt = 0.5 ms で 2 ms の窓は ±4 点）。 */
 const v = new Float64Array([

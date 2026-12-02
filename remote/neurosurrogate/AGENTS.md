@@ -149,7 +149,7 @@ kernel・初期値・演算コストは、群と区画の式から組む。学�
 `python -m neurosurrogate.spikes '[{"dt": 刻み, "n": 長さ}, ...]'` が、標準入力の
 little-endian float64 を並びの長さで切った波形ごとに、特徴量を JSON の並びで書く
 (nan は null)。run の形式は知らない。波形を読んで渡すのも、元のモデルとの比べも
-API (../read/comparison.ts) が持つ。
+API (../read/lib/comparison.ts) が持つ。
 ```
 
 ## store.py
@@ -175,7 +175,7 @@ spec は run.py の `bench` の spec (入力と、元のモデルか学習器を
 1 つの細胞の数だけを測り、自分で測ったもの (時間、状態の置き方、発火の回数) を JSON で
 標準出力に書く。`--out` を渡せば、使ったツールの出力を加工せずにそのディレクトリへ
 ツールごとのファイルで書く (JAX の memory_stats、nvidia-smi の CSV)。ncu の CSV は
-ncu をかぶせる側 (`cache`) が同じディレクトリに書く。集計は API (remote/read/bench.ts)
+ncu をかぶせる側 (`cache`) が同じディレクトリに書く。集計は API (remote/read/bench/rows.ts)
 が頼まれるたびにこれらから計算する。細胞の数ごとに別のプロセスで呼ぶのは、XLA の先取りを
 切って VRAM を細胞の数ごとに測るためと、Nsight Compute (ncu) をかぶせるため。`--once` は
 ncu の下で 1 回だけ回す (時間は測らない)。
@@ -253,7 +253,7 @@ JSON の nan は null):
     bench      <細胞の数>/ に、bench.json (bench.py が自分で測った時間・状態の置き方・
                発火の回数)、jax.memory_stats.{placed,after}.json、nvidia-smi.{apps,gpu}.csv、
                ncu.csv (`ncu` が真なら)。どれもツールの出力のままで、集計は API が
-               頼まれるたびに計算する (remote/read/bench.ts)
+               頼まれるたびに計算する (remote/read/bench/rows.ts)
 
     waves/meta.json           t0, dt, 点ごとの長さ n (sim は入力 1 本なので点 0 だけ),
                               features [[comp_id, 変数, gate]],

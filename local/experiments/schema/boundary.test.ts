@@ -23,6 +23,10 @@ const ALLOWED: Record<string, string[]> = {
   'local/viewer/reports/papers/kistler-gerstner-van-hemmen': LOCAL,
   'remote/run': ['remote/', 'shared/'],
   'remote/read': ['remote/', 'shared/'],
+  'remote/read/lib': ['remote/', 'shared/'],
+  'remote/read/inputs': ['remote/', 'shared/'],
+  'remote/read/model': ['remote/', 'shared/'],
+  'remote/read/bench': ['remote/', 'shared/'],
   shared: ['shared/'],
 };
 

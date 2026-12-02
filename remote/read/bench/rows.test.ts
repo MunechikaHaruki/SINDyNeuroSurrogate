@@ -2,9 +2,9 @@ import { expect, test } from 'bun:test';
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { BENCH, type BenchOwn } from '../../shared/runs.ts';
-import { benchRows, ncuKernels, ncuSummed, smiTotalBytes, smiUsedMib } from './bench.ts';
-import { runFiles } from './waves.ts';
+import { BENCH, type BenchOwn } from '../../../shared/runs.ts';
+import { benchRows, ncuKernels, ncuSummed, smiTotalBytes, smiUsedMib } from './rows.ts';
+import { runFiles } from '../lib/waves.ts';
 
 /** ncu の CSV の 1 行。 */
 function line(id: number, metric: string, value: string): string {
