@@ -5,6 +5,7 @@ slides: true
 
 <script>
   import Figures from './slide/figures.svelte';
+  import Diagram from '../lib/diagrams/diagram.svelte';
 </script>
 
 # 研究進捗報告
@@ -24,9 +25,20 @@ Biophysical ニューロンモデルに対する代理モデル
 
 ## 脳シミュレーションの問題
 
+<div class="cols" style="grid-template-columns: 2fr 3fr; gap: 2cqw; align-items: center;">
+<div>
+
 <Figures name="brain" />
 
-全脳シミュレーションのように多くのニューロンを同時にシミュレーションしなければならない場合、ゲート変数によってメモリが不足
+</div>
+<div>
+
+<Diagram name="gpu/vram" />
+
+</div>
+</div>
+
+GPUで脳シミュレーションを行う場合、ゲート変数によってVRAMが不足
 
 ---
 
