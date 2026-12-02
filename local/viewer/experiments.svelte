@@ -24,6 +24,7 @@
   import Inputs from './runs/inputs.svelte';
   import Model from './runs/model.svelte';
   import Bench from './runs/bench.svelte';
+  import { seriesTable } from './lib/app/series.ts';
 
   let { view, version, measures }: ExperimentProps = $props();
 
@@ -31,6 +32,9 @@
   const trains = $derived(new Set(view.models.map(m => m.train).filter((t): t is string => t !== null)));
   let chosen = $state<string | undefined>();
   const input = $derived(chosen !== undefined && view.inputs.includes(chosen) ? chosen : (view.inputs.find(i => !trains.has(i)) ?? view.inputs[0]));
+
+  /** 入力の選び方の表（入力どうしで違う欄だけを列にする）。 */
+  const table = $derived(seriesTable(view.inputs, trains));
 
   /** 開いているタブ。 */
   const tab = $derived(opened.tab);
@@ -48,20 +52,25 @@
 {#if input}
   <div class="not-prose flex flex-wrap items-end gap-1 border-b border-line" role="tablist">
     {#each TABS as t (t)}
-      {@const name = t === 'inputs' ? input : t === 'model' ? focused : t === 'bench' ? (view.benches.length > 0 ? `${view.benches.length} 本` : '') : ''}
+      {@const name = t === 'inputs' ? (table.rows.find(r => r.name === input)?.cells.join(' · ') ?? input) : t === 'model' ? focused : t === 'bench' ? (view.benches.length > 0 ? `${view.benches.length} 本` : '') : ''}
       <button type="button" role="tab" aria-selected={tab === t} class={['-mb-px rounded-t-md border px-4 py-2 text-left', tab === t ? 'border-line border-b-paper bg-paper' : 'border-transparent text-muted-foreground hover:text-ink']} onclick={() => (opened.tab = t)}><span class="block font-mono text-xs font-semibold text-green">{t}</span><span class="block font-mono text-sm">{name || '—'}</span></button>
     {/each}
   </div>
   <!-- inputs は選んだ状態を保つため、ほかのタブを開いている間も消さずに隠す -->
   <div class={['flex flex-col gap-6', tab !== 'inputs' && 'hidden']}>
-    <div class="not-prose flex flex-wrap items-center gap-2">
-      <span class="text-sm text-muted-foreground">入力</span>
-      {#each view.inputs as name (name)}
-        <button type="button" class={['rounded-md border px-3 py-1 font-mono text-sm', name === input ? 'border-green bg-green/10 text-green' : 'border-line hover:bg-line/40']} onclick={() => (chosen = name)}
-          >{name}{#if trains.has(name)}<small class="ml-1 text-muted-foreground">学習</small>{/if}</button
-        >
-      {/each}
-    </div>
+    <table class="not-prose text-sm">
+      <thead>
+        <tr><th class="pr-4 text-left font-normal text-muted-foreground">入力</th>{#each table.heads as head (head)}<th class="pr-4 text-left font-normal text-muted-foreground">{head}</th>{/each}</tr>
+      </thead>
+      <tbody>
+        {#each table.rows as row (row.name)}
+          <tr class={['cursor-pointer', row.name === input ? 'bg-green/10 text-green' : 'hover:bg-line/40']} title={row.name} onclick={() => (chosen = row.name)}>
+            <td class="pr-4"><button type="button" class="font-mono" aria-pressed={row.name === input} onclick={() => (chosen = row.name)}>{row.name === input ? '●' : '○'}</button>{#if row.train}<small class="ml-1 text-muted-foreground">学習</small>{/if}</td>
+            {#each row.cells as cell, i (i)}<td class="py-1 pr-4 font-mono">{cell}</td>{/each}
+          </tr>
+        {/each}
+      </tbody>
+    </table>
     {#key input}
       <Inputs {view} {input} {version} {measures} bind:focused />
     {/key}
