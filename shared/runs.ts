@@ -1,5 +1,5 @@
 // run のファイルの形（計算する機械の Python が書く小さい JSON と .f64）と、その読み方。形式の正本は remote/neurosurrogate/run.py。
-// run の中のどこに何があるか（RUN と、.f64 の 1 列を指す compArray など）もここが持つ。読むのは計算する機械の API で、手元は run の形を知らない（API の答えの BenchRow だけが運ばれる）。
+// run の中のどこに何があるか（RUN と、.f64 の 1 列を指す compArray など）もここが持つ。読むのは計算する機械の API で、手元は run の形を知らない。
 // node や bun に依存しない。
 
 /** run の中の .f64 の 1 列。file は run の下のパス、変数ごとに n 個ずつ続いて並んだうちの column 番目。 */
@@ -110,7 +110,7 @@ export type RhsJson =
 
 /** GPU の実測の run の中身。細胞の数ごとのディレクトリ `<細胞の数>/` に、使ったツールの出力を加工せずにツールごとのファイルで置く（remote/neurosurrogate/bench.py と揃える）。
  * own は bench.py が自分で測ったもの（BenchOwn）、jaxPlaced と jaxAfter は入力を置いた後と回した後の JAX の memory_stats、smiApps と smiGpu は nvidia-smi の CSV（このプロセスの使用量と GPU の全容量）、
- * ncu は Nsight Compute の CSV（ncu で測ったときだけ。1 刻みの区画ごとのカーネルの行）。集計は API の bench の口（remote/read/bench/rows.ts）が頼まれるたびに計算する。 */
+ * ncu は Nsight Compute の CSV（ncu で測ったときだけ。1 刻みの区画ごとのカーネルの行）。API の bench の口はこれをそのまま返す。 */
 export const BENCH = {
   own: 'bench.json',
   jaxPlaced: 'jax.memory_stats.placed.json',
@@ -139,24 +139,3 @@ export type BenchOwn = {
   pid: number;
 };
 
-/** GPU の実測の 1 行（API の bench の口の答え）。細胞の数 1 つ。1 刻みがカーネル 1 回で、全細胞をそろえて進める。BenchOwn に、ツールの出力から API が集めた量を足したもの。
- * VRAM の量は JAX（最大・入力・作業量）と nvidia-smi。ncu の量（1 刻みの区画ごとのカーネルを合わせたもの。量は和、レジスタは最大、当たり率は global の読み書きの量で重み付け）は ncu で測ったときだけ。 */
-export type BenchRow = Omit<BenchOwn, 'pid'> & {
-  cell_steps_per_s: number;
-  peak_bytes: number | null;
-  input_bytes: number | null;
-  work_bytes: number | null;
-  smi_used_mib: number | null;
-  /** GPU の VRAM の全容量 [バイト]（nvidia-smi）。 */
-  vram_total_bytes: number | null;
-  registers_per_thread?: number | null;
-  threads?: number | null;
-  global_store_bytes?: number | null;
-  global_load_bytes?: number | null;
-  local_store_bytes?: number | null;
-  local_load_bytes?: number | null;
-  dram_write_bytes?: number | null;
-  dram_read_bytes?: number | null;
-  l1_hit_pct?: number | null;
-  l2_hit_pct?: number | null;
-};

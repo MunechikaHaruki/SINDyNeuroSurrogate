@@ -1,32 +1,30 @@
-<!-- GPU の実測の部品。実験の GPU の実測を、系列 × モデルごとに、いちばん多い細胞の数で、持ち越す状態（VRAM）の量、レジスタ、速さの表にする（読み方は bench.ts）。実験のページが bench のタブに置く。 -->
+<!-- GPU の実測の部品。実験の GPU の実測を系列とモデルのボタンで 1 本ずつ切り替えて（inputs の入力の選び方と同じ）、run に置いたツールの出力そのもの（細胞の数/ファイル）へのリンクで並べる。図はまだ置かない。実験のページが bench のタブに置く。 -->
 <script lang="ts">
-  import { untrack } from 'svelte';
-  import type { ExperimentView } from '../../../shared/api/experiments.ts';
+  import type { BenchReply } from '../../../shared/api/bench.ts';
+  import { ask } from '../lib/app/api.ts';
   import Card from '../lib/draw/Card.svelte';
-  import { baseOf, bytes, cellCountsOf, loadBenches, ratio, rowOf, stateCount, times, type SeriesBench } from './bench.ts';
 
-  let { view, version }: { view: ExperimentView; version: number } = $props();
-  let loaded = $state<SeriesBench[]>([]);
+  let { experiment, version }: { experiment: string; version: number } = $props();
+  let reply = $state<BenchReply | null>(null);
   let error = $state('');
+  /** 測った系列（宣言の順）。 */
+  const series = $derived([...new Set(reply?.benches.map(b => b.input) ?? [])]);
+  /** 見る系列とモデル。選ぶ前は最初のもの。 */
+  let chosenSeries = $state('');
+  let chosenModel = $state<string | null>(null);
+  const input = $derived(series.includes(chosenSeries) ? chosenSeries : series[0]);
+  const models = $derived(reply?.benches.filter(b => b.input === input) ?? []);
+  const shown = $derived(models.find(b => b.model === chosenModel) ?? models[0]);
 
-  /** 済んだ実測の名前。実験を読み直しても、済んだものが増えなければ変わらない。 */
-  let doneKey = $derived(
-    `${view.id}\n${view.benches
-      .filter(b => b.state === 'done')
-      .map(b => b.name)
-      .join('\n')}`,
-  );
   $effect(() => {
-    void doneKey;
-    const current = untrack(() => view);
+    const body = { experiment };
     void version;
-    loaded = [];
-    if (current.benches.length === 0) return;
     let stale = false;
+    reply = null;
     error = '';
-    loadBenches(current)
+    ask('bench', body)
       .then(result => {
-        if (!stale) loaded = result;
+        if (!stale) reply = result;
       })
       .catch(e => {
         if (!stale) error = `GPU の実測を読めない：${e instanceof Error ? e.message : String(e)}`;
@@ -36,40 +34,73 @@
     };
   });
 
-  /** 系列で比べる細胞の数：どのモデルでも測った中でいちばん多いもの。 */
-  function cellsOf(entry: SeriesBench): number {
-    return cellCountsOf(entry.sets).at(-1) ?? 0;
+  /** ファイルの中身を開くリンク先。JSON と CSV はブラウザがそのまま見せる文字にする。 */
+  function href(text: string): string {
+    return URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }));
+  }
+
+  /** 実測 1 本のファイルを、ファイルの名前 × 細胞の数の表にする（パスは `<細胞の数>/<ファイルの名前>`）。 */
+  function gridOf(files: Record<string, string>): { cells: string[]; names: string[] } {
+    const cells: string[] = [];
+    const names: string[] = [];
+    for (const path of Object.keys(files)) {
+      const [count, name] = path.split('/');
+      if (!cells.includes(count)) cells.push(count);
+      if (!names.includes(name)) names.push(name);
+    }
+    return { cells, names };
+  }
+
+  /** 中身の大きさの文字。 */
+  function size(text: string): string {
+    return text.length >= 1024 ? `${(text.length / 1024).toFixed(1)} KB` : `${text.length} B`;
   }
 </script>
 
-<Card kicker="図" title="GPU の実測" subtitle="系列 × モデルごとに、いちばん多い細胞の数での状態の量、レジスタ、速さ。">
-  {#if view.benches.length === 0}
+<Card kicker="生データ" title="GPU の実測" subtitle="実測ごとの、ツールの出力そのもの。リンクで開く。">
+  {#if error}
+    <p class="note" aria-live="polite">停止：{error}</p>
+  {:else if !reply}
+    <p class="note">読んでいる。</p>
+  {:else if reply.benches.length === 0}
     <p class="note">この実験は GPU の実測を持たない。</p>
   {:else}
-    {#if error}<p class="note" aria-live="polite">停止：{error}</p>{/if}
-    <p class="note">済み {view.benches.filter(b => b.state === 'done').length} / {view.benches.length}。</p>
-    <table>
-      <thead>
-        <tr><th>系列</th><th>細胞</th><th>モデル</th><th>持ち越す状態</th><th>VRAM（状態）</th><th>レジスタ / スレッド</th><th>速さ</th></tr>
-      </thead>
-      <tbody>
-        {#each loaded as entry (entry.series)}
-          {@const cells = cellsOf(entry)}
-          {@const base = baseOf(entry.sets, cells)}
-          {#each entry.sets as set, i (set.label)}
-            {@const row = rowOf(set, cells)}
-            <tr>
-              {#if i === 0}<td rowspan={entry.sets.length}><span class="font-mono">{entry.series}</span></td><td rowspan={entry.sets.length}>{cells.toLocaleString()}</td>{/if}
-              <td><span class="font-mono">{set.label}</span></td>
-              <td>{row ? stateCount(row) : '—'}</td>
-              <td>{bytes(row?.vram_state_bytes)}</td>
-              <td>{row?.registers_per_thread ?? '—'}</td>
-              <td>{times(ratio(base?.wall_s, row?.wall_s))}</td>
-            </tr>
-          {/each}
-        {/each}
-      </tbody>
-    </table>
+    <div class="not-prose flex flex-wrap items-center gap-2">
+      <span class="text-sm text-muted-foreground">系列</span>
+      {#each series as name (name)}
+        <button type="button" class={['rounded-md border px-3 py-1 font-mono text-sm', name === input ? 'border-green bg-green/10 text-green' : 'border-line hover:bg-line/40']} onclick={() => (chosenSeries = name)}>{name}</button>
+      {/each}
+    </div>
+    <div class="not-prose flex flex-wrap items-center gap-2">
+      <span class="text-sm text-muted-foreground">モデル</span>
+      {#each models as b (b.name)}
+        <button type="button" class={['rounded-md border px-3 py-1 font-mono text-sm', b.name === shown?.name ? 'border-green bg-green/10 text-green' : 'border-line hover:bg-line/40']} onclick={() => (chosenModel = b.model)}>{b.model ?? '元のモデル'}{#if b.run.state !== 'done'}<small class="ml-1 text-muted-foreground">{b.run.state}</small>{/if}</button>
+      {/each}
+    </div>
+    {#if shown}
+      {@const b = shown}
+      {@const grid = gridOf(b.files)}
+      <p class="note">run <span class="font-mono">{b.run.run}</span></p>
+      {#if grid.names.length === 0}
+        <p class="note">まだ回していない。</p>
+      {:else}
+          <table>
+            <thead>
+              <tr><th>ファイル</th>{#each grid.cells as count (count)}<th>{Number(count).toLocaleString()} 細胞</th>{/each}</tr>
+            </thead>
+            <tbody>
+              {#each grid.names as name (name)}
+                <tr>
+                  <td><span class="font-mono">{name}</span></td>
+                  {#each grid.cells as count (count)}
+                    {@const text = b.files[`${count}/${name}`]}
+                    <td>{#if text !== undefined}<a href={href(text)} target="_blank" rel="noopener">開く</a> <small class="text-muted-foreground">{size(text)}</small>{:else}—{/if}</td>
+                  {/each}
+                </tr>
+              {/each}
+            </tbody>
+          </table>
+      {/if}
+    {/if}
   {/if}
-  {#snippet info()}<p>速さは同じ系列の元のモデルを 1 とした倍率。発火の一致は実験の問いでないので、一致の表は出さない。</p>{/snippet}
 </Card>

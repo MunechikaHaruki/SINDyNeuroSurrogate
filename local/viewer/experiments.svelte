@@ -1,7 +1,7 @@
 <!-- 左の experiments を開いたページ。宣言（config/experiments.yaml）の実験 1 つをそのまま見せる：説明と設定（宣言の欄を YAML のまま。回し直しの目安は左の目次の名前の右）、その下に run の置き場ごとのタブ。
   inputs は入力を選び、その入力の比べ（./inputs.svelte：全モデルの比べ → 選んだモデルの入力と応答 → 1 組 → run の一覧）。比べのカードで詳しく見るモデルを選ぶ。
   model はそのモデルの組み立てと演算の回数と、その下に学習器の切り替えと学習器の中身（./runs/model.svelte。学習データのカードから学習した入力の inputs へ移れる）。学習器が 1 つでも切り替えを出す。
-  bench は GPU の実測（./bench.svelte）。どの実験でもタブは同じ 3 つを出し、中身の無いタブはそう言う。部品は画面の口ごと（runs/<口>.svelte）で、タブはそれを並べる。実験を移っても開いているタブを保つ。 -->
+  bench は実験の GPU の実測の一覧（./runs/bench.svelte。今はツールの出力へのリンクだけ）。どの実験でもタブは同じ 3 つを出し、中身の無いタブはそう言う。部品は画面の口ごと（runs/<口>.svelte）で、タブはそれを並べる。実験を移っても開いているタブを保つ。 -->
 <script lang="ts" module>
   import type { ExperimentView, Experiments } from '../../shared/api/experiments.ts';
   import { marked } from 'marked';
@@ -67,7 +67,7 @@
     {/key}
   </div>
   {#if tab === 'bench'}
-    {#if view.benches.length > 0}<Bench {view} {version} />{:else}<p class="note">この実験は GPU の実測を持たない。</p>{/if}
+    {#if view.benches.length > 0}<Bench experiment={view.id} {version} />{:else}<p class="note">この実験は GPU の実測を持たない。</p>{/if}
   {:else if !focused && tab !== 'inputs'}
     <p class="note">inputs のタブの「元の発火を保つか」で、詳しく見るモデルを選ぶ。</p>
   {:else if tab === 'model'}

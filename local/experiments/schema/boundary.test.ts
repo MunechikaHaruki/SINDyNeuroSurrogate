@@ -26,7 +26,6 @@ const ALLOWED: Record<string, string[]> = {
   'remote/read/lib': ['remote/', 'shared/'],
   'remote/read/inputs': ['remote/', 'shared/'],
   'remote/read/model': ['remote/', 'shared/'],
-  'remote/read/bench': ['remote/', 'shared/'],
   shared: ['shared/'],
 };
 

@@ -26,7 +26,7 @@ HH 型マルチコンパートメントニューロンの一部ノードを SIND
 | 数値計算の Python（元のモデル `remote/neurosurrogate/physics/`、学習と置換 `remote/neurosurrogate/surrogate/`、計算の入口 `remote/neurosurrogate/run.py`、GPU の実測 `remote/neurosurrogate/bench.py`、API が呼ぶ eFEL の特徴量 `remote/neurosurrogate/spikes.py`）とそのテスト | `remote/neurosurrogate/`、`remote/tests/` |
 | 入口。送られてきた resolved/ の spec を回す段取り（先に要る run を用意し、Python の計算の入口を起こす。run・list の CLI もここ） | `remote/run-spec.ts` |
 | 段取りの部品。実験の状態 `status.ts`、置き場（resolved/ からパスで spec を引く、runs/ の置き場と run 1 本の状態）`places.ts` | `remote/run/` |
-| API の答えを作る部品。直下は画面の口ごとに答えを組む 4 つだけ（`experiments.ts`（左の目次と実験の見出し）・`inputs.ts`・`model.ts`・`bench.ts`）。口だけが使う部品は口と同じ名前のディレクトリ（`remote/read/inputs/` は 1 組の系統ごとに `learned.ts`・`kam.ts`、`remote/read/model/learner.ts` は学習器 1 本、`remote/read/bench/rows.ts` はツールの出力の行）、画面をまたいで使う部品は `remote/read/lib/`（宣言の写しと run の引き方 `context.ts`、run のファイルを読んで回線に出す形にする `waves.ts`、波形から先の統計量を全部、頼まれるたびに純粋関数で計算する `comparison.ts`、Python の式を起こす `physics.ts`）。口どうしは import し合わない | `remote/read/` |
+| API の答えを作る部品。直下は画面の口ごとに答えを組む 4 つだけ（`experiments.ts`（左の目次と実験の見出し）・`inputs.ts`・`model.ts`・`bench.ts`）。口だけが使う部品は口と同じ名前のディレクトリ（`remote/read/inputs/` は 1 組の系統ごとに `learned.ts`・`kam.ts`、`remote/read/model/learner.ts` は学習器 1 本）、画面をまたいで使う部品は `remote/read/lib/`（宣言の写しと run の引き方 `context.ts`、run のファイルを読んで回線に出す形にする `waves.ts`、波形から先の統計量を全部、頼まれるたびに純粋関数で計算する `comparison.ts`、Python の式を起こす `physics.ts`）。口どうしは import し合わない | `remote/read/` |
 | 計算する機械の側の通信。答えを小さい JSON で返す API（口は見せる画面ごとに 1 つ：左の目次と実験の見出し、inputs・model・bench。口を `remote/run/`・`remote/read/` の関数に渡すだけで、何も回さない） | `remote/serve.ts` |
 | 計算する機械のイメージと Python の依存 | `remote/Dockerfile`、`remote/pyproject.toml`、`remote/uv.lock` |
 | run | 計算する機械の `~/sindy/runs/`（手元の runs は `local/remote.sh fetch` の写しだけ。どちらも Git の外） |
@@ -81,7 +81,7 @@ hybrid で群に入らなかった状態。元のモデルの微分の式 (`Cell
 - **比べた束 (どの列を並べたか) は残さない。** 図が選び直すたびに描く
 - 形式の版は spec の種類 (part・model・sim・bench) ごとに持つ。形式を変えたら、変えた種類の版を `remote/neurosurrogate/run.py` の `_FORMATS` と `shared/spec.ts` の `FORMATS` で上げる (揃っているかは `remote/run/places.test.ts`)。spec に入るので、
   その種類の古い run と、ハッシュでそれを指す後ろの run (学習器を変えればモデル・置換系・GPU の実測) だけが置き場が合わず回し直される。元のモデルの評価 (学習の入力も) は、変えなければ残る
-- **画面の口は見せる run と、その spec がハッシュで指す run だけを読む**: 口は画面ごとに 1 つで、開ける run は画面が見せる run と spec の欄が指す run だけ。model の口はモデルの run と見る学習器の run と、その学習の入力の元のモデル (学習データ)、bench の口は GPU の実測の run とそのモデル、inputs の口は入力の run (元のモデルと置換系) とそのモデル。原系と置換系の比べは、両方を持つ入力の口が返す。入力の口の 1 組だけは、その入力の上で圧縮を確かめるため、モデルの spec が指す学習器の decoder (`runs/parts/<ハッシュ>/compressor/` の decode.json と own.json) まで読む。ほかの run は名前で指すだけ (`remote/serve.test.ts` が口ごとの読み先を確かめる)
+- **画面の口は見せる run と、その spec がハッシュで指す run だけを読む**: 口は画面ごとに 1 つで、開ける run は画面が見せる run と spec の欄が指す run だけ。model の口はモデルの run と見る学習器の run と、その学習の入力の元のモデル (学習データ)、bench の口は GPU の実測の run だけ、inputs の口は入力の run (元のモデルと置換系) とそのモデル。原系と置換系の比べは、両方を持つ入力の口が返す。入力の口の 1 組だけは、その入力の上で圧縮を確かめるため、モデルの spec が指す学習器の decoder (`runs/parts/<ハッシュ>/compressor/` の decode.json と own.json) まで読む。ほかの run は名前で指すだけ (`remote/serve.test.ts` が口ごとの読み先を確かめる)
 - **記録した run を描画が書き換えない**: 図は読むだけ
 - JSON に nan は書かない (null)。JS の JSON が読めないため
 - **書きかけと印**: 書きかけは `<置き場>.partial/` (中に書き手の `pid`)、置換できないと分かったモデルの印は `<置き場>.unreplaceable`。扱いは `remote/neurosurrogate/AGENTS.md` の run.py と `remote/run-spec.ts` の docstring にある
