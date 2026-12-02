@@ -14,7 +14,7 @@ const ALLOWED: Record<string, string[]> = {
   'local/experiments/schema': LOCAL,
   'local/viewer': LOCAL,
   'local/viewer/runs': LOCAL,
-  'local/viewer/runs/parts': LOCAL,
+  'local/viewer/runs/model': LOCAL,
   'local/viewer/lib/app': LOCAL,
   'local/viewer/lib/draw': LOCAL,
   'local/viewer/reports/materials/prior-work': [...LOCAL, 'remote/neurosurrogate/physics/'],

@@ -1,20 +1,23 @@
-// 学習器（runs/parts/<学習器>/）の答え。学習器の run と、その spec が指す学習の入力の元のモデルの run（inputs/<spec.input>/original/。学習しない KAM は持たない）だけを読む。
-// 答えの欄は学習器の run の置き場に 1 つずつ対応する：組み立て（spec.json）と学習データ（学習の入力の元のモデルの spec.json と、学習に使った区画）、ゲートの空間（compressor/decode.json の曲線、学習データの軌道、AE は compressor/plane.json の encoder の格子）、圧縮器と右辺に固有の中身
+// model の画面の答え。モデル 1 本の run（runs/models/<モデル>/）の組み立てと演算の回数と、その学習器 1 本。
+// 読むのはモデルの run と、モデルが組んだ学習器の run（runs/parts/<学習器>/）と、学習器の spec が指す学習の入力の元のモデルの run（inputs/<spec.input>/original/。学習しない KAM は持たない）だけ。
+// 学習器の欄は学習器の run の置き場に 1 つずつ対応する：組み立て（spec.json）と学習データ（学習の入力の元のモデルの spec.json と、学習に使った区画）、ゲートの空間（compressor/decode.json の曲線、学習データの軌道、AE は compressor/plane.json の encoder の格子）、圧縮器と右辺に固有の中身
 // （compressor/own.json・rhs/own.json）、右辺の格子（rhs/field.json）。学習データの上の作り直しと z の時系列は、学習の系列の入力の答え（inputs.ts）が返す。
 import { gateCurvesOf } from './physics.ts';
+import type { Line, Window } from '../../shared/api/common.ts';
 import type {
   CompressorOwn,
+  CostRow,
   GateSpace,
+  Learner,
   LearnerIo,
-  Line,
-  PartsReply,
-  PartsRequest,
+  ModelReply,
+  ModelRequest,
   RhsField,
   RhsOwn,
   SindyEquation,
   Training,
   TrainingSet,
-} from '../../shared/api.ts';
+} from '../../shared/api/model.ts';
 import {
   compArray,
   internalArray,
@@ -28,11 +31,14 @@ import {
 } from '../../shared/runs.ts';
 import type { Spec } from '../../shared/spec.ts';
 import { experimentStatus } from '../run/status.ts';
-import { learnedRun, type Context } from './experiments.ts';
+import { learnedRun, modelOf, planOf, plans, type Context } from './experiments.ts';
+import { specAt } from '../run/places.ts';
 import { spanOf, wavesOf } from './inputs.ts';
 import { line, strided } from './waves.ts';
 
 type PartSpec = Extract<Spec, { kind: 'part' }>;
+/** 学習器 1 本の頼み方。part は宣言の名前、comps と window は学習データの軌道を描く区画と時間の範囲（ModelRequest と同じ）。 */
+type LearnerRequest = { experiment: string; part: string; comps?: string[]; window?: Window };
 
 /** 群の潜在の名前（群の名前で修飾し z1 から。h+n.z1）。 */
 export function latentNames(spec: PartSpec): string[] {
@@ -41,7 +47,7 @@ export function latentNames(spec: PartSpec): string[] {
 }
 
 /** ゲートの空間の学習データの軌道と、その区画と時間の範囲。 */
-type Trail = PartsReply['trail'] & { points: GateSpace['data']; dataset: TrainingSet };
+type Trail = Learner['trail'] & { points: GateSpace['data']; dataset: TrainingSet };
 
 /** 学習器が学習した入力（学習の系列）の、実験の中の名前。学習しない KAM は null。 */
 function trainName(runs: string, experiment: string, run: string): string | null {
@@ -58,7 +64,7 @@ function params(values: Record<string, unknown>): string[] {
 }
 
 /** 組み立ての表（spec.json）。cell type（区画の型）・形・群のゲート・圧縮器・潜在・右辺。 */
-export function setupOf(spec: PartSpec): PartsReply['setup'] {
+export function setupOf(spec: PartSpec): Learner['setup'] {
   const { group } = spec;
   return [
     { label: 'cell type', value: spec.cell },
@@ -248,6 +254,8 @@ export function compressorOf(own: CompressorJson): CompressorOwn {
       components: own.components,
       mean: own.mean,
     };
+  // KAM の式(6)の重みは静止状態の 1 点の値で、シミュレーションは時刻ごとに重みを計算し直すので出さない
+  if (own.kind === 'kam') return { kind: 'kam', criterion: own.criterion };
   return own;
 }
 
@@ -270,7 +278,7 @@ export function rhsOf(spec: PartSpec, own: RhsJson): RhsOwn {
 /** ゲートの空間の学習データの軌道。学習の入力の元のモデルの run の目録 meta の上で、区画 comps（省けば学習した最初の区画。学習した区画は学習器の run の fit/ の区画）の時間の範囲の点を間引いて返す。 */
 function trailOf(
   ctx: Context,
-  request: PartsRequest,
+  request: LearnerRequest,
   run: string,
   data: string,
   meta: WaveMeta,
@@ -318,7 +326,7 @@ function trailOf(
 }
 
 /** 学習器 1 本の答え。置き場ごとに 1 欄。 */
-export function parts(ctx: Context, request: PartsRequest): PartsReply {
+function learnerOf(ctx: Context, request: LearnerRequest): Learner {
   const run = learnedRun(ctx.runs, request.experiment, request.part);
   const spec = ctx.files.json<Spec>(run, RUN.spec);
   if (spec.kind !== 'part') throw new Error(`${run} は学習器の run でない`);
@@ -347,5 +355,49 @@ export function parts(ctx: Context, request: PartsRequest): PartsReply {
     training: data === null || trail === null ? null : trainingOf(ctx, spec, data, trail),
     dataset: trail?.dataset ?? null,
     io: ioOf(spec),
+  };
+}
+
+/** 演算の並び（summary.json の cost/<側>/<演算>）。 */
+const OPS = ['exp', 'div', 'pm', 'mul'];
+
+/** summary.json の演算の回数を、演算ごとの行にする。 */
+function costRows(summary: Record<string, number>): CostRow[] {
+  return OPS.map(op => ({
+    op,
+    surrogate: summary[`cost/surrogate/${op}`],
+    original: summary[`cost/original/${op}`],
+    diff: summary[`cost/surr-orig/${op}`],
+  }));
+}
+
+/** モデル 1 本の組み立てと演算の回数と、その学習器 1 本（part。省けば最初の学習器）。組み立てはモデルの spec（回す前は送られてきた resolved/ の同じ spec）から読む。
+ * 学習器の run をまだ回していなければ learner は null。 */
+export function model(ctx: Context, request: ModelRequest): ModelReply {
+  const plan = planOf(plans(), request.experiment);
+  const declared = modelOf(plan, request.model);
+  const built = experimentStatus(ctx.runs, plan.id).models.find(m => m.model === declared.name);
+  if (!built) throw new Error(`${plan.id} のモデル ${declared.name} の spec が無い`);
+  const { run } = built;
+  const done = run.state === 'done';
+  const spec = done ? ctx.files.json<Spec>(run.id, RUN.spec) : specAt(run.spec);
+  if (spec.kind !== 'model') throw new Error(`${run.id} はモデルの run でない`);
+  const part = request.part ?? built.parts[0]?.name;
+  if (part !== undefined && !built.parts.some(p => p.name === part)) throw new Error(`${declared.name} は学習器 ${part} を組んでいない`);
+  const learner =
+    part !== undefined && built.parts.find(p => p.name === part)?.state === 'done'
+      ? learnerOf(ctx, { experiment: request.experiment, part, comps: request.comps, window: request.window })
+      : null;
+  return {
+    model: {
+      model: declared.name,
+      run: { state: run.state, run: run.id },
+      cell: spec.cell,
+      form: spec.form,
+      absorbed: spec.absorbed ?? [],
+      parts: built.parts.map(p => p.name),
+      cost: done ? costRows(ctx.files.json<Record<string, number>>(run.id, RUN.summary)) : null,
+    },
+    learner,
   };
 }

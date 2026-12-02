@@ -1,7 +1,8 @@
 // 波形。run のファイルを読んで覚え（runs/ の外を指すパスは弾き、.f64 は丸ごと読んで古く使ったものから忘れる）、回線に出す形（表示の範囲で間引いた線・相平面の軌跡、表示に要る桁）にする。
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, normalize } from 'node:path';
-import type { Line, Point, SlopeCompare } from '../../shared/api.ts';
+import type { Line, Point } from '../../shared/api/common.ts';
+import type { SlopeCompare } from '../../shared/api/inputs.ts';
 import type { ArrayRef } from '../../shared/runs.ts';
 
 // ---- run のファイルを読む

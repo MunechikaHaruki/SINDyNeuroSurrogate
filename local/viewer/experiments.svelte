@@ -1,9 +1,9 @@
 <!-- 左の experiments を開いたページ。宣言（config/experiments.yaml）の実験 1 つをそのまま見せる：説明と設定（宣言の欄を YAML のまま。回し直しの目安は左の目次の名前の右）、その下に run の置き場ごとのタブ。
   inputs は入力を選び、その入力の比べ（./inputs.svelte：全モデルの比べ → 選んだモデルの入力と応答 → 1 組 → run の一覧）。比べのカードで詳しく見るモデルを選ぶ。
-  model はそのモデルの組み立てと演算の回数（./runs/models.svelte）と、その下に学習器の切り替えと学習器の中身（./runs/parts.svelte。学習データのカードから学習した入力の inputs へ移れる）。学習器が 1 つでも切り替えを出す。
-  bench は GPU の実測（./bench.svelte）。どの実験でもタブは同じ 3 つを出し、中身の無いタブはそう言う。部品は run の置き場ごと（runs/）で、タブはそれを並べる。実験を移っても開いているタブを保つ。 -->
+  model はそのモデルの組み立てと演算の回数と、その下に学習器の切り替えと学習器の中身（./runs/model.svelte。学習データのカードから学習した入力の inputs へ移れる）。学習器が 1 つでも切り替えを出す。
+  bench は GPU の実測（./bench.svelte）。どの実験でもタブは同じ 3 つを出し、中身の無いタブはそう言う。部品は画面の口ごと（runs/<口>.svelte）で、タブはそれを並べる。実験を移っても開いているタブを保つ。 -->
 <script lang="ts" module>
-  import type { Experiments, ExperimentView } from '../../shared/api.ts';
+  import type { ExperimentView, Experiments } from '../../shared/api/experiments.ts';
   import { marked } from 'marked';
   import Section from './lib/draw/section.svelte';
 
@@ -22,8 +22,7 @@
 
 <script lang="ts">
   import Inputs from './runs/inputs.svelte';
-  import Models from './runs/models.svelte';
-  import Parts from './runs/parts.svelte';
+  import Model from './runs/model.svelte';
   import Bench from './runs/bench.svelte';
 
   let { view, version, measures }: ExperimentProps = $props();
@@ -37,8 +36,6 @@
   const tab = $derived(opened.tab);
   /** inputs のタブで選んだ、詳しく見るモデル。 */
   let focused = $state('');
-  /** model のタブの中で開いている学習器（学習器 1 つにボタン 1 つ）。そのモデルに無ければ最初の学習器。 */
-  let partPicked = $state('');
 </script>
 
 <header>
@@ -74,26 +71,16 @@
   {:else if !focused && tab !== 'inputs'}
     <p class="note">inputs のタブの「元の発火を保つか」で、詳しく見るモデルを選ぶ。</p>
   {:else if tab === 'model'}
-    {@const parts = view.models.find(m => m.name === focused)?.parts ?? []}
-    {@const part = parts.includes(partPicked) ? partPicked : parts[0]}
     <div class="flex flex-col gap-6">
-      {#key focused}<Models {view} model={focused} {version} />{/key}
-      {#if parts.length > 0}
-        <div class="not-prose flex flex-wrap items-center gap-2" role="tablist">
-          <span class="text-sm text-muted-foreground">学習器</span>
-          {#each parts as name (name)}
-            <button type="button" role="tab" aria-selected={name === part} class={['rounded-md border px-3 py-1 font-mono text-sm', name === part ? 'border-green bg-green/10 text-green' : 'border-line hover:bg-line/40']} onclick={() => (partPicked = name)}>{name}</button>
-          {/each}
-        </div>
-      {/if}
-      {#if part}{#key part}<Parts
-            {view}
-            {part}
-            onInput={name => {
-              chosen = name;
-              opened.tab = 'inputs';
-            }}
-          />{/key}{/if}
+      {#key focused}<Model
+          {view}
+          model={focused}
+          {version}
+          onInput={name => {
+            chosen = name;
+            opened.tab = 'inputs';
+          }}
+        />{/key}
     </div>
   {/if}
 {:else}

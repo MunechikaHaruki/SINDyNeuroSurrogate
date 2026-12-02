@@ -1,6 +1,6 @@
 // GPU の実測（runs/bench/<実測>/）の答えと集計。run の <細胞の数>/ に置いたツールごとの出力（bench.py が測ったもの、JAX の memory_stats、nvidia-smi と ncu の CSV）を読み、細胞の数ごとの 1 行（BenchRow）に集める。
 // run は生の出力だけを持ち、ここが頼まれるたびに計算する。ncu の区画ごとのカーネルの合わせ方（量は和、レジスタは最大、当たり率は global の読み書きの量で重み付け）もここが持つ。
-import type { BenchReply, BenchRequest } from '../../shared/api.ts';
+import type { BenchReply, BenchRequest } from '../../shared/api/bench.ts';
 import { BENCH, type BenchOwn, type BenchRow } from '../../shared/runs.ts';
 import type { RunEnv } from '../../shared/spec.ts';
 import { specAt } from '../run/places.ts';

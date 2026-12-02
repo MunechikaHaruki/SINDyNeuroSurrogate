@@ -6,7 +6,7 @@
 </script>
 
 <script lang="ts">
-  import type { Window } from '../../../../shared/api.ts';
+  import type { Window } from '../../../../shared/api/common.ts';
 
   let { zoom, duration, onZoom }: { zoom: Window; /** 入力の長さ [ms]。 */ duration: number; onZoom: (zoom: Window) => void } = $props();
   const width = $derived(zoom[1] - zoom[0]);

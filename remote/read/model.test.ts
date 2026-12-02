@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { decodeAt, errorOf, reconstructor } from './comparison.ts';
-import { equationsOf, factorOf, levelsOf, stableRoot, steadyOf } from './parts.ts';
+import { equationsOf, factorOf, levelsOf, stableRoot, steadyOf } from './model.ts';
 import { strided } from './waves.ts';
 
 // sympy の sp.latex の出力そのまま（研究コードの項のカタログの形）。

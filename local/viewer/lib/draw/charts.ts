@@ -10,7 +10,7 @@ import { PALETTE, SERIES } from './palette.ts';
 type Point = { x: number; y: number };
 
 /** 図の線 1 本。dashed は破線（置換系など）。 */
-export type Trace = { label: string; points: Point[]; dashed?: boolean };
+export type Trace = { label: string; points: Point[]; dashed?: boolean; color?: string };
 
 /**
  * 折れ線。関数の曲線や時系列を並べて比べる。

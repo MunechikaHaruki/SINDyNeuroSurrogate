@@ -5,18 +5,13 @@ import { dirname, join } from 'node:path';
 import { hashOf, inputKey } from '../shared/hash.ts';
 import { FORMATS, pointsOf, type Plans, type Spec } from '../shared/spec.ts';
 import type { WaveMeta } from '../shared/runs.ts';
-import type {
-  ExperimentView,
-  Experiments,
-  InputsReply,
-  ModelsReply,
-  PartsReply,
-} from '../shared/api.ts';
+import type { ExperimentView, Experiments } from '../shared/api/experiments.ts';
+import type { InputsReply } from '../shared/api/inputs.ts';
+import type { Learner, ModelReply } from '../shared/api/model.ts';
 import { seriesComparison } from './read/comparison.ts';
 import type { Context } from './read/experiments.ts';
 import { inputs } from './read/inputs.ts';
-import { models } from './read/models.ts';
-import { parts } from './read/parts.ts';
+import { model } from './read/model.ts';
 import { runFiles, type RunFiles } from './read/waves.ts';
 import { dirOf } from './run/places.ts';
 import { server } from './serve.ts';
@@ -279,6 +274,13 @@ async function post<T>(op: string, body: unknown): Promise<{ status: number; rep
   return { status: response.status, reply: response.ok ? ((await response.json()) as T) : (undefined as T) };
 }
 
+/** model の画面の学習器（その学習器の run を回し終えているはず）。 */
+async function learnerOf(body: { experiment: string; model: string; part: string; comps?: string[]; window?: [number, number] }): Promise<Learner> {
+  const { reply } = await post<ModelReply>('model', body);
+  if (!reply.learner) throw new Error(`${body.part} の学習器が無い`);
+  return reply.learner;
+}
+
 test('the experiments come in the declared order with their progress and run names', async () => {
   const { reply } = await post<Experiments>('experiments', {});
   expect(reply.experiments.map(e => e.id)).toEqual(['e', 'k']);
@@ -340,11 +342,13 @@ test('a swept input lines up one run per point in the declared order, and compar
   expect(half.columns).toEqual([]);
 });
 
-test('a model gives only what its run holds: how it is built and the op cost', async () => {
-  const { reply } = await post<ModelsReply>('models', { experiment: 'e', model: 'm' });
-  expect(reply).toMatchObject({ model: 'm', cell: 'HodgkinHuxley', form: 'hybrid', absorbed: [], run: { state: 'done' } });
-  expect(reply.parts).toHaveLength(1);
-  expect(reply.cost?.find(r => r.op === 'mul')).toEqual({ op: 'mul', surrogate: 2, original: 5, diff: -3 });
+test('the model screen gives how the model is built, the op cost and, unless asked for another, its first learner', async () => {
+  const { reply } = await post<ModelReply>('model', { experiment: 'e', model: 'm' });
+  expect(reply.model).toMatchObject({ model: 'm', cell: 'HodgkinHuxley', form: 'hybrid', absorbed: [], run: { state: 'done' } });
+  expect(reply.model.parts).toHaveLength(1);
+  expect(reply.model.cost?.find(r => r.op === 'mul')).toEqual({ op: 'mul', surrogate: 2, original: 5, diff: -3 });
+  expect(reply.learner?.run).toBe(dirOf(PART));
+  expect((await post('model', { experiment: 'e', model: 'm', part: 'x' })).status).toBe(400);
 });
 
 test('an input gives one pair in latent space, with the original projected, and the whole original on request', async () => {
@@ -371,10 +375,10 @@ test('an input gives one pair in latent space, with the original projected, and 
   expect((await post('inputs', { experiment: 'e', input: 's', pair: { model: 'x', point: 0 } })).status).toBe(400);
 });
 
-test('the learner page reads its run by declared name, with the training trail in gate space', async () => {
+test('the model screen reads its learner by declared name, with the training trail in gate space', async () => {
   const view = (await post<ExperimentView>('experiment', { experiment: 'e' })).reply;
   const name = view.models[0].parts[0];
-  const part = await post<PartsReply>('parts', { experiment: 'e', part: name, comps: ['soma'], window: [10, 50] });
+  const part = { reply: await learnerOf({ experiment: 'e', model: 'm', part: name, comps: ['soma'], window: [10, 50] }) };
   expect(part.reply.setup.find(r => r.label === '群のゲート')?.value).toBe('H');
   expect(part.reply.setup.find(r => r.label === '圧縮器')?.value).toBe('pca');
   const reply = part.reply;
@@ -420,22 +424,22 @@ test('the learner page reads its run by declared name, with the training trail i
   if (reply.rhs?.kind !== 'sindy') throw new Error('SINDy の右辺のはず');
   expect(reply.rhs.nnz).toBe(1);
   expect(reply.rhs.equations).toEqual([{ target: 'z', groups: [{ rate: '', terms: [{ monomial: '1', xi: 0.5 }] }] }]);
-  expect((await post<PartsReply>('parts', { experiment: 'e', part: name })).reply.trail?.shown).toEqual(['soma']);
+  expect((await learnerOf({ experiment: 'e', model: 'm', part: name })).trail?.shown).toEqual(['soma']);
 });
 
-test('a KAM learner is a part with no training input: its model has no training series and the part answers its eq. (6) weights and eq. (10) criterion', async () => {
+test('a KAM learner is a part with no training input: its model has no training series and the part answers its eq. (10) criterion', async () => {
   const view = (await post<ExperimentView>('experiment', { experiment: 'k' })).reply;
   expect(view.models[0].parts).toEqual(['kam.m+h']);
   expect(view.models[0].train).toBeNull();
-  const { reply } = await post<PartsReply>('parts', { experiment: 'k', part: 'kam.m+h' });
+  const reply = await learnerOf({ experiment: 'k', model: 'n', part: 'kam.m+h' });
   expect(reply.train).toBeNull();
   expect(reply.trail).toBeNull();
   expect(reply.space.data).toEqual([]);
   expect(reply.training).toBeNull();
   expect(reply.dataset).toBeNull();
-  expect(reply.compressor).toEqual({ kind: 'kam', weights: [0.4, 0.6], criterion: 0.2 });
+  expect(reply.compressor).toEqual({ kind: 'kam', criterion: 0.2 });
   expect(reply.rhs).toEqual({ kind: 'kam' });
-  expect((await post<ModelsReply>('models', { experiment: 'k', model: 'n' })).reply.parts).toEqual(['kam.m+h']);
+  expect((await post<ModelReply>('model', { experiment: 'k', model: 'n' })).reply.model.parts).toEqual(['kam.m+h']);
 });
 
 test('a KAM pair gives the equivalent potentials of the original gates on the same mV axis as the replaced ψ (Kepler 1992 fig. 2)', async () => {
@@ -445,10 +449,13 @@ test('a KAM pair gives the equivalent potentials of the original gates on the sa
   const [group] = reply.pair.groups;
   expect(group).toMatchObject({ latent: 'm+h.z1', criterion: 0.2 });
   // 元のモデルの run は H だけを持つ。H の decoder の曲線は ψ = −80 で 1、20 で 0 なので、H = i/N は 20 − 100 i/N mV
-  expect(group.gates.map(g => [g.gate, g.weight])).toEqual([['H', 0.6]]);
+  expect(group.gates.map(g => g.gate)).toEqual(['H']);
   const first = group.gates[0].potential[0];
   expect(first.y).toBeCloseTo(20 - (100 * first.x) / (N * DT), 0);
   expect(group.psi?.length).toBeGreaterThan(0);
+  // 図 4 の形：全区間の (V, v_i) と、置換系の (V, ψ)
+  expect(group.gates[0].phase.length).toBeGreaterThan(0);
+  expect(group.psiPhase?.length).toBeGreaterThan(0);
 });
 
 test('unknown ops are refused', async () => {
@@ -471,19 +478,18 @@ function recording(): { ctx: Context; opened: Set<string> } {
   return { ctx: { runs, files: watched, metrics: seriesComparison(watched) }, opened };
 }
 
-test('each place opens only its own run and the runs its spec points to by hash', async () => {
+test('each screen opens only the runs it shows and the runs their specs point to by hash', async () => {
   const view = (await post<ExperimentView>('experiment', { experiment: 'e' })).reply;
   const read = (answer: (ctx: Context) => unknown) => {
     const { ctx, opened } = recording();
     answer(ctx);
     return [...opened].sort();
   };
-  expect(read(ctx => parts(ctx, { experiment: 'e', part: view.models[0].parts[0] }))).toEqual(
-    [dirOf(ORIGINAL), dirOf(PART)].sort(),
+  // model の画面は、モデルの run と、見る学習器の run と、その学習の入力の元のモデル（学習データ）を読む
+  expect(read(ctx => model(ctx, { experiment: 'e', model: 'm', part: view.models[0].parts[0] }))).toEqual(
+    [dirOf(ORIGINAL), dirOf(MODEL), dirOf(PART)].sort(),
   );
-  expect(read(ctx => models(ctx, { experiment: 'k', model: 'n' }))).toEqual([dirOf(KAM_MODEL)]);
-  expect(read(ctx => parts(ctx, { experiment: 'k', part: 'kam.m+h' }))).toEqual([dirOf(KAM_PART)]);
-  expect(read(ctx => models(ctx, { experiment: 'e', model: 'm' }))).toEqual([dirOf(MODEL)]);
+  expect(read(ctx => model(ctx, { experiment: 'k', model: 'n' }))).toEqual([dirOf(KAM_MODEL), dirOf(KAM_PART)].sort());
   const pair = { input: 's', pair: { model: 'm', point: 0 }, whole: { point: 0, comps: ['soma'] } };
   // 1 組の潜在空間は、置換系の spec が指すモデルと、その spec が指す学習器の decoder も読む（入力の上の圧縮）
   expect(read(ctx => inputs(ctx, { experiment: 'e', ...pair }))).toEqual(

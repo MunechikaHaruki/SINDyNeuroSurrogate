@@ -8,8 +8,8 @@ import type { Plans } from '../../shared/spec.ts';
 import { parseAllDocuments } from 'yaml';
 import type { Report } from './lib/app/report.ts';
 
-/** run の置き場（runs/ の直下）の名前。タブの部品 runs/ はこの名前だけを置く。 */
-const KINDS = ['parts', 'models', 'inputs', 'bench'];
+/** 画面の口の名前（shared/api.ts の Api）。タブの部品 runs/ はこの名前だけを置く（系統ごとの中身は同じ名前のディレクトリ）。 */
+const SCREENS = ['inputs', 'model', 'bench'];
 /** 研究コードの repo。 */
 const CODE = resolve(import.meta.dir, '../..');
 /** 宣言の写し。ビューアは宣言を読まないので、置き方の検査もこれを読む。 */
@@ -103,12 +103,12 @@ test('lib/ holds only the directories app/ (the invisible machinery), draw/ (the
   expect(entries.map(e => e.name).sort()).toEqual(['app', 'diagrams', 'draw']);
 });
 
-test('runs/ holds the tabs named after the places of runs (parts, models, inputs, bench)', () => {
-  for (const name of names('runs')) expect(KINDS, `runs/${name} は run の置き場の名前でない`).toContain(name);
+test('runs/ holds the tabs named after the screens of the API (inputs, model, bench)', () => {
+  for (const name of names('runs')) expect(SCREENS, `runs/${name} は画面の口の名前でない`).toContain(name);
 });
 
-/** ビューアの外で引いてよいもの：口の型と、元のモデルの物理定数（その場で計算する図が使う）。 */
-const OPEN = (path: string) => path === 'shared/api.ts' || /^remote\/neurosurrogate\/physics\/[^/]+\.json$/.test(path);
+/** ビューアの外で引いてよいもの：口の型（shared/api.ts と画面ごとの shared/api/<画面>.ts）と、元のモデルの物理定数（その場で計算する図が使う）。 */
+const OPEN = (path: string) => path === 'shared/api.ts' || /^shared\/api\/[^/]+\.ts$/.test(path) || /^remote\/neurosurrogate\/physics\/[^/]+\.json$/.test(path);
 
 test('the viewer takes from outside itself only the API types, the physical constants and the packages of local/package.json', () => {
   const crossing: string[] = [];

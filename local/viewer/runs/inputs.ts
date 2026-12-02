@@ -1,5 +1,5 @@
 // 入力のページ（inputs.svelte）の、比べの図の値。回し終えた列ごとに、掃引の点を横に並べた Γ の線（群分け・仕方・減らした状態の数を添える）を作る。
-import type { InputsReply } from '../../../shared/api.ts';
+import type { InputsReply } from '../../../shared/api/inputs.ts';
 
 /** 線の 1 点。列 1 本の、掃引の点 1 つでの Γ（決まらないか発散なら null）。x は掃引の値（掃引しなければ点の番号）。 */
 export type GammaPoint = {

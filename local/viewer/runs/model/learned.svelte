@@ -1,4 +1,4 @@
-<!-- 学習した縮約（圧縮器 PCA・AE と右辺 SINDy・UDE を学習する）の学習器 1 本の中身。共通の層（../parts.svelte）が学習器のカードの下に置く：
+<!-- 学習した縮約（圧縮器 PCA・AE と右辺 SINDy・UDE を学習する）の学習器 1 本の中身。共通の層（../model.svelte）が学習器のカードの下に置く：
   学習データ（どの元のモデルをどの電流で回し、どの区画を学習に使ったか。その下に学習に使った列（内部電流・膜電位・群のゲート）の時系列。区画と時間の範囲はゲート空間の図と共有する。学習した入力のページへ移る口）、
   圧縮器「群のゲートを潜在 z で表せるか」（設定と、PCA なら数値入りの encoder と decoder・寄与率、AE なら隠れ層の幅。ゲート空間の軌道と圧縮の軸、AE は encoder の等高線）、
   右辺「z の動きを式で表せるか」（SINDy なら学習した式と項ライブラリ、UDE なら層。定常値と時定数、(V, z) 平面の流れ）。開いているタブは学習器を移っても保つ。
@@ -7,7 +7,8 @@
 <script lang="ts" module>
   /** 学習器の中で開いているタブ。学習器や実験を移っても保つ。 */
   const stage = $state<{ tab: 'compressor' | 'rhs' }>({ tab: 'compressor' });
-  import type { GateField, PartsReply, RhsField, Window } from '../../../../shared/api.ts';
+  import type { Window } from '../../../../shared/api/common.ts';
+  import type { GateField, Learner, RhsField } from '../../../../shared/api/model.ts';
   import { span } from '../../lib/app/selection.svelte.ts';
   import * as Plot from '@observablehq/plot';
   import { lineChart } from '../../lib/draw/charts.ts';
@@ -132,10 +133,10 @@
     comps = $bindable(),
     range = $bindable(),
   }: {
-    r: PartsReply;
+    r: Learner;
     /** 学習した入力のページを開く。 */
     onInput?: (input: string) => void;
-    /** ゲート空間と学習データの図に描く区画と時間の範囲。頼み方に入るので、共通の層（../parts.svelte）へ返す。 */
+    /** ゲート空間と学習データの図に描く区画と時間の範囲。頼み方に入るので、共通の層（../model.svelte）へ返す。 */
     comps: string[] | undefined;
     range: Window | undefined;
   } = $props();
@@ -164,7 +165,7 @@
   <tr><th scope="row" class="pr-4 !text-left font-normal whitespace-nowrap">{label}</th><td class="font-mono">{value}</td></tr>
 {/snippet}
 
-{#snippet trailControls(t: NonNullable<PartsReply['trail']>)}
+{#snippet trailControls(t: NonNullable<Learner['trail']>)}
       {#if t.comps.length > 1}
         <fieldset class="control">
           <legend>描く区画</legend>

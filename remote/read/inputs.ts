@@ -1,19 +1,8 @@
 // 入力（runs/inputs/<入力>/）の答え。入力の下の run（元のモデル original/ と置き換えた列 <モデル>@<区画>/）だけを読み、実験の系列 1 つを元のモデルと回し終えたモデルの列で並べる。
 // 系列の掃引の点は 1 点が入力 1 本（runs/inputs/<点の入力>/）で、点の並びは宣言の順（shared/spec.ts の pointsOf）。
 // 返すのは、点ごとの電流と電位の線、原系との指標と発火、頼めば 1 組の潜在空間（原系は列の圧縮器で写した projected/）と、元のモデルの全区画の膜電位・内部電流・ゲート。
-import type {
-  ColumnView,
-  InputsReply,
-  InputsRequest,
-  InputView,
-  Line,
-  KamPair,
-  LearnedPair,
-  PairCompare,
-  VoltageLine,
-  WholeWaves,
-  Window,
-} from '../../shared/api.ts';
+import type { Line, Window } from '../../shared/api/common.ts';
+import type { ColumnView, InputView, InputsReply, InputsRequest, KamPair, LearnedPair, PairCompare, VoltageLine, WholeWaves } from '../../shared/api/inputs.ts';
 import {
   compArray,
   currentArray,
@@ -37,7 +26,7 @@ import { experimentStatus } from '../run/status.ts';
 import { type Context, modelOf, planOf, plans, reducedOf, stimulusOf } from './experiments.ts';
 import { equivalentOf, errorOf, rebuiltOf, reconstructor } from './comparison.ts';
 import { criteriaOf } from './physics.ts';
-import { arrayLine, isFraction, line, slopeCompare, trajectory, zoomOf, type Span } from './waves.ts';
+import { arrayLine, compact, isFraction, line, path, PATH_POINTS, slopeCompare, trajectory, zoomOf, type Span } from './waves.ts';
 
 /** run の波形の点の番号。run 1 本は入力 1 本なので、波形の点は 0 だけ。 */
 const WAVE = 0;
@@ -285,7 +274,7 @@ function learnedPairOf(
   };
 }
 
-/** 1 組（KAM。掃引の点 1 つの、元のモデル original と列 run）の、区画 comp の等価電位（Kepler 1992 の図 2 の形）。
+/** 1 組（KAM。掃引の点 1 つの、元のモデル original と列 run）の、区画 comp の等価電位（Kepler 1992 の図 2 の形の時系列と、図 4 の形の (V, 電位) の軌道）。
  * 群のゲートの元の値を、列の学習器の decoder の曲線 x̄_i(ψ) を逆に読んで等価電位にし、置換系を回した ψ と同じ mV の軸に並べる。
  * projected でなければ（区画を置き換えていない）群は無く、replaced でなければ（発散した点）置換系の ψ を描かない。 */
 function kamPairOf(
@@ -306,19 +295,29 @@ function kamPairOf(
   for (const learner of learners) {
     if (learner.own.kind !== 'kam') continue;
     const axis = learner.decode.axes[0];
-    const weights = learner.own.weights;
     const gates: KamPair['groups'][number]['gates'] = [];
     learner.decode.gates.forEach((gate, g) => {
       // 元のモデルの run が持つゲートだけ（区画の型の状態なので、実際の run ではどれも持つ）
       if (!present.includes(gate)) return;
       const values = ctx.files.column(compArray(original, RUN.waves, meta, WAVE, id, gate));
-      gates.push({ gate, weight: weights[g], potential: arrayLine(equivalentOf(axis.z, axis.gates[g], values), close) });
+      const potential = equivalentOf(axis.z, axis.gates[g], values);
+      gates.push({
+        gate,
+        potential: arrayLine(potential, close),
+        phase: compact(path(voltage, potential, span.t0, span.dt, span.start, span.end, PATH_POINTS)),
+      });
     });
-    const psi =
-      at.replaced && ownNames.includes(axis.latent)
-        ? line(ctx.files, compArray(run, RUN.waves, own, WAVE, id, axis.latent), close)
-        : null;
-    groups.push({ latent: axis.latent, criterion: learner.own.criterion, gates, psi });
+    const replaced = at.replaced && ownNames.includes(axis.latent) && ownNames.includes('V');
+    const psi = replaced ? line(ctx.files, compArray(run, RUN.waves, own, WAVE, id, axis.latent), close) : null;
+    const psiPhase = replaced
+      ? trajectory(
+          ctx.files,
+          compArray(run, RUN.waves, own, WAVE, id, 'V'),
+          compArray(run, RUN.waves, own, WAVE, id, axis.latent),
+          span,
+        )
+      : null;
+    groups.push({ latent: axis.latent, criterion: learner.own.criterion, gates, psi, psiPhase });
   }
   return {
     family: 'kam',

@@ -7,7 +7,8 @@
   学習の系列（モデルが学習した入力。元のモデルの run が学習データ）もほかの入力と同じ図で見せ、見出しの表に学習データにしたモデルを出す。
   線は計算する機械の inputs の口が全点を一度に返し、縦軸は全点で揃える。1 組と全区画の図は選んだ点だけを別に頼む。その入力で回した run の一覧は畳んで下に置く。 -->
 <script lang="ts">
-  import type { Experiments, ExperimentView, InputsReply, SpikeTrain } from '../../../shared/api.ts';
+  import type { ExperimentView, Experiments } from '../../../shared/api/experiments.ts';
+  import type { InputsReply, SpikeTrain } from '../../../shared/api/inputs.ts';
   import { gammaCurves, keepsGamma, type GammaPoint } from './inputs.ts';
   import KamPair from './inputs/kam.svelte';
   import LearnedPair from './inputs/learned.svelte';

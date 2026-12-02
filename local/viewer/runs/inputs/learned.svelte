@@ -2,7 +2,8 @@
   ずれを圧縮と式に分けて見る：潜在ごとに z（原系は列の圧縮器で写した射影、破線は置換系を回した z）と (V, z) 平面、その直下に元の状態を学習した右辺に入れた傾き、
   下に圧縮で元のゲートに戻せるか（戻したゲートと誤差の表）。傾きと圧縮は「何が小さいか」を見るもので、ずれの原因の判定ではない。 -->
 <script lang="ts">
-  import type { GateRebuild, LearnedPair, Line, Window } from '../../../../shared/api.ts';
+  import type { Line, Window } from '../../../../shared/api/common.ts';
+  import type { GateRebuild, LearnedPair } from '../../../../shared/api/inputs.ts';
   import { lineChart, pathChart, type Trace } from '../../lib/draw/charts.ts';
   import { gateColor, SERIES } from '../../lib/draw/palette.ts';
   import { plot, type Size } from '../../lib/draw/plot.ts';

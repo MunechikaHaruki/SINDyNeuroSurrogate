@@ -1,7 +1,7 @@
 <!-- GPU の実測の部品。実験の GPU の実測を、系列 × モデルごとに、いちばん多い細胞の数で、持ち越す状態（VRAM）の量、レジスタ、速さの表にする（読み方は bench.ts）。実験のページが bench のタブに置く。 -->
 <script lang="ts">
   import { untrack } from 'svelte';
-  import type { ExperimentView } from '../../../shared/api.ts';
+  import type { ExperimentView } from '../../../shared/api/experiments.ts';
   import Card from '../lib/draw/Card.svelte';
   import { baseOf, bytes, cellCountsOf, loadBenches, ratio, rowOf, stateCount, times, type SeriesBench } from './bench.ts';
 

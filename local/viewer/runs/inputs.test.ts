@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import type { InputsReply } from '../../../shared/api.ts';
+import type { InputsReply } from '../../../shared/api/inputs.ts';
 import { gammaCurves, keepsGamma } from './inputs.ts';
 
 const terms = (value: number) => ({ value, matched: 0, bins: 1, expected: 0, normalization: 1 });

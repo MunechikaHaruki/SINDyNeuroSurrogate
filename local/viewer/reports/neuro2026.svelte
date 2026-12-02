@@ -10,7 +10,7 @@
 </script>
 
 <script lang="ts">
-  import type { InputsReply } from '../../../shared/api.ts';
+  import type { InputsReply } from '../../../shared/api/inputs.ts';
   import { lineChart } from '../lib/draw/charts.ts';
   import { plot } from '../lib/draw/plot.ts';
   import Card from '../lib/draw/Card.svelte';

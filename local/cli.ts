@@ -1,6 +1,6 @@
 // エージェント用の CLI。`SINDY_API=http://<host>:8787 bun local/cli.ts` で、実験を状態（結果あり・計算中・途中・未着手）ごとに、説明の最初の段落を添えてタブ区切りで書く。
-// ビューアと同じく使う側として計算する機械の API（口の形は shared/api.ts）の実験の目次を読むだけで、組み立ては計算する機械が済ませている。
-import type { Experiments, Progress } from '../shared/api.ts';
+// ビューアと同じく使う側として計算する機械の API（口の形は shared/api/experiments.ts）の実験の目次を読むだけで、組み立ては計算する機械が済ませている。
+import type { Experiments, Progress } from '../shared/api/experiments.ts';
 
 /** 実験を並べる順。手を動かす所を先に。 */
 const PROGRESS_ORDER: Progress[] = ['結果あり', '計算中', '途中', '未着手'];

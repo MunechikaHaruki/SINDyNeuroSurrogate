@@ -2,14 +2,7 @@
 // 宣言そのものは読まない（手元の local/ は import しない）。読むのは手元が書いて送った plans.json と resolved/ の spec と runs だけ。
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type {
-  Experiments,
-  ExperimentView,
-  NamedRun,
-  Progress,
-  Rerun,
-  RunKind,
-} from '../../shared/api.ts';
+import type { ExperimentView, Experiments, NamedRun, Progress, Rerun, RunKind } from '../../shared/api/experiments.ts';
 import {
   pointsOf,
   type ExperimentStatus,

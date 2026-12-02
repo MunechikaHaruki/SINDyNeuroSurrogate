@@ -13,7 +13,7 @@
   import { parse } from 'yaml';
   import { hash as readHash } from './lib/app/hash.svelte.ts';
   import { call, connect, forget } from './lib/app/api.ts';
-  import type { Experiments, ExperimentView, Rerun } from '../../shared/api.ts';
+  import type { ExperimentView, Experiments, Rerun } from '../../shared/api/experiments.ts';
   import type { SvxMeta, Report, ReportProps } from './lib/app/report.ts';
   import Experiment from './experiments.svelte';
   import Deck from './lib/draw/deck.svelte';

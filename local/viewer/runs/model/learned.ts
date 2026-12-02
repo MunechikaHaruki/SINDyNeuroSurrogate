@@ -1,6 +1,6 @@
-// 学習器のページ（parts.svelte）の書き方。PCA の encoder と decoder の数値入りの式と、SINDy の学習した右辺を LaTeX に組む。
+// 学習した縮約の学習器の部品（learned.svelte）の書き方。PCA の encoder と decoder の数値入りの式と、SINDy の学習した右辺を LaTeX に組む。
 // 学習データの上の時間の範囲の選び方（WIDTHS・windowOf）はモデルのページも使う。
-import type { GateSpace, SindyEquation } from '../../../../shared/api.ts';
+import type { GateSpace, SindyEquation } from '../../../../shared/api/model.ts';
 
 /** 項の表示。1 本の式の項はどれも同じ区画の型のものなので、下付きの区画の型の名前を落とす（sympy の α_{n traub} → α_{n}）。 */
 export function featureTex(latex: string): string {
