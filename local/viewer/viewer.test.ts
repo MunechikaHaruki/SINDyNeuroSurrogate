@@ -2,7 +2,7 @@
 // Svelte の report は在る実験を読み、svx の report は道案内を持ち、実験のページのタブは run の置き場の名前で、
 // ビューアの外から引くのは口の型と元のモデルの物理定数と、local/package.json の依存だけ。
 import { expect, test } from 'bun:test';
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import type { Plans } from '../../shared/spec.ts';
 import { parseAllDocuments } from 'yaml';
@@ -35,17 +35,24 @@ function sources(): string[] {
     .map(e => join(e.parentPath, e.name));
 }
 
-/** svx の report を束ねるまとまり：reports/ の直下で、svx を持つディレクトリ。 */
+/** svx の report と Svelte のページを束ねるまとまり：reports/ の直下で、直下の report の図のディレクトリでなく、svx か Svelte を持つディレクトリ。 */
 const groups = () =>
   readdirSync(REPORTS, { withFileTypes: true })
-    .filter(e => e.isDirectory() && readdirSync(join(REPORTS, e.name)).some(f => f.endsWith('.svx')))
+    .filter(e => e.isDirectory() && !existsSync(join(REPORTS, `${e.name}.svx`)) && readdirSync(join(REPORTS, e.name)).some(f => /\.(svx|svelte)$/.test(f)))
     .map(e => e.name);
+
+/** まとまりの中の、拡張子 ext のファイルの reports/ からのパス（拡張子なし）。 */
+const groupedOf = (ext: string) =>
+  groups().flatMap(g => readdirSync(join(REPORTS, g)).filter(f => f.endsWith(ext)).map(f => `${g}/${f.slice(0, -ext.length)}`));
 
 /** 拡張子 ext の report の、reports/ からのパス（拡張子なし）。svx はまとまりの中も数える。 */
 const reportsOf = (ext: string) => [
   ...readdirSync(REPORTS).filter(f => f.endsWith(ext)).map(f => f.slice(0, -ext.length)),
-  ...(ext === '.svx' ? groups().flatMap(g => readdirSync(join(REPORTS, g)).filter(f => f.endsWith(ext)).map(f => `${g}/${f.slice(0, -ext.length)}`)) : []),
+  ...(ext === '.svx' ? groupedOf('.svx') : []),
 ];
+
+/** まとまりの中の Svelte のページの、reports/ からのパス（拡張子なし）。 */
+const pages = () => groupedOf('.svelte');
 
 /** Svelte の report の module の report。 */
 function svelteReport(name: string): Report {
@@ -60,14 +67,14 @@ test('the directories are the tabs runs/, the reports reports/ and the invisible
   expect(dirs.map(e => e.name).sort()).toEqual(['lib', 'reports', 'runs']);
 });
 
-test('reports/ holds Svelte reports, Markdown reports, their figure directories and one level of groups of Markdown reports only', () => {
-  const svx = reportsOf('.svx');
+test('reports/ holds Svelte reports, Markdown reports, their figure directories and one level of groups of Markdown reports and Svelte pages only', () => {
+  const svx = [...reportsOf('.svx'), ...pages()];
   for (const entry of readdirSync(REPORTS, { withFileTypes: true }).filter(e => e.name !== '.DS_Store')) {
     if (entry.isDirectory() && groups().includes(entry.name)) {
       for (const inner of readdirSync(join(REPORTS, entry.name), { withFileTypes: true }).filter(e => e.name !== '.DS_Store')) {
         const at = `${entry.name}/${inner.name}`;
-        if (inner.isDirectory()) expect(svx, `reports/${at}/ は svx の report の図と計算でない`).toContain(at);
-        else expect(inner.name, `reports/${at} は svx の report でない`).toMatch(/\.svx$/);
+        if (inner.isDirectory()) expect(svx, `reports/${at}/ は svx の report か Svelte のページの図と計算でない`).toContain(at);
+        else expect(inner.name, `reports/${at} は svx の report でも Svelte のページでもない`).toMatch(/\.(svx|svelte)$/);
       }
     } else if (entry.isDirectory()) expect(svx, `reports/${entry.name}/ は svx の report の図と計算でない`).toContain(entry.name);
     else expect(entry.name, `reports/${entry.name} は report でない`).toMatch(/\.(svelte|svx)$/);
@@ -75,7 +82,7 @@ test('reports/ holds Svelte reports, Markdown reports, their figure directories 
 });
 
 test('experiments, Svelte reports and Markdown reports have different names, so the # of the URL opens one thing', () => {
-  const all = [...PLANS.experiments.map(e => e.id), ...reportsOf('.svelte'), ...reportsOf('.svx').map(p => p.split('/').at(-1)!), ...groups(), 'all'];
+  const all = [...PLANS.experiments.map(e => e.id), ...reportsOf('.svelte'), ...reportsOf('.svx').map(p => p.split('/').at(-1)!), ...pages().map(p => p.split('/').at(-1)!), ...groups(), 'all'];
   expect(all.filter((n, i) => all.indexOf(n) !== i)).toEqual([]);
 });
 
@@ -87,6 +94,13 @@ test('each Svelte report says what it shows and reads only declared experiments'
     expect(report.experiments.length, `reports/${name}.svelte が読む実験が無い`).toBeGreaterThan(0);
     for (const id of report.experiments)
       expect(declared, `reports/${name}.svelte の実験 ${id} は宣言に無い`).toContain(id);
+  }
+});
+
+test('each Svelte page in a group says what it shows in its module page', () => {
+  for (const name of pages()) {
+    const source = readFileSync(join(REPORTS, `${name}.svelte`), 'utf8');
+    expect(source, `reports/${name}.svelte が module で page を出さない`).toMatch(/export const page: Page = \{\s*description: '[^']+'/);
   }
 });
 

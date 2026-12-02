@@ -2,7 +2,7 @@
   ビューアの入口と左の目次。置く画面は endpoint（中継の URL。./lib/app/api.ts）を渡して、このコンポーネントを置くだけにする。
   ディレクトリは画面と一対一：experiments は ./experiments.svelte（宣言 config/experiments.yaml の実験 1 つのページ。タブの部品は run の置き場と同じ名前で ./runs/）、
   reports は ./reports/（実験から結果を抜き出す Svelte の report <名前>.svelte と、人が文章を書く svx の report <名前>.svx。svx の report が置く図と計算は同じ名前のディレクトリ <名前>/。
-  svx の report は一段のディレクトリ <まとまり>/ に束ねてよく、目次はまとまりごとに字下げして並べる）。
+  svx の report は一段のディレクトリ <まとまり>/ に束ねてよく、目次はまとまりごとに字下げして並べる。まとまりには、人が書く文章を持たず実験も読まない Svelte のページ <まとまり>/<名前>.svelte も置け、計算は同じ名前のディレクトリ）。
   画面に出ない仕組み（API への口、URL の # の読み取り、選び方、report の約束）は ./lib/app/、描く部品（Plot、色、数式、カードと枠）は ./lib/draw/、静的な模式図は ./lib/diagrams/。
   URL の # で開くものを選ぶ：無いか当たらなければ最初の実験、#<実験の id> で実験、#<report の名前> で report。
   目次と実験は API が組んで返し、ビューアは宣言も run の形も読まない。目次と開いているものは 5 秒ごとに読み直し、
@@ -14,12 +14,14 @@
   import { hash as readHash } from './lib/app/hash.svelte.ts';
   import { call, connect, forget } from './lib/app/api.ts';
   import type { ExperimentView, Experiments, Rerun } from '../../shared/api/experiments.ts';
-  import type { SvxMeta, Report, ReportProps } from './lib/app/report.ts';
+  import type { SvxMeta, Page, Report, ReportProps } from './lib/app/report.ts';
   import Experiment from './experiments.svelte';
   import Deck from './lib/draw/deck.svelte';
 
   /** Svelte の report ./reports/<名前>.svelte。module の report が道案内の一文と読む実験を出す。 */
   const SVELTE_REPORTS = import.meta.glob<{ default: Component<ReportProps>; report: Report }>('./reports/*.svelte', { eager: true });
+  /** まとまりの中の Svelte のページ ./reports/<まとまり>/<名前>.svelte。module の page が道案内の一文を出す。 */
+  const SVELTE_PAGES = import.meta.glob<{ default: Component; page: Page }>('./reports/*/*.svelte', { eager: true });
   /** svx の report ./reports/<名前>.svx と ./reports/<まとまり>/<名前>.svx を読み込む関数。開いたときだけ呼ぶ。 */
   const SVX_REPORTS = import.meta.glob<{ default: Component }>(['./reports/*.svx', './reports/*/*.svx']);
   /** 同じ svx の原文。目次は frontmatter だけを読み、本体（と置く図の計算）は開いたときに読み込む。 */
@@ -33,6 +35,8 @@
     return { name: parts.at(-1)!, group: parts.length > 1 ? parts[0]! : '' };
   }
   const svelteReports = Object.entries(SVELTE_REPORTS).map(([path, m]) => ({ ...placeOf(path), ...m.report, page: m.default }));
+  // 直下の report の図のディレクトリ（./reports/<名前>/）の部品も同じ形に当たるので、page を出すものだけを取る
+  const sveltePages = Object.entries(SVELTE_PAGES).filter(([, m]) => m.page !== undefined).map(([path, m]) => ({ ...placeOf(path), ...m.page, page: m.default }));
   const svxReports = Object.entries(SVX_REPORTS).map(([path, load]) => ({ ...placeOf(path), ...frontmatter(SVX_SOURCES[path]!), load }));
 
   /** 中継の URL（{ op, body } を POST すると API の口 op の答えを返す）。 */
@@ -53,13 +57,14 @@
 
   /** URL の # の頭（実験の id か report の名前）。どれにも当たらなければ最初の実験。 */
   function openedOf(current: Experiments | null, head: string): string {
-    const known = current?.experiments.some(e => e.id === head) || [...svelteReports, ...svxReports].some(r => r.name === head);
+    const known = current?.experiments.some(e => e.id === head) || [...svelteReports, ...sveltePages, ...svxReports].some(r => r.name === head);
     return known ? head : (current?.experiments[0]?.id ?? head);
   }
   const opened = $derived(openedOf(nav, readHash().split('/')[0]));
   const experiment = $derived(nav?.experiments.find(e => e.id === opened));
   const svelteReport = $derived(svelteReports.find(r => r.name === opened));
   const svxReport = $derived(svxReports.find(r => r.name === opened));
+  const sveltePage = $derived(sveltePages.find(r => r.name === opened));
 
   /** # の頭が読む実験の id。 */
   function wanted(current: Experiments, head: string): string[] {
@@ -103,7 +108,7 @@
     {
       title: 'reports',
       note: '実験から結果をまとめる',
-      items: [...svelteReports, ...svxReports].sort((a, b) => a.group.localeCompare(b.group) || a.name.localeCompare(b.name)),
+      items: [...svelteReports, ...sveltePages, ...svxReports].sort((a, b) => a.group.localeCompare(b.group) || a.name.localeCompare(b.name)),
     },
   ]);
 
@@ -137,7 +142,14 @@
     </aside>
 
     <div class="flex min-w-0 flex-col gap-6">
-      {#if svxReport?.slides}
+      {#if sveltePage}
+        {@const SveltePage = sveltePage.page}
+        <header>
+          <h2 class="!mt-0 font-mono"><span class="font-normal text-subtle">{sveltePage.group}/</span>{sveltePage.name}</h2>
+          <p>{sveltePage.description}</p>
+        </header>
+        {#key sveltePage.name}<SveltePage />{/key}
+      {:else if svxReport?.slides}
         {#key svxReport.name}
           {#await svxReport.load()}<p class="note">読み込んでいる。</p>{:then { default: SvxPage }}<Deck name={svxReport.name}><SvxPage /></Deck>{/await}
         {/key}
