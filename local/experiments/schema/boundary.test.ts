@@ -19,6 +19,7 @@ const ALLOWED: Record<string, string[]> = {
   'local/viewer/lib/draw': LOCAL,
   'local/viewer/reports/materials/prior-work': [...LOCAL, 'remote/neurosurrogate/physics/'],
   'local/viewer/reports/materials/traub-inputs': LOCAL,
+  'local/viewer/reports/slide': LOCAL,
   'local/viewer/reports/papers/traub-model': LOCAL,
   'local/viewer/reports/papers/kepler-abbott-marder': LOCAL,
   'local/viewer/reports/papers/kistler-gerstner-van-hemmen': LOCAL,

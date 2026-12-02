@@ -4,6 +4,8 @@
   ref/ に無い図は、何の図かの文字だけを出す。
 -->
 <script lang="ts">
+  import * as Plot from '@observablehq/plot';
+  import { GATES, LENGTH, response, type ResponseSample } from './response.ts';
   /** ref/ の図のファイル名 → URL（無いファイルは載らない）。 */
   const files = import.meta.glob('./ref/*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 
@@ -12,10 +14,7 @@
 
   /** スライドごとの図の並び（左から）。 */
   const FIGURES: Record<string, Picture[]> = {
-    response: [
-      { file: 'oridginal_neuron.png', caption: '実際のニューロンの膜電位応答（Hodgkin & Huxley 1952）', height: 11 },
-      { file: 'yamazaki.png', caption: 'Hodgkin-Huxley モデルの膜電位応答（山﨑・五十嵐 2021）', height: 20 },
-    ],
+    response: [{ file: 'traub_experiment.png', caption: 'モルモットCA3 錐体細胞の膜電位（Traub et al. 1991 fig 4B）', height: 21 }],
     brain: [
       { file: 'embodied_1.png', caption: 'Kuniyoshi et al. 2023', height: 24 },
       { file: 'embodied_2.png', caption: '', height: 24 },
@@ -25,9 +24,60 @@
   };
 
   let { name }: { name: keyof typeof FIGURES } = $props();
+
+  /** 図の文字の大きさ [px]。図は幅 PLOT_WIDTH で描いて縮めるので、スライドの上では本文より少し小さく見える大きさにする。 */
+  const PLOT_WIDTH = 560;
+  const FONT = 30;
+  /** ゲートの線の色（Tableau 10）。 */
+  const GATE_COLORS = ['#4e79a7', '#f28e2b', '#e15759', '#76b7b2', '#59a14f', '#edc948', '#b07aa1', '#ff9da7', '#9c755f'];
+  /** 段（上から）。label は縦軸の名前、height は描く高さ [px]、domain は縦軸の範囲、ticks は目盛り。 */
+  type Row = { label: string; height: number; domain: [number, number]; ticks: number[]; lines: { y: (s: ResponseSample) => number }[] };
+  const ROWS: Row[] = [
+    { label: 'V (mV)', height: 115, domain: [-85, 35], ticks: [-60, 0], lines: [{ y: s => s.v }] },
+    {
+      label: 'ゲート',
+      height: 115,
+      domain: [-0.1, 1.1],
+      ticks: [0, 1],
+      lines: GATES.map(gate => ({ y: (s: ResponseSample) => s.gates[gate] })),
+    },
+    { label: 'χ', height: 85, domain: [-12, 125], ticks: [0, 100], lines: [{ y: s => s.chi }] },
+  ];
+
+  /** Traub の単一区画の全状態（膜電位、ゲート 9 つ、Ca 濃度 χ）を段に分けて並べた図。 */
+  function traubResponse(node: HTMLElement): void {
+    const samples = response();
+    ROWS.forEach((row, i) => {
+      const last = i === ROWS.length - 1;
+      const marks: Plot.Markish[] = [];
+      row.lines.forEach((line, k) => {
+        const stroke = row.lines.length > 1 ? GATE_COLORS[k % GATE_COLORS.length] : 'black';
+        marks.push(Plot.line(samples, { x: 'time', y: line.y, stroke, strokeWidth: 2 }));
+      });
+      const svg = Plot.plot({
+        width: PLOT_WIDTH,
+        height: row.height + 28 + (last ? 80 : 0),
+        marginLeft: 110,
+        marginRight: 30,
+        marginTop: 14,
+        marginBottom: last ? 94 : 14,
+        style: { fontSize: `${FONT}px`, background: 'transparent' },
+        x: { domain: [0, LENGTH], axis: last ? 'bottom' : null, label: '時間 (ms)', labelAnchor: 'center', labelArrow: 'none', labelOffset: 70, tickSize: 0, tickPadding: 12 },
+        y: { domain: row.domain, label: row.label, labelAnchor: 'center', labelArrow: 'none', ticks: row.ticks, tickFormat: 'd', tickSize: 0, tickPadding: 12 },
+        marks,
+      });
+      svg.setAttribute('viewBox', `0 0 ${svg.getAttribute('width')} ${svg.getAttribute('height')}`);
+      svg.removeAttribute('width');
+      svg.removeAttribute('height');
+      svg.style.width = '100%';
+      svg.style.height = 'auto';
+      svg.style.display = 'block';
+      node.append(svg);
+    });
+  }
 </script>
 
-<div style="display: flex; justify-content: center; align-items: flex-end; gap: 4cqw;">
+<div style="display: flex; justify-content: center; align-items: center; gap: 4cqw;">
   {#each FIGURES[name] as picture (picture.file)}
     {@const url = files[`./ref/${picture.file}`]}
     <figure style="margin: 0; display: flex; flex-direction: column; align-items: center; gap: 0.6cqw;">
@@ -41,4 +91,10 @@
       {/if}
     </figure>
   {/each}
+  {#if name === 'response'}
+    <figure style="margin: 0; display: flex; flex-direction: column; align-items: center; gap: 0.6cqw;">
+      <div style="width: 34cqw;" {@attach traubResponse}></div>
+      <figcaption style="font-size: 1.6cqw; text-align: center;">左のニューロンのシミュレーション</figcaption>
+    </figure>
+  {/if}
 </div>
