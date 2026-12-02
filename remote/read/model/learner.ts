@@ -10,7 +10,7 @@ import { type CompressorJson, type DecodeJson, type FieldJson,
 import type { Spec } from '../../../shared/spec.ts';
 import { experimentStatus } from '../../run/status.ts';
 import { type Context, learnedRun } from '../lib/context.ts';
-import { line, spanOf, strided, wavesOf } from '../lib/waves.ts';
+import { arrayLine, line, spanOf, strided, wavesOf } from '../lib/waves.ts';
 
 export type PartSpec = Extract<Spec, { kind: 'part' }>;
 
@@ -251,6 +251,46 @@ export function rhsOf(spec: PartSpec, own: RhsJson): RhsOwn {
   };
 }
 
+/** PCA の encoder（compress.py の encode：z = (g − mean)·componentsᵀ）を、群のゲートの列に当てた潜在の列。 */
+export function pcaLatents(gates: Float64Array[], components: number[][], mean: number[]): Float64Array[] {
+  const latents: Float64Array[] = [];
+  for (const axis of components) {
+    const z = new Float64Array(gates[0]?.length ?? 0);
+    for (let g = 0; g < gates.length; g++) {
+      const weight = axis[g];
+      const center = mean[g];
+      for (let i = 0; i < z.length; i++) z[i] += weight * (gates[g][i] - center);
+    }
+    latents.push(z);
+  }
+  return latents;
+}
+
+/** PCA の decoder（compress.py の decode：g = mean + z·components）。潜在の列から群のゲートの列へ戻す。 */
+export function pcaRebuilt(latents: Float64Array[], components: number[][], mean: number[]): Float64Array[] {
+  const gates: Float64Array[] = [];
+  for (let g = 0; g < mean.length; g++) {
+    const x = new Float64Array(latents[0]?.length ?? 0).fill(mean[g]);
+    for (let k = 0; k < latents.length; k++) {
+      const weight = components[k][g];
+      for (let i = 0; i < x.length; i++) x[i] += weight * latents[k][i];
+    }
+    gates.push(x);
+  }
+  return gates;
+}
+
+/** pysindy の既定の微分（FiniteDifference の 2 次）。中は中心差分、両端は 2 次の片側差分。SINDy の右辺はこれを当てる。 */
+export function finiteDifference(x: Float64Array, dt: number): Float64Array {
+  const n = x.length;
+  const dx = new Float64Array(n);
+  if (n < 3) return dx;
+  for (let i = 1; i < n - 1; i++) dx[i] = (x[i + 1] - x[i - 1]) / (2 * dt);
+  dx[0] = (-3 * x[0] + 4 * x[1] - x[2]) / (2 * dt);
+  dx[n - 1] = (3 * x[n - 1] - 4 * x[n - 2] + x[n - 3]) / (2 * dt);
+  return dx;
+}
+
 /** ゲートの空間の学習データの軌道。学習の入力の元のモデルの run の目録 meta の上で、区画 comps（省けば学習した最初の区画。学習した区画は学習器の run の fit/ の区画）の時間の範囲の点を間引いて返す。 */
 export function trailOf(
   ctx: Context,
@@ -259,6 +299,7 @@ export function trailOf(
   data: string,
   meta: WaveMeta,
   gates: string[],
+  pca: { components: number[][]; mean: number[] } | null = null,
 ): Trail {
   // fit/ の下は区画の名前。並びは区画の番号の順
   const order = (name: string) => meta.names?.[name] ?? Number.POSITIVE_INFINITY;
@@ -274,12 +315,22 @@ export function trailOf(
   // 学習に使った列そのもの：描く区画の内部電流・膜電位・群のゲートの時系列（同じ区画と時間の範囲）
   const series = (label: string, ref: Parameters<typeof line>[1]) => ({ label, points: line(ctx.files, ref, span) });
   const tag = (base: string, name: string) => (shown.length > 1 ? `${base}（${name}）` : base);
-  const dataset: TrainingSet = { current: [], voltage: [], gates: [] };
+  const dataset: TrainingSet = { current: [], voltage: [], gates: [], rebuilt: [], latent: [], slope: [] };
   for (const name of shown) {
     const id = idOf(name);
     if (meta.nodes?.includes(id)) dataset.current.push(series(tag('I_internal', name), internalArray(data, RUN.waves, meta, 0, id)));
     dataset.voltage.push(series(tag('V', name), compArray(data, RUN.waves, meta, 0, id, 'V')));
     for (const gate of gates) dataset.gates.push(series(tag(gate.toLowerCase(), name), compArray(data, RUN.waves, meta, 0, id, gate)));
+    if (pca === null) continue;
+    // PCA の前後と SINDy の教師：学習データ全体で z を作って微分し（区画の軌道をまたがない）、描く範囲だけを間引く
+    const columns = gates.map(gate => ctx.files.column(compArray(data, RUN.waves, meta, 0, id, gate)));
+    const latents = pcaLatents(columns, pca.components, pca.mean);
+    const rebuilt = pcaRebuilt(latents, pca.components, pca.mean);
+    gates.forEach((gate, g) => dataset.rebuilt.push({ label: tag(`${gate.toLowerCase()}（戻した）`, name), points: arrayLine(rebuilt[g], span) }));
+    latents.forEach((z, k) => {
+      dataset.latent.push({ label: tag(`z${k + 1}`, name), points: arrayLine(z, span) });
+      dataset.slope.push({ label: tag(`dz${k + 1}/dt`, name), points: arrayLine(finiteDifference(z, meta.dt), span) });
+    });
   }
   const from = Math.max(0, Math.ceil((span.start - span.t0) / span.dt));
   const to = Math.min(meta.n[0] - 1, Math.floor((span.end - span.t0) / span.dt));
@@ -310,7 +361,9 @@ export function learnerOf(ctx: Context, request: LearnerRequest): Learner {
   const own = ctx.files.json<CompressorJson>(run, RUN.compressor);
   // 学習しない KAM は学習データを持たないので、ゲートの空間に軌道を描かない
   const data = spec.input === undefined ? null : `inputs/${spec.input}/original`;
-  const trail = data === null ? null : trailOf(ctx, request, run, data, wavesOf(ctx, data), decode.gates);
+  const compressor = compressorOf(own);
+  const pca = compressor.kind === 'pca' ? { components: compressor.components, mean: compressor.mean } : null;
+  const trail = data === null ? null : trailOf(ctx, request, run, data, wavesOf(ctx, data), decode.gates, pca);
   return {
     run,
     label: spec.group.gates.map(gate => gate.toLowerCase()).join('+'),
@@ -325,7 +378,7 @@ export function learnerOf(ctx: Context, request: LearnerRequest): Learner {
       levels: levelsOf(jsonOrNull<PlaneJson>(ctx.files.text(run, RUN.plane)), decode.gates),
     },
     field: fieldOf(jsonOrNull<FieldJson>(ctx.files.text(run, RUN.field)), decode, spec.cell),
-    compressor: compressorOf(own),
+    compressor,
     rhs: rhsOf(spec, ctx.files.json<RhsJson>(run, RUN.rhs_own)),
     trail: trail && { comps: trail.comps, shown: trail.shown, duration: trail.duration, window: trail.window },
     training: data === null || trail === null ? null : trainingOf(ctx, spec, data, trail),

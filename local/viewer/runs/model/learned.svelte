@@ -17,7 +17,7 @@
   import { gateColor, PALETTE, SERIES } from '../../lib/draw/palette.ts';
   import Card from '../../lib/draw/Card.svelte';
   import { summaryValue } from '../../lib/draw/text.ts';
-  import { equationTex, gateDomain, gridEdges, pcaTex, levelsOn, spaceOn, WIDTHS, windowOf, arcTicks, flatRows, symmetricLimit } from './learned.ts';
+  import { coefficientGrid, equationTex, gateDomain, gridEdges, pcaTex, levelsOn, spaceOn, WIDTHS, windowOf, arcTicks, flatRows, symmetricLimit } from './learned.ts';
 
   /** 群のゲートの定常値の比べ。ゲートごとの色で、実線が元のゲートの x̄(V)、破線が学習器の z∞(V) を decoder で戻したもの。 */
   export function gateSteadyChart(size: Size, gates: GateField[], order: string[], vDomain: [number, number]): Element {
@@ -46,6 +46,15 @@
       yLabel: 'τ (ms)',
       yScale: 'log',
     });
+  }
+
+  /** 係数の色（0 を白、正を青、負を赤）と、その上の数字の色。limit は色の幅。 */
+  export function coefficientColor(limit: number): { fill: (xi: number) => string; ink: (xi: number) => string } {
+    const scale = Plot.scale({ color: { type: 'diverging', scheme: 'RdBu', domain: [-limit, limit], pivot: 0 } });
+    return {
+      fill: xi => String(scale.apply(xi)),
+      ink: xi => (Math.abs(xi) > 0.6 * limit ? 'white' : PALETTE.ink),
+    };
   }
 
   /** 圧縮の軸を目盛りで等分する数。 */
@@ -312,13 +321,54 @@
     {/snippet}
   </Card>
 
+  {#if r.dataset && r.trail && r.dataset.rebuilt.length > 0}
+    {@const ds = r.dataset}
+    {@const w = r.trail.window}
+    <Card kicker="圧縮器" title="学習データを圧縮する前と後" subtitle={scope}>
+      {#snippet controls()}
+        {@render trailControls(r.trail!)}
+      {/snippet}
+      <figure>
+        <figcaption>群のゲート <small>実線は学習データ（圧縮の前）、破線は z から decoder で戻したもの（圧縮の後）</small></figcaption>
+        <div {@attach plot(size => lineChart(size, { traces: [...ds.gates.map(t => ({ ...t, color: gateColor(t.label[0].toUpperCase(), r.gateOrder, SERIES) })), ...ds.rebuilt.map(t => ({ ...t, color: gateColor(t.label[0].toUpperCase(), r.gateOrder, SERIES), dashed: true }))], xDomain: w, xLabel: '時間 (ms)', yLabel: 'ゲート' }))}></div>
+      </figure>
+      <figure>
+        <figcaption>潜在 z <small>群のゲートを encoder で写したもの</small></figcaption>
+        <div {@attach plot(size => lineChart(size, { traces: ds.latent, xDomain: w, xLabel: '時間 (ms)', yLabel: 'z' }))}></div>
+      </figure>
+      {#snippet info()}
+        <p>学習データの群のゲートを、上の式の encoder で z へ写し（下の図）、その z を decoder でゲートへ戻した（上の図の破線）。実線と破線の隙間が、圧縮で捨てた分。</p>
+      {/snippet}
+    </Card>
+  {/if}
+
   {:else}
   <p class="note !my-0">z の動きを式で表せるか。状態 <span class="font-mono">{r.io.rhs.state.join(', ')}</span>、与える <span class="font-mono">{r.io.rhs.given.join(', ')}</span> → 当てる <span class="font-mono">{r.io.rhs.target.join(', ')}</span>。</p>
   {#if rhs.kind === 'sindy'}
-    <Card kicker="右辺" title="学習した式" subtitle={`0 でない係数 ${rhs.nnz} / ${rhs.size}`}>
-      {#each rhs.equations as equation (equation.target)}
-        <div class="overflow-x-auto">{@html math(equationTex(equation), true)}</div>
-      {/each}
+    <Card kicker="右辺" title="学習した係数" subtitle={`0 でない係数 ${rhs.nnz} / ${rhs.size}`} moreLabel="式で見る">
+      {@const grid = coefficientGrid(rhs.equations)}
+      {@const paint = coefficientColor(Math.max(grid.limit, 1e-12))}
+      <div class="not-prose overflow-x-auto">
+        <table class="text-sm">
+          <thead>
+            <tr>
+              <th></th>
+              {#each grid.terms as term (term)}<th class="px-2 pb-1 text-center align-bottom font-normal">{@html math(term)}</th>{/each}
+            </tr>
+          </thead>
+          <tbody>
+            {#each grid.targets as target, t (target)}
+              <tr>
+                <th class="pr-3 text-right font-normal">{@html math(target)}</th>
+                {#each grid.values[t] as xi, i (i)}
+                  <td class="border border-paper px-2 py-2 text-center font-mono text-xs" style="background: {paint.fill(xi)}; color: {paint.ink(xi)}" title={String(xi)}>{xi === 0 ? '' : summaryValue(xi)}</td>
+                {/each}
+              </tr>
+            {/each}
+          </tbody>
+        </table>
+      </div>
+      <div {@attach node => void node.replaceChildren(Plot.legend({ color: { type: 'diverging', scheme: 'RdBu', domain: [-grid.limit, grid.limit], pivot: 0, label: '係数' } }))}></div>
       <table>
         <tbody>
           {@render row('設定', setup('右辺'))}
@@ -327,10 +377,39 @@
           {#if rhs.settings.length > 0}{@render row('ほかの設定', rhs.settings.join('・'))}{/if}
         </tbody>
       </table>
+      {#snippet more()}
+        {#each rhs.equations as equation (equation.target)}
+          <div class="overflow-x-auto">{@html math(equationTex(equation), true)}</div>
+        {/each}
+      {/snippet}
       {#snippet info()}
-        <p>Ξ Θ(z, V) を学習した係数で書き下したもの。項をレートの因子（α(V)・β(V)）ごとにまとめ、因子 1 つにつき 1 行で書く。レートを含まない項（V・1・z）は最後の行。0 の係数（疎回帰で落とした項）は書かない。</p>
+        <p>ヒートマップは係数 Ξ を、横に項ライブラリの基底関数、縦に当てる対象の時間微分で並べたもの。色は係数の符号と大きさで、白（数字なし）は疎回帰で 0 に落とした項。「式で見る」は Ξ Θ(z, V) を学習した係数で書き下したもの。項をレートの因子（α(V)・β(V)）ごとにまとめ、因子 1 つにつき 1 行で書く。レートを含まない項（V・1・z）は最後の行。0 の係数（疎回帰で落とした項）は書かない。</p>
       {/snippet}
     </Card>
+    {#if r.dataset && r.trail && r.dataset.latent.length > 0}
+      {@const ds = r.dataset}
+      {@const w = r.trail.window}
+      <Card kicker="右辺" title="SINDy に与えた教師データ" subtitle={`${r.trail.shown.join('、') || '区画なし'}、${Math.round(w[0])}–${Math.round(w[1])} ms`}>
+        {#snippet controls()}
+          {@render trailControls(r.trail!)}
+        {/snippet}
+        <figure>
+          <figcaption>状態 {r.io.rhs.state.join(', ')} <small>圧縮器が学習データのゲートから作った潜在</small></figcaption>
+          <div {@attach plot(size => lineChart(size, { traces: ds.latent, xDomain: w, xLabel: '時間 (ms)', yLabel: 'z' }))}></div>
+        </figure>
+        <figure>
+          <figcaption>与える {r.io.rhs.given.join(', ')} <small>学習データの膜電位</small></figcaption>
+          <div {@attach plot(size => lineChart(size, { traces: ds.voltage, xDomain: w, xLabel: '時間 (ms)', yLabel: 'V (mV)' }))}></div>
+        </figure>
+        <figure>
+          <figcaption>当てる {r.io.rhs.target.join(', ')} <small>z を差分で微分したもの（pysindy の既定）</small></figcaption>
+          <div {@attach plot(size => lineChart(size, { traces: ds.slope, xDomain: w, xLabel: '時間 (ms)', yLabel: 'dz/dt (1/ms)' }))}></div>
+        </figure>
+        {#snippet info()}
+          <p>SINDy の疎回帰が受けた列そのもの。状態 z と与える V から項ライブラリの各項を時刻ごとに計算し、その一次結合で dz/dt を当てる係数を、上のヒートマップの値として選んだ。dz/dt は z の時系列から pysindy の既定の差分（中は中心差分、両端は 2 次の片側差分）で作り、学習に使った区画の軌道をまたがない。</p>
+        {/snippet}
+      </Card>
+    {/if}
   {:else if rhs.kind === 'ude'}
     <Card kicker="右辺" title="ネットワーク">
       <table>

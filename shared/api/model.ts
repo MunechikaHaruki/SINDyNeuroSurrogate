@@ -85,8 +85,9 @@ export type Learner = {
   io: LearnerIo;
 };
 
-/** 学習に実際に使った列の時系列。描く区画（trail.shown）と時間の範囲（trail.window）の、内部電流 I_internal（注入した区画では注入電流も含む）・膜電位 V・群のゲート。学習データを持たない KAM は null。 */
-export type TrainingSet = { current: Line[]; voltage: Line[]; gates: Line[] };
+/** 学習に実際に使った列の時系列。描く区画（trail.shown）と時間の範囲（trail.window）の、内部電流 I_internal（注入した区画では注入電流も含む）・膜電位 V・群のゲート。学習データを持たない KAM は null。
+ * PCA の学習器だけが、圧縮の後の rebuilt（z から decoder で戻した群のゲート）と、右辺の教師 latent（ゲートを encoder で写した潜在 z）と slope（z を pysindy の既定の差分で微分した dz/dt）を持つ（ほかは空）。 */
+export type TrainingSet = { current: Line[]; voltage: Line[]; gates: Line[]; rebuilt: Line[]; latent: Line[]; slope: Line[] };
 
 /** 学習データ。学習の入力の元のモデルの run（inputs/<鍵>/original）で、元のモデル target を電流 current（値 params、刺激する区画 stim）で
  * 長さ duration [ms]・刻み dt [ms] だけ回したもの。comps は学習に使った区画（run の書き出しから）、chosen は学習を 1 区画へ絞ったか（false は型が同じ全区画）。 */

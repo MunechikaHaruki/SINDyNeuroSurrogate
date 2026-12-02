@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { decodeAt, errorOf, reconstructor } from '../lib/comparison.ts';
-import { equationsOf, factorOf, levelsOf, stableRoot, steadyOf } from './learner.ts';
+import { equationsOf, factorOf, finiteDifference, levelsOf, pcaLatents, pcaRebuilt, stableRoot, steadyOf } from './learner.ts';
 import { strided } from '../lib/waves.ts';
 
 // sympy の sp.latex の出力そのまま（研究コードの項のカタログの形）。
@@ -156,4 +156,16 @@ test('errorOf gives the RMSE against the rebuilt gate and the range of the gate,
   expect(errorOf(gate, new Float64Array([0, 1, 0, 0.5]))).toEqual({ rmse: 0, range: 1 });
   expect(errorOf(gate, null)).toEqual({ rmse: null, range: 1 });
   expect(errorOf(new Float64Array([0, 1]), new Float64Array([1, 0])).rmse).toBe(1);
+});
+
+test('PCA writes the gates to z and back exactly as compress.py does, and the teacher slope is pysindy default difference', () => {
+  const gates = [Float64Array.from([0.1, 0.2, 0.4]), Float64Array.from([0.5, 0.3, 0.1])];
+  const components = [[0.6, -0.8]];
+  const mean = [0.2, 0.3];
+  const [z] = pcaLatents(gates, components, mean);
+  expect(Array.from(z).map(v => Number(v.toFixed(6)))).toEqual([-0.22, 0, 0.28]);
+  const back = pcaRebuilt([z], components, mean);
+  expect(Number(back[0][2].toFixed(6))).toBe(Number((0.2 + 0.6 * 0.28).toFixed(6)));
+  const slope = finiteDifference(Float64Array.from([0, 1, 4, 9]), 1);
+  expect(Array.from(slope)).toEqual([0, 2, 4, 6]);
 });

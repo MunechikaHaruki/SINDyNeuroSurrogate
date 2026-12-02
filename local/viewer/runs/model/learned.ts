@@ -217,3 +217,36 @@ export function arcTicks(
   }
   return ticks;
 }
+
+/** 係数のヒートマップの 1 マス。term は基底関数（レートの因子 × 単項）、target は当てる対象の時間微分（\\dot{z}_{1}）で、どちらも LaTeX。xi は係数（疎回帰で落とした項は 0）。 */
+export type CoefficientCell = { term: string; target: string; xi: number };
+
+/** 学習した式を、基底関数 × 対象の係数のマスにする。基底関数は項ライブラリの順（レートの因子ごと、因子の無い項は最後）。 */
+export function coefficientCells(equations: SindyEquation[]): CoefficientCell[] {
+  const cells: CoefficientCell[] = [];
+  for (const equation of equations) {
+    const target = dotTex(equation.target);
+    for (const group of equation.groups) {
+      for (const term of group.terms) {
+        const parts = [group.rate, term.monomial].filter(p => p !== '' && p !== '1');
+        const name = parts.length === 0 ? '1' : [group.rate === '' ? '' : featureTex(group.rate), term.monomial === '1' ? '' : term.monomial].filter(Boolean).join(String.raw`\,`);
+        cells.push({ term: name, target, xi: term.xi });
+      }
+    }
+  }
+  return cells;
+}
+
+/** 係数の表。横が基底関数 terms、縦が当てる対象の時間微分 targets（どちらも LaTeX）、values[対象][基底関数] が係数、limit は色の幅（係数の絶対値の最大）。 */
+export function coefficientGrid(equations: SindyEquation[]): { terms: string[]; targets: string[]; values: number[][]; limit: number } {
+  const cells = coefficientCells(equations);
+  const terms = [...new Set(cells.map(c => c.term))];
+  const targets = [...new Set(cells.map(c => c.target))];
+  const values = targets.map(() => terms.map(() => 0));
+  let limit = 0;
+  for (const c of cells) {
+    values[targets.indexOf(c.target)][terms.indexOf(c.term)] = c.xi;
+    limit = Math.max(limit, Math.abs(c.xi));
+  }
+  return { terms, targets, values, limit };
+}
