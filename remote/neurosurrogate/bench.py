@@ -246,7 +246,7 @@ def measure(
     comp_states = {}
     decoded = {}
     for comp, cell in zip(net.nodes, types, strict=True):
-        comp_states[comp.name] = ["V", *cell.states]
+        comp_states[comp.name] = ["V", *cell.carried]
         if cell.decoded:
             decoded[comp.name] = cell.decoded
     return {

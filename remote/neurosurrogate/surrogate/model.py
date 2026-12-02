@@ -16,7 +16,15 @@ import jax.numpy as jnp
 import numpy as np
 import xarray as xr
 
-from ..physics.cells import CELLS, CellType, ColumnCell, Compartment, Net, total
+from ..physics.cells import (
+    CELLS,
+    CellType,
+    ColumnCell,
+    Compartment,
+    Net,
+    idle_states,
+    total,
+)
 from ..physics.kam import (
     KamCompressor,
     KamRhs,
@@ -434,6 +442,7 @@ def surrogate_column_cell(s: Surrogate, comp: Compartment) -> ColumnCell:
         kernel,
         names[:n_latent],
         [gate for group in config.groups for gate in group.gates],
+        idle_states(cell, comp.resolved_params, list(physics)),
     )
 
 

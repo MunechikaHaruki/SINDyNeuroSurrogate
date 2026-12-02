@@ -532,6 +532,24 @@ def test_the_column_kernel_matches_the_cell_kernel(name: str) -> None:
     assert column.decoded and not set(column.decoded) & set(column.states)
 
 
+def test_a_column_does_not_carry_states_that_its_channels_do_not_use() -> None:
+    """19 区画では、最大コンダクタンスが 0 の電流の状態を持ち越さない。それを動かしても膜電位は変わらない。"""
+    net = NETS["traub19"]
+    idle = {node.name: column_cell(node).idle for node in net.nodes}
+    assert idle["soma"] == []
+    assert sorted(idle["c05"]) == ["A", "B"]
+    assert sorted(idle["c01"]) == ["A", "B", "H", "M", "N"]
+    assert sorted(idle["c00"]) == sorted(column_cell(net.nodes[0]).states)
+    for node in net.nodes:
+        column = column_cell(node)
+        base = dict(zip(column.states, node.init[1:], strict=True))
+        moved = {n: (x * 0.5 + 0.3 if n in column.idle else x) for n, x in base.items()}
+        v, u = float(node.init[0]) + 3.0, 5.0
+        dv, _ = column.kernel(node.resolved_params, u, v, base)
+        moved_dv, _ = column.kernel(node.resolved_params, u, v, moved)
+        assert float(moved_dv) == float(dv), node.name
+
+
 def test_the_original_column_kernel_matches_the_cell_kernel() -> None:
     """元のモデルの GPU 用の右辺は、区画の右辺と同じ値を返し、潜在を持たない。"""
     comp = NETS["traub1"].nodes[0]

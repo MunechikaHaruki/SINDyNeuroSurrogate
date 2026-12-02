@@ -1,0 +1,35 @@
+{
+  "format": 14,
+  "device": "gpu",
+  "kind": "bench",
+  "inputs": [
+    {
+      "spec": {
+        "target": "traub19",
+        "current_type": "lin&steady",
+        "dt": 0.01,
+        "current_params": {
+          "silence_duration": 10,
+          "duration": 100
+        },
+        "stim": "soma"
+      }
+    }
+  ],
+  "model": {
+    "surrogate": "2bf22ae8caf0",
+    "replace_targets": [
+      "c05",
+      "c07",
+      "soma",
+      "c09",
+      "c11"
+    ]
+  },
+  "cells": [
+    128,
+    1024,
+    1048576
+  ],
+  "ncu": true
+}

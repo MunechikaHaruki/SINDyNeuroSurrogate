@@ -3,6 +3,10 @@
   import type { BenchReply } from '../../../shared/api/bench.ts';
   import { ask } from '../lib/app/api.ts';
   import Card from '../lib/draw/Card.svelte';
+  import * as Plot from '@observablehq/plot';
+  import { axis, plot, PLOT_BASE, type Size } from '../lib/draw/plot.ts';
+  import { SERIES } from '../lib/draw/palette.ts';
+  import { KERNEL, STATE, barsOf, type Bar } from './bench.ts';
 
   let { experiment, version }: { experiment: string; version: number } = $props();
   let reply = $state<BenchReply | null>(null);
@@ -49,6 +53,30 @@
       if (!names.includes(name)) names.push(name);
     }
     return { cells, names };
+  }
+
+  /** 1 細胞あたりの VRAM の棒の段。モデルごと、測った細胞の数ごと。 */
+  const bars = $derived.by(() => {
+    const all: Bar[] = [];
+    for (const b of models) all.push(...barsOf(b.model ?? '元のモデル', b.summary));
+    return all;
+  });
+
+  /** 測った細胞の数ごとに横へ並べ、その中にモデルの棒を立て、持ち越す状態とカーネルを積む。 */
+  function costChart({ width, height }: Size): Element {
+    const order = models.map(b => b.model ?? '元のモデル');
+    return Plot.plot({
+      ...PLOT_BASE,
+      width: Math.max(280, width),
+      height,
+      marginTop: 50,
+      marginBottom: 50,
+      fx: { axis: 'bottom', ...axis('並列数（細胞）'), tickFormat: (n: number) => n.toLocaleString() },
+      x: { axis: 'top', domain: order, label: null },
+      y: { ...axis('1 細胞あたりの VRAM (B)'), grid: true },
+      color: { domain: [STATE, KERNEL], range: [SERIES[0], SERIES[1]], legend: true },
+      marks: [Plot.barY(bars, { fx: 'cells', x: 'model', y: 'bytes', fill: 'part', order: [STATE, KERNEL], tip: true }), Plot.ruleY([0])],
+    });
   }
 
   /** バイト数を B・KiB・MiB の文字にする。 */
@@ -118,6 +146,16 @@
     {/if}
   {/if}
 </Card>
+
+{#if reply && bars.length > 0}
+  <Card kicker="図" title="並列数と 1 細胞あたりの VRAM" subtitle={`系列 ${input} の、測った細胞の数ごと、モデルごとの 1 細胞あたりの VRAM。`}>
+    <div {@attach plot(costChart)}></div>
+    {#snippet info()}
+      <p>棒は、細胞ごとに持つ量と、全細胞で 1 つを共有する量を細胞の数で割ったものを積んだもの。細胞ごとに持つ量（持ち越す状態）は、下の表の書き込み量（1 刻みに VRAM へ書き戻す量）を細胞の数で割ったもの。共有する量は、下の表のカーネルのコードと定数の和を細胞の数で割ったもの。</p>
+      <p>縮約で持ち越す状態が減ると下の段が下がり、カーネルが大きくなると上の段が上がる。上の段は細胞の数で割るので、並列数が増えるほど薄くなる。</p>
+    {/snippet}
+  </Card>
+{/if}
 
 {#if reply && models.length > 0}
   <Card kicker="表" title="1 ステップの VRAM への書き込み" moreLabel="ncu.csv と cuobjdump.txt の計算に使う列" subtitle={`系列 ${input} の、モデルと細胞の数ごとの、ncu が測った 1 ステップで VRAM へ書き込んだ量。`}>

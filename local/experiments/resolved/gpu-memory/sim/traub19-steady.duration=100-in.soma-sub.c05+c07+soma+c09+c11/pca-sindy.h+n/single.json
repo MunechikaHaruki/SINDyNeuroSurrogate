@@ -4,21 +4,24 @@
   "kind": "sim",
   "input": {
     "spec": {
-      "target": "traub1",
+      "target": "traub19",
       "current_type": "lin&steady",
       "dt": 0.01,
       "current_params": {
         "silence_duration": 10,
-        "duration": 300,
-        "value": 5
+        "duration": 100
       },
       "stim": "soma"
     }
   },
   "model": {
-    "surrogate": "a5732890a42a",
+    "surrogate": "2bf22ae8caf0",
     "replace_targets": [
-      "soma"
+      "c05",
+      "c07",
+      "soma",
+      "c09",
+      "c11"
     ]
   }
 }

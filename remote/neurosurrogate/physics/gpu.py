@@ -5,7 +5,9 @@
 全区画がその刻みを終えてから次の刻みへ進む。
 
 刻みをまたいで持ち越す状態 (各区画の V、潜在 z、縮約しなかったゲート) はすべて VRAM
-(global memory) に変数ごとの配列 (SoA) で置き、毎刻み読み込んで書き戻す。隣の区画の
+(global memory) に変数ごとの配列 (SoA) で置き、毎刻み読み込んで書き戻す。ただし、その区画の
+膜電位に効かない状態 (入る電流の最大コンダクタンスが 0。ColumnCell の idle) は持ち越さず、
+初期値の定数としてカーネルに埋め込む。隣の区画の
 V は前の刻みの値を VRAM から読む (前進 Euler。CPU の simulate と同じ)。刻みの中だけで
 使う値 (z から作り直すゲート、SINDy の項、レート) はカーネルの中の局所の値 (レジスタ)。
 """
@@ -73,8 +75,10 @@ class _Comp:
 
 def _comp_call(c: _Comp, dt: float, n_points: int, cells: int, threshold: float):
     """1 区画の 1 刻みのカーネル。流入電流は Σ_j L[j,i] V_j / 面積 + 注入。"""
-    p, kernel, states = _floats(c.cell.params), c.cell.kernel, c.cell.states
+    p, kernel, states = _floats(c.cell.params), c.cell.kernel, c.cell.carried
     nb, ns = len(c.neighbors), len(states)
+    init = dict(zip(c.cell.states, c.cell.inits[1:], strict=True))
+    idle = {n: float(init[n]) for n in c.cell.idle}
     own = c.neighbors.index(c.index)
 
     def body(u_ref, rows_ref, *refs):
@@ -95,6 +99,8 @@ def _comp_call(c: _Comp, dt: float, n_points: int, cells: int, threshold: float)
                 u = jnp.where(row == k, u + u_ref[k], u)
         v = v_in[own][...]
         s = {n: ref[...] for n, ref in zip(states, s_in, strict=True)}
+        for n, value in idle.items():
+            s[n] = jnp.full(v.shape, value, v.dtype)
         dv, ds = kernel(p, u, v, s)
         nxt = v + dv * dt
         v_out[...] = nxt
@@ -157,8 +163,9 @@ def stepped_net(
         vs = [jnp.full((cells,), float(c.cell.inits[0]), jnp.float64) for c in comps]
         states = []
         for c in comps:
-            inits = c.cell.inits[1:]
-            states.append([jnp.full((cells,), float(x), jnp.float64) for x in inits])
+            init = dict(zip(c.cell.states, c.cell.inits[1:], strict=True))
+            carried = [init[n] for n in c.cell.carried]
+            states.append([jnp.full((cells,), float(x), jnp.float64) for x in carried])
         count = jnp.zeros((cells,), jnp.int32)
 
         def step(t, carry):
@@ -167,7 +174,7 @@ def stepped_net(
             for c, call in zip(comps, calls, strict=True):
                 inputs = [vs[j] for j in c.neighbors] + states[c.index]
                 out = call(table[t], rows, *inputs, *([count] if c.recorded else []))
-                ns = len(c.cell.states)
+                ns = len(c.cell.carried)
                 new_vs.append(out[0])
                 new_states.append(list(out[1 : 1 + ns]))
                 if c.recorded:
@@ -186,8 +193,8 @@ def _layout(comps: list[_Comp], cells: int) -> Layout:
     load = store = 0
     for c in comps:
         names.append((c.index, "V"))
-        names.extend((c.index, n) for n in c.cell.states)
-        ns = len(c.cell.states)
+        names.extend((c.index, n) for n in c.cell.carried)
+        ns = len(c.cell.carried)
         # 読む: 流入元の V、自分の状態、細胞の行 (int32)、電流の表の 1 行、発火の回数
         load += cells * (8 * len(c.neighbors) + 8 * ns + 4)
         load += (cells // BLOCK) * POINTS * 8 if c.stimulated else 0

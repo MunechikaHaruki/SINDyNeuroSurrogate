@@ -3738,7 +3738,7 @@
     },
     {
       "id": "gpu-memory",
-      "description": "単一区画と 19 区画の Traub を、元のモデル・h+n の KAM・h+n の PCA と SINDy のサロゲート（19 区画では soma だけ、または Na と DR を持つ 5 区画を置き換える）で、細胞を並べ、刻みごとに全細胞をそろえて GPU で回す。1 スレッドが 1 区画を持つ。刻みをまたいで持ち越す状態（V、潜在 z、縮約しなかったゲート）は VRAM に置いて毎刻み読み書きし、刻みの中だけで使う値（z から作り直すゲートなど）はキャッシュ（レジスタ）に置く。ncu で 1 刻みの VRAM の読み書きの量とレジスタの数、レジスタから溢れた分を測り、持ち越す状態の少なさが VRAM の量に現れるかをモデルごとに確かめる。",
+      "description": "19 区画の Traub を、元のモデルと、h+n が効く区画（Na と DR を持つ 5 区画）を全部 h+n の KAM、または h+n の PCA と SINDy のサロゲートに置き換えたモデルで、細胞を並べて GPU で回す。1 スレッドが 1 区画を持ち、どのモデルも区画ごとに膜電位に効かない状態（その区画に無いチャネルのゲート）は持ち越さない。見るのは性能でなく ncu の値だけ（1 刻みに VRAM へ書く量、レジスタから溢れた量、カーネルのコードと定数の大きさ）なので、入力は短い定常電流 1 本で足りる。",
       "groupings": [
         "h+n"
       ],
@@ -3843,77 +3843,18 @@
             "soma"
           ]
         },
-        "traub1-steady-in.soma-sub.soma": {
-          "spec": {
-            "target": "traub1",
-            "current_type": "lin&steady",
-            "dt": 0.01,
-            "current_params": {
-              "silence_duration": 10,
-              "duration": 300
-            },
-            "stim": "soma"
-          },
-          "sweep": {
-            "param": "value",
-            "values": [
-              0,
-              2.5,
-              5,
-              7.5,
-              10
-            ]
-          },
-          "replace_targets": [
-            "soma"
-          ]
-        },
-        "traub19-steady-in.soma-sub.soma": {
+        "traub19-steady.duration=100-in.soma-sub.c05+c07+soma+c09+c11": {
           "spec": {
             "target": "traub19",
             "current_type": "lin&steady",
             "dt": 0.01,
             "current_params": {
               "silence_duration": 10,
-              "duration": 300
+              "duration": 100
             },
             "stim": "soma"
           },
-          "sweep": {
-            "param": "value",
-            "values": [
-              0,
-              2.5,
-              5,
-              7.5,
-              10
-            ]
-          },
-          "replace_targets": [
-            "soma"
-          ]
-        },
-        "traub19-steady-in.soma-sub.c05+c07+soma+c09+c11": {
-          "spec": {
-            "target": "traub19",
-            "current_type": "lin&steady",
-            "dt": 0.01,
-            "current_params": {
-              "silence_duration": 10,
-              "duration": 300
-            },
-            "stim": "soma"
-          },
-          "sweep": {
-            "param": "value",
-            "values": [
-              0,
-              2.5,
-              5,
-              7.5,
-              10
-            ]
-          },
+          "sweep": null,
           "replace_targets": [
             "c05",
             "c07",
@@ -3934,122 +3875,49 @@
         },
         {
           "model": "kam.h+n",
-          "series": "traub1-steady-in.soma-sub.soma"
-        },
-        {
-          "model": "kam.h+n",
-          "series": "traub19-steady-in.soma-sub.soma"
-        },
-        {
-          "model": "kam.h+n",
-          "series": "traub19-steady-in.soma-sub.c05+c07+soma+c09+c11"
+          "series": "traub19-steady.duration=100-in.soma-sub.c05+c07+soma+c09+c11"
         },
         {
           "model": "pca-sindy.h+n",
-          "series": "traub1-steady-in.soma-sub.soma"
-        },
-        {
-          "model": "pca-sindy.h+n",
-          "series": "traub19-steady-in.soma-sub.soma"
-        },
-        {
-          "model": "pca-sindy.h+n",
-          "series": "traub19-steady-in.soma-sub.c05+c07+soma+c09+c11"
+          "series": "traub19-steady.duration=100-in.soma-sub.c05+c07+soma+c09+c11"
         }
       ],
       "benches": [
         {
-          "name": "original@traub1-steady-in.soma-sub.soma",
+          "name": "original@traub19-steady.duration=100-in.soma-sub.c05+c07+soma+c09+c11",
           "model": null,
-          "series": "traub1-steady-in.soma-sub.soma",
+          "series": "traub19-steady.duration=100-in.soma-sub.c05+c07+soma+c09+c11",
           "cells": [
+            128,
             1024,
             1048576
           ],
           "ncu": true
         },
         {
-          "name": "kam.h+n@traub1-steady-in.soma-sub.soma",
+          "name": "kam.h+n@traub19-steady.duration=100-in.soma-sub.c05+c07+soma+c09+c11",
           "model": "kam.h+n",
-          "series": "traub1-steady-in.soma-sub.soma",
+          "series": "traub19-steady.duration=100-in.soma-sub.c05+c07+soma+c09+c11",
           "cells": [
+            128,
             1024,
             1048576
           ],
           "ncu": true
         },
         {
-          "name": "pca-sindy.h+n@traub1-steady-in.soma-sub.soma",
+          "name": "pca-sindy.h+n@traub19-steady.duration=100-in.soma-sub.c05+c07+soma+c09+c11",
           "model": "pca-sindy.h+n",
-          "series": "traub1-steady-in.soma-sub.soma",
+          "series": "traub19-steady.duration=100-in.soma-sub.c05+c07+soma+c09+c11",
           "cells": [
-            1024,
-            1048576
-          ],
-          "ncu": true
-        },
-        {
-          "name": "original@traub19-steady-in.soma-sub.soma",
-          "model": null,
-          "series": "traub19-steady-in.soma-sub.soma",
-          "cells": [
-            1024,
-            1048576
-          ],
-          "ncu": true
-        },
-        {
-          "name": "kam.h+n@traub19-steady-in.soma-sub.soma",
-          "model": "kam.h+n",
-          "series": "traub19-steady-in.soma-sub.soma",
-          "cells": [
-            1024,
-            1048576
-          ],
-          "ncu": true
-        },
-        {
-          "name": "pca-sindy.h+n@traub19-steady-in.soma-sub.soma",
-          "model": "pca-sindy.h+n",
-          "series": "traub19-steady-in.soma-sub.soma",
-          "cells": [
-            1024,
-            1048576
-          ],
-          "ncu": true
-        },
-        {
-          "name": "original@traub19-steady-in.soma-sub.c05+c07+soma+c09+c11",
-          "model": null,
-          "series": "traub19-steady-in.soma-sub.c05+c07+soma+c09+c11",
-          "cells": [
-            1024,
-            1048576
-          ],
-          "ncu": true
-        },
-        {
-          "name": "kam.h+n@traub19-steady-in.soma-sub.c05+c07+soma+c09+c11",
-          "model": "kam.h+n",
-          "series": "traub19-steady-in.soma-sub.c05+c07+soma+c09+c11",
-          "cells": [
-            1024,
-            1048576
-          ],
-          "ncu": true
-        },
-        {
-          "name": "pca-sindy.h+n@traub19-steady-in.soma-sub.c05+c07+soma+c09+c11",
-          "model": "pca-sindy.h+n",
-          "series": "traub19-steady-in.soma-sub.c05+c07+soma+c09+c11",
-          "cells": [
+            128,
             1024,
             1048576
           ],
           "ncu": true
         }
       ],
-      "declared": "models:\n  - parts:\n      group:\n        compressor: kam\n        rhs: kam\n        rhs_params: {library_specs: null}\n  - parts:\n      group: {compressor: pca}\ngroupings: [h+n]\nsim:\n  - sweep:\n      value: [0, 2.5, 5, 7.5, 10]\n  - sweep:\n      value: [0, 2.5, 5, 7.5, 10]\n    input:\n      spec: {target: traub19}\n  - sweep:\n      value: [0, 2.5, 5, 7.5, 10]\n    input:\n      spec: {target: traub19}\n    model:\n      replace_targets: [c05, c07, soma, c09, c11]\nbench:\n  series: [traub1-steady-in.soma-sub.soma, traub19-steady-in.soma-sub.soma, traub19-steady-in.soma-sub.c05+c07+soma+c09+c11]\n  cells: [1024, 1048576]\n  ncu: true\n"
+      "declared": "models:\n  - parts:\n      group:\n        compressor: kam\n        rhs: kam\n        rhs_params: {library_specs: null}\n  - parts:\n      group: {compressor: pca}\ngroupings: [h+n]\nsim:\n  - input:\n      spec:\n        target: traub19\n        current_params: {duration: 100}\n    model:\n      replace_targets: [c05, c07, soma, c09, c11]\nbench:\n  series: [traub19-steady.duration=100-in.soma-sub.c05+c07+soma+c09+c11]\n  cells: [128, 1024, 1048576]\n  ncu: true\n"
     },
     {
       "id": "neuro2026-rerun",

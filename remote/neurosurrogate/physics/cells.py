@@ -9,7 +9,7 @@ physical_cell が組む。
 import json
 import math
 from collections.abc import Callable
-from dataclasses import dataclass, fields
+from dataclasses import dataclass, field, fields
 from functools import cached_property
 from pathlib import Path
 from typing import Any, NamedTuple
@@ -68,6 +68,8 @@ class CellType:
     costs: dict[str, OpCost] | None = None  # 名前 → その状態を物理で解くコスト
     dv_cost: OpCost | None = None
     rates: dict[str, OpCost] | None = None  # 電位だけのゲート → レートの組のコスト
+    # params の最大コンダクタンスの欄 → その電流に入る状態。欄が 0 の区画では、その状態は膜電位に効かない
+    channels: dict[str, list[str]] | None = None
 
 
 def physical_cell(
@@ -80,6 +82,7 @@ def physical_cell(
     costs: dict[str, OpCost],
     dv_cost: OpCost,
     rates: dict[str, OpCost],
+    channels: dict[str, list[str]] | None = None,
 ) -> CellType:
     """物理の式から区画の型を組む。kernel は全状態を名前で微分する。"""
 
@@ -99,6 +102,7 @@ def physical_cell(
         costs=costs,
         dv_cost=dv_cost,
         rates=rates,
+        channels=channels,
     )
 
 
@@ -117,6 +121,26 @@ class ColumnCell:
     kernel: Callable
     latent: list[str]
     decoded: list[str]
+    idle: list[str] = field(default_factory=list)
+
+    @property
+    def carried(self) -> list[str]:
+        """VRAM に置いて持ち越す状態。idle (この区画の膜電位に効かない状態) は初期値のまま定数で渡す。"""
+        return [n for n in self.states if n not in self.idle]
+
+
+def idle_states(cell: CellType, params: Any, states: list[str]) -> list[str]:
+    """states のうち、params では膜電位に効かない状態。入る電流の最大コンダクタンスがどれも 0 のもの。
+    channels を持たない型は空 (全部効くとみなす)。"""
+    if not cell.channels:
+        return []
+    used: set[str] = set()
+    listed: set[str] = set()
+    for conductance, names in cell.channels.items():
+        listed.update(names)
+        if float(getattr(params, conductance)) != 0.0:
+            used.update(names)
+    return [n for n in states if n in listed and n not in used]
 
 
 def column_cell(comp: "Compartment") -> ColumnCell:
@@ -128,7 +152,10 @@ def column_cell(comp: "Compartment") -> ColumnCell:
     def kernel(p, u, v, s):
         return dv(p, u, v, s), {n: derivs[n](p, v, s) for n in states}
 
-    return ColumnCell(states, list(comp.init), comp.resolved_params, kernel, [], [])
+    idle = idle_states(cell, comp.resolved_params, states)
+    return ColumnCell(
+        states, list(comp.init), comp.resolved_params, kernel, [], [], idle
+    )
 
 
 # --- レートの形 ------------------------------------------------------------------
@@ -453,6 +480,15 @@ TRAUB = physical_cell(
         "XI": OpCost(pm=1, mul=4) + OpCost(pm=1, mul=2),  # i_ca と dXI
     },
     rates={g: _rate_pair_cost(g.lower(), "traub") for g in _TRAUB_GATES},
+    # XI は Ca 電流で動くが、膜電位に効くのは C 型と AHP 型 (Q を動かす) を通してだけ
+    channels={
+        "g_Na": ["M", "H"],
+        "g_Ca": ["S", "R"],
+        "g_K_DR": ["N"],
+        "g_K_A": ["A", "B"],
+        "g_K_AHP": ["Q", "XI"],
+        "g_K_C": ["C", "XI"],
+    },
     dv_cost=(
         OpCost(pm=1, mul=1)  # i_leak
         + OpCost(pm=1, mul=4)  # i_na
