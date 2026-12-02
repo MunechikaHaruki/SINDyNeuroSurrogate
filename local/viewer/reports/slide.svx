@@ -48,7 +48,7 @@ GPUで脳シミュレーションを行う場合、ゲート変数によってVR
 
 ニューロンが持つ空間形状を連結するコンパートメントとして扱うモデル（Compartment ごとに状態変数を持つ）
 
-<div class="cols" style="grid-template-columns: 3fr 2fr; gap: 2cqw; align-items: center;">
+<div class="cols" style="grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 1cqw; align-items: center;">
 <div>
 
 <Figures name="neuron" />
@@ -56,14 +56,18 @@ GPUで脳シミュレーションを行う場合、ゲート変数によってVR
 <Figures name="compartments" />
 
 </div>
-<div>
+<div style="font-size: 0.85em;">
 
 $$
-I_{i,j} = g_{i,j}(V_j - V_i)
+C\frac{dV_i}{dt} = -I_{\text{ion}}(V_i, x_i) + \sum_{j} g_{ij}(V_j - V_i) + I_{\text{inj}}
 $$
 
 $$
-I_{i(\text{axial})} = \sum_{j\in\text{neighbors}} g_{i,j}(V_j - V_i) + I_{\text{inj}}
+\frac{dx_i}{dt} = \alpha_x(V_i)(1-x_i) - \beta_x(V_i)\,x_i
+$$
+
+$$
+x \in \lbrace m, h, n, a, b, s, r, c\rbrace
 $$
 
 </div>
