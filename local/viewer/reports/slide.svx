@@ -40,11 +40,13 @@ Biophysical ニューロンモデルに対する代理モデル
 
 GPUで脳シミュレーションを行う場合、ゲート変数によってVRAMが不足
 
+目的:ニューロンの膜電位応答をより少ないメモリで再現できる代理モデルの作成
+
 ---
 
-## Multi-Compartment モデルと研究目的
+## Traub モデル
 
-Multi-Compartment モデル：空間形状を電気的に連結するコンパートメントとしてモデル化したニューロンモデル（Compartment ごとに状態変数を持つ）
+ニューロンが持つ空間形状を連結するコンパートメントとして扱うモデル（Compartment ごとに状態変数を持つ）
 
 <div class="cols" style="grid-template-columns: 3fr 2fr; gap: 2cqw; align-items: center;">
 <div>
@@ -63,10 +65,6 @@ $$
 $$
 I_{i(\text{axial})} = \sum_{j\in\text{neighbors}} g_{i,j}(V_j - V_i) + I_{\text{inj}}
 $$
-
-目的：
-
-Multi-Compartment モデルの膜電位応答をより少ないメモリで再現できる代理モデルの作成
 
 </div>
 </div>
