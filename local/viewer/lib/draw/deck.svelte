@@ -268,7 +268,7 @@
     position: absolute;
     right: 1.5cqw;
     bottom: 1cqw;
-    font-size: 1.2cqw;
+    font-size: 1.8cqw;
     font-variant-numeric: tabular-nums;
   }
   /* 発表：今のスライドだけを画面いっぱいに */

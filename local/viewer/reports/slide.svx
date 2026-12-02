@@ -3,32 +3,61 @@ description: "研究報告のスライド。--- で区切り、F で発表、印
 slides: true
 ---
 
-# ニューロンシミュレーションの計算コスト削減を<br>目指したサロゲートモデルの開発
+<script>
+  import Figures from './slide/figures.svelte';
+</script>
+
+# 研究進捗報告
+
+Biophysical ニューロンモデルに対する代理モデル
 
 ---
 
-## 脳シミュレーションとメモリ
+## ニューロン数理モデル
 
-- 全脳シミュレーションのように、多くのニューロンを同時に計算する
-- 1 つのニューロンは、膜電位と**ゲート変数**（イオンチャネルの開き具合）の連立常微分方程式
-- ニューロンの数だけゲート変数を持つので、**メモリが足りなくなる**
+<Figures name="response" />
 
-（図：脳のネットワークのシミュレーションの例）
+- ニューロンの膜電位応答は連立の常微分方程式を解くことで知れる
+- 膜電位以外の変数は隠れ変数
 
 ---
 
-## Multi-Compartment モデル
+## 脳シミュレーションの問題
 
-- ニューロンの形を、電気的につながった区画（compartment）の列で表す
-- Traub の CA3 錐体細胞モデル：19 区画。1 区画が持つ状態は膜電位 $V$、ゲート 8 個、Ca 系 2 個
+<Figures name="brain" />
+
+全脳シミュレーションのように多くのニューロンを同時にシミュレーションしなければならない場合、ゲート変数によってメモリが不足
+
+---
+
+## Multi-Compartment モデルと研究目的
+
+Multi-Compartment モデル：空間形状を電気的に連結するコンパートメントとしてモデル化したニューロンモデル（Compartment ごとに状態変数を持つ）
+
+<div class="cols" style="grid-template-columns: 3fr 2fr; gap: 2cqw; align-items: center;">
+<div>
+
+<Figures name="neuron" />
+
+<Figures name="compartments" />
+
+</div>
+<div>
 
 $$
-C\dot V_i = I_{\text{ext}} - I_{\text{ion}}(V_i, m, h, n, \dots) + \sum_{j} g_{ij}(V_j - V_i)
+I_{i,j} = g_{i,j}(V_j - V_i)
 $$
 
-### 目的
+$$
+I_{i(\text{axial})} = \sum_{j\in\text{neighbors}} g_{i,j}(V_j - V_i) + I_{\text{inj}}
+$$
 
-Multi-Compartment モデルの発火を、より少ないゲート変数で再現する代理モデルを作る
+目的：
+
+Multi-Compartment モデルの膜電位応答をより少ないメモリで再現できる代理モデルの作成
+
+</div>
+</div>
 
 ---
 
