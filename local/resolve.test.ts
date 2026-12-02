@@ -75,8 +75,8 @@ test('an experiment holds one file per distinct learner', () => {
 });
 
 test('series that differ only in what they replace send the same input', () => {
-  const soma = inputOf({ spec: { target: 'traub19' } }).series;
-  const all = inputOf({ spec: { target: 'traub19' }, replace_targets: ['soma', 'c00'] }).series;
+  const soma = inputOf({ input: { spec: { target: 'traub19' } } }).series;
+  const all = inputOf({ input: { spec: { target: 'traub19' } }, model: { replace_targets: ['soma', 'c00'] } }).series;
   const [a, b] = [soma, all].map(s => simSpec(pointsOf(s)[0].input, s.replace_targets, 't'));
   if (a.kind !== 'sim' || b.kind !== 'sim') throw new Error('sim でない');
   expect(a.input).toEqual(b.input);
@@ -91,7 +91,9 @@ test('a sweep opens into one input per value, named <param>=<value>, and a serie
   ]);
   expect(pointsOf(inputOf({}).series).map(p => p.name)).toEqual(['single']);
   const plan = EXPERIMENTS.find(e => e.id === 'test-1comp')!;
-  const paths = Object.keys(resolved(plan)).filter(p => p.includes('/sim/traub1-steady.duration=100-in.soma-sub.soma/'));
+  const paths = Object.keys(resolved(plan)).filter(p =>
+    p.includes('/sim/traub1-steady.duration=100-in.soma-sub.soma/'),
+  );
   expect(paths.filter(p => p.includes('/original/'))).toEqual([
     'test-1comp/sim/traub1-steady.duration=100-in.soma-sub.soma/original/value=0.json',
     'test-1comp/sim/traub1-steady.duration=100-in.soma-sub.soma/original/value=10.json',
@@ -146,21 +148,31 @@ test('a model lays one learner over each group of a grouping', () => {
 });
 
 test('a learner is declared by its name, and a name has one spelling', () => {
-  expect(learnerDiff('kam')).toEqual({ group: { compressor: 'kam', rhs: 'kam', rhs_params: { library_specs: null } } });
-  expect(learnerDiff('ae-sindy-d5')).toEqual({ group: { compressor: 'ae', rhs: 'sindy', d: 5 } });
-  expect(learnerDiff('kam-absorb-m+h').absorbed).toEqual(['M', 'H']);
+  expect(learnerDiff('kam').parts).toEqual({
+    group: { compressor: 'kam', rhs: 'kam', rhs_params: { library_specs: null } },
+  });
+  expect(learnerDiff('ae-sindy-d5').parts).toEqual({ group: { compressor: 'ae', rhs: 'sindy', d: 5 } });
+  expect(learnerDiff('kam-absorb-m+h').models.absorbed).toEqual(['M', 'H']);
   for (const wrong of ['kam-kam', 'pca', 'ae-sindy-d1', 'sindy-pca', 'pca-sindy-x', 'ae-latent5-sindy'])
     expect(() => learnerDiff(wrong)).toThrow();
 });
 
 test('a series is named from what it holds: net with its compartment count, current with the values changed from the base, where it injects and what it replaces', () => {
   expect(inputOf({}).name).toBe('traub1-steady-in.soma-sub.soma');
-  expect(inputOf({ spec: { target: 'traub19' }, replace_targets: ['c05', 'soma'] }).name).toBe('traub19-steady-in.soma-sub.c05+soma');
-  expect(inputOf({ spec: { target: 'traub19', stim: 'c05' } }).name).toBe('traub19-steady-in.c05-sub.soma');
-  expect(inputOf({ spec: { current_params: { duration: 100 } } }).name).toBe('traub1-steady.duration=100-in.soma-sub.soma');
-  expect(inputOf({ spec: { current_params: { silence_duration: null } } }).name).toBe('traub1-steady.silence_duration=none-in.soma-sub.soma');
+  expect(inputOf({ input: { spec: { target: 'traub19' } }, model: { replace_targets: ['c05', 'soma'] } }).name).toBe(
+    'traub19-steady-in.soma-sub.c05+soma',
+  );
+  expect(inputOf({ input: { spec: { target: 'traub19', stim: 'c05' } } }).name).toBe('traub19-steady-in.c05-sub.soma');
+  expect(inputOf({ input: { spec: { current_params: { duration: 100 } } } }).name).toBe(
+    'traub1-steady.duration=100-in.soma-sub.soma',
+  );
+  expect(inputOf({ input: { spec: { current_params: { silence_duration: null } } } }).name).toBe(
+    'traub1-steady.silence_duration=none-in.soma-sub.soma',
+  );
   // 種類が基準と違えば値を全部書く
-  expect(inputOf({ spec: { current_type: 'random&kistler' }, sweep: { sigma: [10] } }).name).toBe('traub1-kistler.duration=300.silence_duration=10-in.soma-sub.soma');
+  expect(inputOf({ input: { spec: { current_type: 'random&kistler' } }, sweep: { sigma: [10] } }).name).toBe(
+    'traub1-kistler.duration=300.silence_duration=10-in.soma-sub.soma',
+  );
   // 学習の系列は fit. を頭に付け、学習器の基準の電流から変えた値を持つ
   const plan = EXPERIMENTS.find(e => e.id === 'all-groupings-1comp')!;
   expect(Object.keys(plan.series)[0]).toBe('fit.traub1-train-in.soma-sub.soma');

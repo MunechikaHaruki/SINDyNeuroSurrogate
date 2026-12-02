@@ -50,7 +50,7 @@ test("the experiment's train is laid over every learner's training current", () 
   const plan = build('test', 't', {
     description: 'd',
     learners: ['kam', 'pca-sindy'],
-    train: { target: 'traub19', current_params: { duration: 1000, seed: 2 } },
+    train: { input: { spec: { target: 'traub19', current_params: { duration: 1000, seed: 2 } } } },
     groupings: ['h+n'],
     inputs: [STEADY],
   });
@@ -61,9 +61,15 @@ test("the experiment's train is laid over every learner's training current", () 
 test('a diff may only write what the sent shape has, and errors name where they come from', () => {
   expect(() => partOf({ grop: { d: 2 } }, [], 'ここ：', 'x')).toThrow(/^ここ：学習器 x に差分/);
   expect(() => partOf({ group: { compresor: 'ae' } })).toThrow();
-  expect(() => partOf({}, [{ data: { traget: 'traub' } }])).toThrow();
+  expect(() => partOf({}, [{ input: { spec: { traget: 'traub' } } }])).toThrow();
   expect(() => inputOf({ replace: ['soma'] })).toThrow();
-  expect(inputOf({ spec: { current_params: { seed: 3 } } }).series.spec.current_params).toMatchObject({
+  // resolve が埋める欄（基準で null）は差分で書けない
+  expect(() => partOf({ group: { gates: ['H'] } })).toThrow();
+  expect(() => partOf({ cell: 'Traub' })).toThrow();
+  expect(() => inputOf({ model: { surrogate: 'abc' } })).toThrow();
+  expect(() => inputOf({ format: 1 })).toThrow();
+  expect(() => partOf({}, [{ model: { replace_targets: ['c05'] } }])).toThrow(/sim\.fit\.json/);
+  expect(inputOf({ input: { spec: { current_params: { seed: 3 } } } }).series.spec.current_params).toMatchObject({
     duration: 300,
     seed: 3,
   });
@@ -95,13 +101,20 @@ test('series that differ only in what they replace share the current, and series
     learners: ['kam'],
     groupings: ['h+n'],
     inputs: [
-      { spec: { target: 'traub19' } },
-      { spec: { target: 'traub19' }, replace_targets: ['c05', 'c07', 'soma', 'c09', 'c11'] },
+      { input: { spec: { target: 'traub19' } } },
+      { input: { spec: { target: 'traub19' } }, model: { replace_targets: ['c05', 'c07', 'soma', 'c09', 'c11'] } },
     ],
   });
-  expect(Object.keys(plan.series)).toEqual(['traub19-steady-in.soma-sub.soma', 'traub19-steady-in.soma-sub.c05+c07+soma+c09+c11']);
-  expect(plan.series['traub19-steady-in.soma-sub.soma'].spec).toEqual(plan.series['traub19-steady-in.soma-sub.c05+c07+soma+c09+c11'].spec);
-  expect(() => build('test', 't', { description: 'd', learners: ['kam'], groupings: ['h+n'], inputs: [STEADY, STEADY] })).toThrow(/二つ/);
+  expect(Object.keys(plan.series)).toEqual([
+    'traub19-steady-in.soma-sub.soma',
+    'traub19-steady-in.soma-sub.c05+c07+soma+c09+c11',
+  ]);
+  expect(plan.series['traub19-steady-in.soma-sub.soma'].spec).toEqual(
+    plan.series['traub19-steady-in.soma-sub.c05+c07+soma+c09+c11'].spec,
+  );
+  expect(() =>
+    build('test', 't', { description: 'd', learners: ['kam'], groupings: ['h+n'], inputs: [STEADY, STEADY] }),
+  ).toThrow(/二つ/);
 });
 
 test('a bench measures the original and every model on each of its series', () => {
@@ -112,7 +125,12 @@ test('a bench measures the original and every model on each of its series', () =
     inputs: [STEADY],
     bench: { series: ['traub1-steady-in.soma-sub.soma'], cells: [1024], ncu: false },
   });
-  expect(plan.benches.map(b => b.name)).toEqual(['original@traub1-steady-in.soma-sub.soma', 'kam.h+n@traub1-steady-in.soma-sub.soma']);
+  expect(plan.benches.map(b => b.name)).toEqual([
+    'original@traub1-steady-in.soma-sub.soma',
+    'kam.h+n@traub1-steady-in.soma-sub.soma',
+  ]);
   const missing = { series: ['nowhere'], cells: [1024] as [number], ncu: false };
-  expect(() => build('test', 't', { description: 'd', learners: ['kam'], groupings: ['h+n'], inputs: [STEADY], bench: missing })).toThrow();
+  expect(() =>
+    build('test', 't', { description: 'd', learners: ['kam'], groupings: ['h+n'], inputs: [STEADY], bench: missing }),
+  ).toThrow();
 });

@@ -1,15 +1,11 @@
 {
-  "cell": "Traub",
-  "form": "hybrid",
-  "data": {
-    "target": "traub1",
-    "current_type": "train",
-    "dt": 0.01,
-    "current_params": {
-      "duration": 9000
-    }
-  },
+  "format": null,
+  "device": null,
+  "kind": "part",
+  "cell": null,
+  "form": null,
   "group": {
+    "gates": null,
     "compressor": "pca",
     "d": 1,
     "rhs": "sindy",
@@ -34,5 +30,6 @@
       ]
     }
   },
+  "input": null,
   "train_comp": null
 }

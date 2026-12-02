@@ -4,7 +4,17 @@
 // 返すのはモデルと系列を値で持つ解決済みの実験（Plan）だけで、resolve.ts と画面は宣言の形を知らない。
 import { Document as YamlDocument, isScalar, visit } from 'yaml';
 import { z } from 'zod';
-import { Patch, SeriesRef, groupings, inputOf, learnerOf, modelFrom, parsed, type ModelDecl, type Series } from './base.ts';
+import {
+  Patch,
+  SeriesRef,
+  groupings,
+  inputOf,
+  learnerOf,
+  modelFrom,
+  parsed,
+  type ModelDecl,
+  type Series,
+} from './base.ts';
 
 /** 細胞の数。1 刻みのカーネルのブロック（128 細胞）の倍数。 */
 const Cells = z.array(z.number().int().positive().multipleOf(128)).nonempty();
@@ -12,8 +22,8 @@ const Cells = z.array(z.number().int().positive().multipleOf(128)).nonempty();
 /** 測った数値の書き方。説明には書かず、結果はビューアが runs から出す。 */
 const MEASURED = /\d\s*(mV|ms|µA|%|回|分|秒)/;
 
-/** 実験の欄。description は何を回して何を見るかの一文、learners は学習器の名前（kam、pca-sindy など）、train は学習の電流（学習器の data）への差分で、実験のどのモデルも同じ学習の入力を使う。
- * groupings は群分けの名前の並びか `{ all: ゲート }`（その全部の群分け）、inputs は評価の系列の基準からの差分（掃引 sweep と置き換える区画 replace_targets もここに書く）。
+/** 実験の欄。description は何を回して何を見るかの一文、learners は学習器の名前（kam、pca-sindy など）、train は学習の系列の基準（config/sim.fit.json）への差分で、実験のどのモデルも同じ学習の入力を使う。
+ * groupings は群分けの名前の並びか `{ all: ゲート }`（その全部の群分け）、inputs は評価の系列の基準（config/sim.json）からの差分（電流 input.spec、置き換える区画 model.replace_targets）に掃引 sweep を添えたもの。
  * bench の series は系列の名前（中身から付いたもの）。
  * bench は GPU の実測で、系列 series ごとに元のモデルと全部のモデルを細胞の数 cells で測る（ncu なら Nsight Compute で 1 刻みのカーネルも）。 */
 const Setting = z.strictObject({
@@ -69,12 +79,13 @@ export function build(where: string, id: string, setting: Setting): Plan {
   const series: Record<string, Series> = {};
   for (const ref of inputs) {
     const { name, series: value } = inputOf(ref, `${where}：`);
-    if (series[name]) throw new Error(`${where}：系列 ${name} が二つある（名前は細胞・電流の種類・置き換える区画から付く）`);
+    if (series[name])
+      throw new Error(`${where}：系列 ${name} が二つある（名前は細胞・電流の種類・置き換える区画から付く）`);
     series[name] = value;
   }
   const models: Model[] = [];
   for (const name of learners) {
-    const part = learnerOf(name, train ? [{ data: train }] : [], `${where}：`);
+    const part = learnerOf(name, train ? [train] : [], `${where}：`);
     for (const g of groupingList) models.push({ ...modelFrom(`${name}.${g}`, part, g), method: name, grouping: g });
   }
   if (new Set(models.map(m => m.name)).size !== models.length) throw new Error(`${where}：モデルの名前が重なる`);

@@ -3315,7 +3315,7 @@
         }
       ],
       "benches": [],
-      "declared": "learners: [kam, pca-sindy, ae-sindy]\ngroupings: [h+n]\ninputs:\n  - sweep:\n      value: [0, 2.5, 5, 7.5, 10]\n  - sweep:\n      sigma: [10, 15, 20, 30]\n    spec:\n      current_type: random&kistler\n      current_params: {duration: 2000, mean: 0, seed: 0}\n"
+      "declared": "learners: [kam, pca-sindy, ae-sindy]\ngroupings: [h+n]\ninputs:\n  - sweep:\n      value: [0, 2.5, 5, 7.5, 10]\n  - sweep:\n      sigma: [10, 15, 20, 30]\n    input:\n      spec:\n        current_type: random&kistler\n        current_params: {duration: 2000, mean: 0, seed: 0}\n"
     },
     {
       "id": "test-1comp",
@@ -3593,7 +3593,7 @@
         }
       ],
       "benches": [],
-      "declared": "learners: [kam, pca-sindy, ae-sindy]\ntrain:\n  current_params: {duration: 1000}\ngroupings: [h+n_a+c]\ninputs:\n  - sweep:\n      value: [0, 10]\n    spec:\n      current_params: {duration: 100}\n"
+      "declared": "learners: [kam, pca-sindy, ae-sindy]\ntrain:\n  input:\n    spec:\n      current_params: {duration: 1000}\ngroupings: [h+n_a+c]\ninputs:\n  - sweep:\n      value: [0, 10]\n    input:\n      spec:\n        current_params: {duration: 100}\n"
     },
     {
       "id": "transfer-to-19comp",
@@ -4012,7 +4012,7 @@
         }
       ],
       "benches": [],
-      "declared": "learners: [kam, pca-sindy, ae-sindy]\ngroupings: [h+n, a+c]\ninputs:\n  - sweep:\n      value: [0, 2.5, 5, 7.5, 10]\n    spec: {target: traub19}\n  - sweep:\n      value: [0, 2.5, 5, 7.5, 10]\n    spec: {target: traub19}\n    replace_targets: [c05, c07, soma, c09, c11]\n"
+      "declared": "learners: [kam, pca-sindy, ae-sindy]\ngroupings: [h+n, a+c]\ninputs:\n  - sweep:\n      value: [0, 2.5, 5, 7.5, 10]\n    input:\n      spec: {target: traub19}\n  - sweep:\n      value: [0, 2.5, 5, 7.5, 10]\n    input:\n      spec: {target: traub19}\n    model:\n      replace_targets: [c05, c07, soma, c09, c11]\n"
     },
     {
       "id": "test-19comp",
@@ -4324,7 +4324,7 @@
         }
       ],
       "benches": [],
-      "declared": "learners: [kam, pca-sindy, ae-sindy]\ntrain:\n  current_params: {duration: 1000}\ngroupings: [h+n]\ninputs:\n  - sweep:\n      value: [0, 10]\n    spec:\n      target: traub19\n      current_params: {duration: 100}\n  - sweep:\n      seed: [1, 2]\n    spec:\n      target: traub19\n      current_type: train\n      current_params: {silence_duration: null, duration: 1000}\n  - sweep:\n      seed: [1, 2]\n    spec:\n      target: traub19\n      current_type: train\n      current_params: {silence_duration: null, duration: 1000}\n    replace_targets: [c05, c07, soma, c09, c11]\n  - sweep:\n      seed: [1, 2]\n    spec:\n      target: traub19\n      current_type: train\n      current_params: {silence_duration: null, duration: 1000}\n    replace_targets: [c05]\n"
+      "declared": "learners: [kam, pca-sindy, ae-sindy]\ntrain:\n  input:\n    spec:\n      current_params: {duration: 1000}\ngroupings: [h+n]\ninputs:\n  - sweep:\n      value: [0, 10]\n    input:\n      spec:\n        target: traub19\n        current_params: {duration: 100}\n  - sweep:\n      seed: [1, 2]\n    input:\n      spec:\n        target: traub19\n        current_type: train\n        current_params: {silence_duration: null, duration: 1000}\n  - sweep:\n      seed: [1, 2]\n    input:\n      spec:\n        target: traub19\n        current_type: train\n        current_params: {silence_duration: null, duration: 1000}\n    model:\n      replace_targets: [c05, c07, soma, c09, c11]\n  - sweep:\n      seed: [1, 2]\n    input:\n      spec:\n        target: traub19\n        current_type: train\n        current_params: {silence_duration: null, duration: 1000}\n    model:\n      replace_targets: [c05]\n"
     },
     {
       "id": "gpu-memory",
@@ -4639,7 +4639,7 @@
           "ncu": true
         }
       ],
-      "declared": "learners: [kam, pca-sindy]\ngroupings: [h+n]\ninputs:\n  - sweep:\n      value: [0, 2.5, 5, 7.5, 10]\n  - sweep:\n      value: [0, 2.5, 5, 7.5, 10]\n    spec: {target: traub19}\n  - sweep:\n      value: [0, 2.5, 5, 7.5, 10]\n    spec: {target: traub19}\n    replace_targets: [c05, c07, soma, c09, c11]\nbench:\n  series: [traub1-steady-in.soma-sub.soma, traub19-steady-in.soma-sub.soma, traub19-steady-in.soma-sub.c05+c07+soma+c09+c11]\n  cells: [1024, 1048576]\n  ncu: true\n"
+      "declared": "learners: [kam, pca-sindy]\ngroupings: [h+n]\ninputs:\n  - sweep:\n      value: [0, 2.5, 5, 7.5, 10]\n  - sweep:\n      value: [0, 2.5, 5, 7.5, 10]\n    input:\n      spec: {target: traub19}\n  - sweep:\n      value: [0, 2.5, 5, 7.5, 10]\n    input:\n      spec: {target: traub19}\n    model:\n      replace_targets: [c05, c07, soma, c09, c11]\nbench:\n  series: [traub1-steady-in.soma-sub.soma, traub19-steady-in.soma-sub.soma, traub19-steady-in.soma-sub.c05+c07+soma+c09+c11]\n  cells: [1024, 1048576]\n  ncu: true\n"
     },
     {
       "id": "test-gpu",
@@ -4751,7 +4751,7 @@
           "ncu": true
         }
       ],
-      "declared": "learners: [kam]\ntrain:\n  current_params: {duration: 1000}\ngroupings: [h+n]\ninputs:\n  - sweep:\n      value: [0, 10]\n    spec:\n      current_params: {duration: 100}\nbench:\n  series: [traub1-steady.duration=100-in.soma-sub.soma]\n  cells: [1024]\n  ncu: true\n"
+      "declared": "learners: [kam]\ntrain:\n  input:\n    spec:\n      current_params: {duration: 1000}\ngroupings: [h+n]\ninputs:\n  - sweep:\n      value: [0, 10]\n    input:\n      spec:\n        current_params: {duration: 100}\nbench:\n  series: [traub1-steady.duration=100-in.soma-sub.soma]\n  cells: [1024]\n  ncu: true\n"
     },
     {
       "id": "neuro2026-rerun",
@@ -4869,7 +4869,7 @@
         }
       ],
       "benches": [],
-      "declared": "learners: [ae-sindy-d5]\ntrain:\n  target: traub19\n  current_params: {duration: 1000}\ngroupings: [m+h+n+a+b+c]\ninputs:\n  - sweep:\n      value: [0, 2.5, 5, 7.5, 10]\n    spec: {target: traub19}\n"
+      "declared": "learners: [ae-sindy-d5]\ntrain:\n  input:\n    spec:\n      target: traub19\n      current_params: {duration: 1000}\ngroupings: [m+h+n+a+b+c]\ninputs:\n  - sweep:\n      value: [0, 2.5, 5, 7.5, 10]\n    input:\n      spec: {target: traub19}\n"
     }
   ],
   "measures": {

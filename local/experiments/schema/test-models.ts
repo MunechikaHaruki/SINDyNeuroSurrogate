@@ -1,8 +1,8 @@
-// テスト専用のモデルの宣言。学習器の基準（config/learner.json）に差分を重ね、群分け grouping で並べる（base.ts の partOf と modelFrom）。
+// テスト専用のモデルの宣言。学習器の基準（config/parts.json）に差分を、モデルの基準（config/models.json）に models を、学習の系列の基準（config/sim.fit.json）に train を重ね、群分け grouping で並べる（base.ts の partOf と modelFrom）。
 // どのテストにも最後に TEST_COMMON（学習の電流を 180 ms に縮める）を当てる。名前は _test_ で始め、どの実験にも入れない。tests/ と resolve.test.ts が名前で引く。
 
 /** どのテストのモデルにも最後に当てる差分。学習の電流を 180 ms に縮める。 */
-export const TEST_COMMON = { data: { current_params: { duration: 180 } } };
+export const TEST_COMMON = { input: { spec: { current_params: { duration: 180 } } } };
 
 /** HH の既定の項ライブラリ（細胞のゲートの項と定数・電位の項）。 */
 const HH_LIBRARY = [
@@ -13,15 +13,18 @@ const HH_LIBRARY = [
   { type: 'basis' },
 ];
 /** HH を教師にする学習器の差分。 */
-const HH = { cell: 'HodgkinHuxley', data: { target: 'hh' } };
+const HH = { models: { cell: 'HodgkinHuxley' }, train: { input: { spec: { target: 'hh' } } } };
 
-/** テスト専用のモデル。grouping は群分け、ほかは学習器の基準への差分（JSON Merge Patch）。 */
-export const TEST_DECLARATIONS: Record<string, { grouping: string } & Record<string, unknown>> = {
+/** テスト専用のモデル。grouping は群分け、models はモデルの基準への、train は学習の系列の基準への、ほかは学習器の基準への差分（JSON Merge Patch）。 */
+export const TEST_DECLARATIONS: Record<
+  string,
+  { grouping: string; models?: Record<string, unknown>; train?: Record<string, unknown> } & Record<string, unknown>
+> = {
   /** テストは形と有限性だけを見るので、決定的で速い PCA にする（_test_ はどれもテスト専用で、tests が名前で引く）。 */
   _test_hh_sindy: {
     grouping: 'm+h+n',
     ...HH,
-    form: 'sindy',
+    models: { ...HH.models, form: 'sindy' },
     group: { d: 3, rhs_params: { library_specs: HH_LIBRARY } },
   },
   _test_hh_hybrid: {
@@ -61,7 +64,7 @@ export const TEST_DECLARATIONS: Record<string, { grouping: string } & Record<str
   /** encoder・decoder と潜在方程式（NN）を同じロスで学習する経路。項ライブラリは持たない。 */
   _test_traub_ude: {
     grouping: 'm+n+c+a+h+b+s+r',
-    data: { target: 'traub19' },
+    train: { input: { spec: { target: 'traub19' } } },
     group: {
       compressor: 'ae',
       d: 3,
