@@ -29,7 +29,7 @@ export const ALPHA0_OPTIONS: { value: Alpha0Mode; label: string }[] = [
   { value: 'one', label: '1 と置く（φ 群は速いゲートだけ）' },
   { value: 'solve', label: 'Kepler 式(9)を解く' },
 ];
-/** 一致率 Γ の許容幅 Δ（ms）。研究の実験の物差し（宣言の measures.json の coincidence_window）と同じ値。 */
+/** 一致率 Γ の許容幅 Δ（ms）。研究の実験の物差し（API の COINCIDENCE_WINDOW）と同じ値。 */
 export const DELTA = 2;
 /** I₀ = 0 の安定な平衡点（静止電位）。式(10)はここでだけ読む。 */
 export const REST = equilibria(0)[0]!;

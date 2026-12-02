@@ -14,7 +14,7 @@ HH 型マルチコンパートメントニューロンの一部ノードを SIND
 
 | 中身 | 場所 |
 | --- | --- |
-| 人が書いて確かめる宣言（resolved/ の spec と同じ形の基準：モデル `models.json`・学習器 `parts.json`・評価の系列 `sim.json`・学習の系列 `sim.fit.json`、比べる物差し `measures.json`、そこからの差分で実験を説明とともに平らに並べる宣言 `experiments.yaml`） | `local/experiments/config/` |
+| 人が書いて確かめる宣言（resolved/ の spec と同じ形の基準：モデル `models.json`・学習器 `parts.json`・評価の系列 `sim.json`・学習の系列 `sim.fit.json`、そこからの差分で実験を説明とともに平らに並べる宣言 `experiments.yaml`） | `local/experiments/config/` |
 | API に送る前処理の TS。宣言を解く部品（基準のファイルを読んで差分を当て、系列とモデルの形を持つ `base.ts`、宣言から解決済みの実験を組む `schema.ts`、並べる `experiments.ts`） | `local/experiments/schema/` |
 | 入口。送る spec を組んで `local/experiments/resolved/` に書く（write）、古くないか確かめる（check） | `local/resolve.ts` |
 | 手元の側の通信。計算する機械へ ssh でコードを送り、イメージを用意して API を立て、段取りとテストを回す script | `local/remote.sh` |
@@ -45,7 +45,7 @@ HH 型マルチコンパートメントニューロンの一部ノードを SIND
 - `local/` と `remote/` は互いのコードを import せず、両方が使うのは `shared/` だけ（`local/experiments/schema/boundary.test.ts`）。
 - 人やエージェントが直に走らせる入口は `local/` と `remote/` の直下だけに置く。マシン間の通信もここが受け持つ（手元は `local/remote.sh`、計算する機械は `remote/serve.ts`）。
 - 計算する機械へ送るのは `remote/`・`shared/` と、手元が組んだ `local/experiments/resolved/` の写しだけで、宣言と手元のコードは送らない（`local/remote.sh`）。計算する機械は宣言を知らず、送られてきた resolved/（場所は `SINDY_RESOLVED`）の spec を回し、run の量を返すだけ。
-- runs は生データ（波形と学習の書き出し、GPU の実測で使ったツールの出力をツールごとのファイルのまま）だけを持つ。波形から先の統計量（eFEL の特徴量から Γ と列ごとのまとめまで）も、どの列を比べるかの組み立ても、設定の表も、計算する機械の API が頼まれるたびに計算して組み、すぐ描ける形で返す（`remote/read/`）。使う側は口の型（口の一覧 `shared/api.ts` と、画面ごとの形 `shared/api/<口>.ts`）だけを知り、run のパスや列の位置（`shared/runs.ts`）も宣言（`local/experiments/`）も読まず、描き方（色、凡例、数式の書き方）と選んでいる状態だけを持つ。比べる物差し（Γ の許容幅 Δ）は宣言（`local/experiments/config/measures.json`）が持ち、宣言の写し `plans.json` で API に渡る。見せ方の線（時刻まで合うとみなす Γ の線）は API（`remote/read/experiments.ts`）が持つ。`shared/` に置くのは両方が使う形だけで、宣言の形（`Series`・`ModelDecl`）は `local/experiments/schema/base.ts`、`Bench`・`Plan` は `local/experiments/schema/schema.ts` が持ち、その写しの形（`Plans`）だけを `shared/spec.ts` が持つ。
+- runs は生データ（波形と学習の書き出し、GPU の実測で使ったツールの出力をツールごとのファイルのまま）だけを持つ。波形から先の統計量（eFEL の特徴量から Γ と列ごとのまとめまで）も、どの列を比べるかの組み立ても、設定の表も、計算する機械の API が頼まれるたびに計算して組み、すぐ描ける形で返す（`remote/read/`）。使う側は口の型（口の一覧 `shared/api.ts` と、画面ごとの形 `shared/api/<口>.ts`）だけを知り、run のパスや列の位置（`shared/runs.ts`）も宣言（`local/experiments/`）も読まず、描き方（色、凡例、数式の書き方）と選んでいる状態だけを持つ。比べる物差し（Γ の許容幅 Δ）は API（`remote/read/lib/comparison.ts`）が、見せ方の線（時刻まで合うとみなす Γ の線）は API（`remote/read/experiments.ts`）が定数で持つ。`shared/` に置くのは両方が使う形だけで、宣言の形（`Series`・`ModelDecl`）は `local/experiments/schema/base.ts`、`Bench`・`Plan` は `local/experiments/schema/schema.ts` が持ち、その写しの形（`Plans`）だけを `shared/spec.ts` が持つ。
 
 | 渡るもの | 書く側 | 読む側 |
 | --- | --- | --- |

@@ -4871,8 +4871,5 @@
       "benches": [],
       "declared": "learners: [ae-sindy-d5]\ntrain:\n  input:\n    spec:\n      target: traub19\n      current_params: {duration: 1000}\ngroupings: [m+h+n+a+b+c]\ninputs:\n  - sweep:\n      value: [0, 2.5, 5, 7.5, 10]\n    input:\n      spec: {target: traub19}\n"
     }
-  ],
-  "measures": {
-    "coincidence_window": 2
-  }
+  ]
 }

@@ -1,6 +1,6 @@
 // 基準のファイル。resolved/ の spec と同じ形の JSON を、resolved/ の置き場と同じ名前で置き、実験はそこからの差分で書く（実験群は schema.ts）。resolve が埋める欄（format・device・ハッシュで指す欄・群のゲート、学習器の cell・form）は null で置く。
 // config/models.json はモデル 1 つ（models/。細胞と形の正本）、config/parts.json は学習器 1 つ（parts/。群のゲートは群分けが、学習の入力は学習の電流が決める）、
-// config/sim.json は評価の系列 1 本（sim/<系列>/<モデル>/。電流 input.spec と置き換える区画 model.replace_targets）、config/sim.fit.json は学習の系列 1 本（sim/fit.<系列>/）、config/measures.json は比べる物差し。基準はそれぞれ 1 つだけで、どの指し方もそこからの差分。
+// config/sim.json は評価の系列 1 本（sim/<系列>/<モデル>/。電流 input.spec と置き換える区画 model.replace_targets）、config/sim.fit.json は学習の系列 1 本（sim/fit.<系列>/）。基準はそれぞれ 1 つだけで、どの指し方もそこからの差分。
 // 差分は JSON Merge Patch（RFC 7386：オブジェクトは欄ごとに重ね、null はその欄を消し、ほかは置き換える。そのため null という値は差分で書けない）で順に当て、当てた結果を送る形の型で確かめる（書ける欄は送る形が決める）。
 // 学習器は名前（learnerDiff の文法）が宣言そのもので、系列は差分から名前を付ける（seriesName）。掃引（どの電流パラメータをどの値で振るか）は送る形に無く、系列の指し方 `{ sweep, ...差分 }` だけが持つ。
 // テスト専用のモデルは隣の test-models.ts が持つ。形は ../../../shared/spec.ts。綴りの確かめはここと、pytest が Python のドメインに当てて見る（remote/tests/test_surrogate.py）。
@@ -62,13 +62,6 @@ function shown(diff: Patch, commons: Patch[]): string {
   const all = [diff, ...commons].filter(p => Object.keys(p).length > 0);
   return all.length === 0 ? '' : ` に差分 ${all.map(p => JSON.stringify(p)).join(' → ')}`;
 }
-
-/** 置き換えたモデルを元のモデルと比べる物差し。coincidence_window は Γ の許容幅 Δ [ms]（2026-10-27 に決めた値）で、API の series に頼み方で渡す。 */
-export const MEASURES = parsed(
-  z.strictObject({ coincidence_window: z.number().positive() }),
-  'config/measures.json',
-  config('measures.json'),
-);
 
 // ---- 学習器とモデル
 

@@ -2,10 +2,19 @@
 // 系列の掃引の点は 1 点が入力 1 本（runs/inputs/<点の入力>/）で、点の並びは宣言の順（shared/spec.ts の pointsOf）。
 // 返すのは、点ごとの電流と電位の線、原系との指標と発火、頼めば 1 組の潜在空間（原系は列の圧縮器で写した projected/）と、元のモデルの全区画の膜電位・内部電流・ゲート。
 import type { Line } from '../../shared/api/common.ts';
-import type { ColumnView, InputView, InputsReply, InputsRequest, PairCompare, VoltageLine, WholeWaves } from '../../shared/api/inputs.ts';
+import type {
+  ColumnView,
+  InputView,
+  InputsReply,
+  InputsRequest,
+  PairCompare,
+  VoltageLine,
+  WholeWaves,
+} from '../../shared/api/inputs.ts';
 import { RUN, type WaveMeta, compArray, currentArray, gatesOf, internalArray } from '../../shared/runs.ts';
 import { type ExperimentStatus, type PlanEntry, type PointRun, type RunStatus, pointsOf } from '../../shared/spec.ts';
 import { experimentStatus } from '../run/status.ts';
+import { COINCIDENCE_WINDOW } from './lib/comparison.ts';
 import { type Context, modelOf, planOf, plans, reducedOf, stimulusOf } from './lib/context.ts';
 import { criteriaOf } from './lib/physics.ts';
 import { type Span, WAVE, isFraction, line, spanOf, wavesOf } from './lib/waves.ts';
@@ -143,7 +152,7 @@ export function inputs(ctx: Context, request: InputsRequest): InputsReply {
     originals: originals.map(o => o.id),
     columns: Object.fromEntries(columns.map(c => [c.model, c.runs])),
     comp,
-    delta: all.measures.coincidence_window,
+    delta: COINCIDENCE_WINDOW,
     values: input.values,
   });
   const metas = originals.map(o => wavesOf(ctx, o.id));

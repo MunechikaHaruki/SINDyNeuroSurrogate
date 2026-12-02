@@ -1,11 +1,14 @@
 // 比べ。run は生データ（波形）だけを持つので、波形から先の量は全部ここが頼まれるたびに純粋関数で計算する：
 // 波形 1 本の特徴量（eFEL・0 mV の上向きの横切り・山の平均の形・発散）、原系と置き換えた列の点ごとの指標（rmse・mae、ISI の統計、周期の差、形の相関、横切りで数えた差、
 // coincidence factor Γ）と、列ごとのまとめ（発火の始まり）。eFEL は Python（neurosurrogate/spikes.py）を子プロセスで起こし、波形を標準入力で渡す。
-// 物差しの値（Γ の許容幅 Δ）は手元が頼み方で渡す。run は書き換わらないので、特徴量は run・区画ごとに、答えは頼み方ごとに覚えておく。
+// 物差しの値（Γ の許容幅 Δ）は COINCIDENCE_WINDOW。run は書き換わらないので、特徴量は run・区画ごとに、答えは頼み方ごとに覚えておく。
 import type { Coincidence, ColumnSummary, SpikeTrain } from '../../../shared/api/inputs.ts';
 import { type CompressorJson, type DecodeJson, RUN, type WaveMeta, compArray } from '../../../shared/runs.ts';
 import { PROJECT, PYTHON } from '../../run/places.ts';
 import type { RunFiles } from './waves.ts';
+
+/** Γ で発火が一致したとみなす許容幅 Δ [ms]（2026-10-27 に決めた値）。 */
+export const COINCIDENCE_WINDOW = 2;
 
 /** 1 ペア（原系, 置換系）の 1 区画の指標。rows は両方にある指標の [原系, 置換系]、scalars は比べて決まる指標。null は値が無い（nan）。答えには出さず、発散と Γ のまとめに使う。 */
 export type PairMetrics = {

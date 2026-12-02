@@ -121,7 +121,6 @@ const PLANS: Plans = {
       declared: 'learners: [m]\n',
     },
   ],
-  measures: { coincidence_window: 2 },
 };
 
 /** ファイルを書く（ディレクトリも作る）。 */
@@ -273,7 +272,13 @@ async function post<T>(op: string, body: unknown): Promise<{ status: number; rep
 }
 
 /** model の画面の学習器（その学習器の run を回し終えているはず）。 */
-async function learnerOf(body: { experiment: string; model: string; part: string; comps?: string[]; window?: [number, number] }): Promise<Learner> {
+async function learnerOf(body: {
+  experiment: string;
+  model: string;
+  part: string;
+  comps?: string[];
+  window?: [number, number];
+}): Promise<Learner> {
   const { reply } = await post<ModelReply>('model', body);
   if (!reply.learner) throw new Error(`${body.part} の学習器が無い`);
   return reply.learner;
@@ -342,7 +347,13 @@ test('a swept input lines up one run per point in the declared order, and compar
 
 test('the model screen gives how the model is built, the op cost and, unless asked for another, its first learner', async () => {
   const { reply } = await post<ModelReply>('model', { experiment: 'e', model: 'm' });
-  expect(reply.model).toMatchObject({ model: 'm', cell: 'HodgkinHuxley', form: 'hybrid', absorbed: [], run: { state: 'done' } });
+  expect(reply.model).toMatchObject({
+    model: 'm',
+    cell: 'HodgkinHuxley',
+    form: 'hybrid',
+    absorbed: [],
+    run: { state: 'done' },
+  });
   expect(reply.model.parts).toHaveLength(1);
   expect(reply.model.cost?.find(r => r.op === 'mul')).toEqual({ op: 'mul', surrogate: 2, original: 5, diff: -3 });
   expect(reply.learner?.run).toBe(dirOf(PART));
@@ -376,7 +387,9 @@ test('an input gives one pair in latent space, with the original projected, and 
 test('the model screen reads its learner by declared name, with the training trail in gate space', async () => {
   const view = (await post<ExperimentView>('experiment', { experiment: 'e' })).reply;
   const name = view.models[0].parts[0];
-  const part = { reply: await learnerOf({ experiment: 'e', model: 'm', part: name, comps: ['soma'], window: [10, 50] }) };
+  const part = {
+    reply: await learnerOf({ experiment: 'e', model: 'm', part: name, comps: ['soma'], window: [10, 50] }),
+  };
   expect(part.reply.setup.find(r => r.label === '群のゲート')?.value).toBe('H');
   expect(part.reply.setup.find(r => r.label === '圧縮器')?.value).toBe('pca');
   const reply = part.reply;
@@ -392,7 +405,10 @@ test('the model screen reads its learner by declared name, with the training tra
   expect(reply.dataset?.voltage[0].points.every(p => p.x >= 10 && p.x <= 50)).toBe(true);
   expect(reply.training?.chosen).toBe(false);
   expect(reply.training?.duration).toBe(N * DT);
-  expect(reply.io).toEqual({ compressor: { from: ['h'], to: ['h.z1'] }, rhs: { state: ['h.z1'], given: ['V'], target: ['dh.z1/dt'] } });
+  expect(reply.io).toEqual({
+    compressor: { from: ['h'], to: ['h.z1'] },
+    rhs: { state: ['h.z1'], given: ['V'], target: ['dh.z1/dt'] },
+  });
   // 元のゲートの言葉で：z∞ を decode の曲線で戻したゲートと、z の時定数を、元のゲート（区画の型の式）と並べる
   const [gate] = reply.field?.gates ?? [];
   expect(gate.gate).toBe('H');
@@ -441,7 +457,12 @@ test('a KAM learner is a part with no training input: its model has no training 
 });
 
 test('a KAM pair gives the equivalent potentials of the original gates on the same mV axis as the replaced ψ (Kepler 1992 fig. 2)', async () => {
-  const { reply } = await post<InputsReply>('inputs', { experiment: 'k', input: 's', waves: false, pair: { model: 'n', point: 0 } });
+  const { reply } = await post<InputsReply>('inputs', {
+    experiment: 'k',
+    input: 's',
+    waves: false,
+    pair: { model: 'n', point: 0 },
+  });
   if (reply.pair?.family !== 'kam') throw new Error('KAM の 1 組のはず');
   expect(reply.pair.voltage.length).toBeGreaterThan(0);
   const [group] = reply.pair.groups;

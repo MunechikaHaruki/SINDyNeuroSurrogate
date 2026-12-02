@@ -4,6 +4,7 @@ import type { ExperimentView, Experiments, NamedRun, Progress, Rerun, RunKind } 
 import type { ExperimentStatus, IndexEntry, PlanEntry, State } from '../../shared/spec.ts';
 import { scan } from '../run/places.ts';
 import { experimentStatus } from '../run/status.ts';
+import { COINCIDENCE_WINDOW } from './lib/comparison.ts';
 import { planOf, plans } from './lib/context.ts';
 
 /** Γ で「発火の時刻まで合う」とみなす線（見せ方の線で、比べ方の物差しではない）。 */
@@ -48,7 +49,7 @@ export function experiments(runs: string): Experiments {
     experiments: entries,
     running,
     runs: index.length,
-    measures: { coincidenceWindow: all.measures.coincidence_window, gammaLine: GAMMA_LINE },
+    measures: { coincidenceWindow: COINCIDENCE_WINDOW, gammaLine: GAMMA_LINE },
   };
 }
 
@@ -59,7 +60,12 @@ export function rerunCost(found: ExperimentStatus, index: IndexEntry[]): Rerun {
   for (const s of found.series) for (const p of s.points) ids.add(p.run.id);
   for (const p of found.pairs) for (const q of p.points) ids.add(q.run.id);
   for (const b of found.benches) ids.add(b.run.id);
-  const places: Rerun['places'] = { parts: { done: 0, total: 0 }, models: { done: 0, total: 0 }, inputs: { done: 0, total: 0 }, bench: { done: 0, total: 0 } };
+  const places: Rerun['places'] = {
+    parts: { done: 0, total: 0 },
+    models: { done: 0, total: 0 },
+    inputs: { done: 0, total: 0 },
+    bench: { done: 0, total: 0 },
+  };
   const elapsed = new Map(index.map(r => [r.id, r.elapsed]));
   let seconds = 0;
   for (const id of ids) {

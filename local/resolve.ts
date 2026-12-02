@@ -11,7 +11,7 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { MEASURES, TESTS, trainSeries, type ModelDecl, type Series } from './experiments/schema/base.ts';
+import { TESTS, trainSeries, type ModelDecl, type Series } from './experiments/schema/base.ts';
 import { EXPERIMENTS } from './experiments/schema/experiments.ts';
 import { hashOf, inputKey } from '../shared/hash.ts';
 import { FORMATS, pointsOf, type Device, type Group, type Input, type Plans, type Spec } from '../shared/spec.ts';
@@ -143,12 +143,9 @@ function testConfigs(): Record<string, ModelDecl['config']> {
   return Object.fromEntries(Object.entries(TESTS).map(([name, train]) => [name, train.config]));
 }
 
-/** 宣言の写し。実験を宣言の順に、比べ方の物差しと一緒に。 */
+/** 宣言の写し。実験を宣言の順に。 */
 export function plans(): Plans {
-  return {
-    experiments: EXPERIMENTS,
-    measures: MEASURES,
-  };
+  return { experiments: EXPERIMENTS };
 }
 
 /** 全部の実験の、送る spec.json と、テスト専用の学習（tests.json）と、宣言の写し（plans.json）。 */
@@ -202,8 +199,7 @@ function main([name]: string[]): void {
       [
         `テスト: ${Object.keys(TESTS).join(' ')}`,
         ...EXPERIMENTS.map(
-          e =>
-            `${e.id}: モデル ${e.models.map(m => m.name).join(' ')}／系列 ${Object.keys(e.series).join(' ')}`,
+          e => `${e.id}: モデル ${e.models.map(m => m.name).join(' ')}／系列 ${Object.keys(e.series).join(' ')}`,
         ),
       ].join('\n'),
     );

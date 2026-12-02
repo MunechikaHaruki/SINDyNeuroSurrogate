@@ -318,28 +318,29 @@
         {@const counts = [...new Set(scores.columns.map(c => c.reduced))].sort((x, y) => x - y)}
         {@const shownCounts = thinning.reduced ?? counts}
         <div class="flex w-full flex-wrap items-end gap-x-6 gap-y-3">
-        <label class="control"
-          ><span>掃引の全部の点で Γ ≥ <output class="whitespace-nowrap">{thinning.gamma <= -1 ? '間引かない' : thinning.gamma.toFixed(2)}</output></span>
-          <input type="range" min="-1" max="1" step="0.05" bind:value={thinning.gamma} /></label
-        >
-        <label class="control"
-          ><span>KAM の式(10)の左辺 ≤ <output class="whitespace-nowrap">{c >= top ? '間引かない' : c.toFixed(2)}</output></span>
-          <input type="range" min="0" max={top} step="0.01" value={c} oninput={e => (thinning.criterion = Number(e.currentTarget.value))} /></label
-        >
-        <fieldset class="control">
-          <legend>減らした状態の数</legend>
-          <div>
-            {#each counts as n (n)}
-              <label><input type="checkbox" checked={shownCounts.includes(n)} onchange={e => (thinning.reduced = toggleAll(shownCounts, [n], e.currentTarget.checked))} />{n}</label>
-            {/each}
-          </div>
-        </fieldset>
+          <label class="control"
+            ><span>掃引の全部の点で Γ ≥ <output class="whitespace-nowrap">{thinning.gamma <= -1 ? '間引かない' : thinning.gamma.toFixed(2)}</output></span>
+            <input type="range" min="-1" max="1" step="0.05" bind:value={thinning.gamma} /></label
+          >
+          <label class="control"
+            ><span>KAM の式(10)の左辺 ≤ <output class="whitespace-nowrap">{c >= top ? '間引かない' : c.toFixed(2)}</output></span>
+            <input type="range" min="0" max={top} step="0.01" value={c} oninput={e => (thinning.criterion = Number(e.currentTarget.value))} /></label
+          >
+          <fieldset class="control">
+            <legend>減らした状態の数</legend>
+            <div>
+              {#each counts as n (n)}
+                <label><input type="checkbox" checked={shownCounts.includes(n)} onchange={e => (thinning.reduced = toggleAll(shownCounts, [n], e.currentTarget.checked))} />{n}</label>
+              {/each}
+            </div>
+          </fieldset>
         </div>
       {/if}
       {#if pickable.length > 0}
         <div class="flex w-full flex-wrap items-start gap-x-6 gap-y-3">{@render picker(choose(pickable, overlayPicked), '下で重ねるモデル', models => (overlayPicked = models))}</div>
         <label class="control w-full"
-          ><span>下で詳しく見るモデル（1 組・model）</span> <select value={pairModel} onchange={e => (chosen = e.currentTarget.value)}>
+          ><span>下で詳しく見るモデル（1 組・model）</span>
+          <select value={pairModel} onchange={e => (chosen = e.currentTarget.value)}>
             {#each overlay as model (model)}<option value={model}>{model}</option>{/each}
           </select></label
         >
@@ -385,7 +386,7 @@
       ></div>
     {/if}
     {#snippet info()}
-      <p>物差しは、発火が一致したとみなす幅 Δ = ±{measures.coincidenceWindow} ms（宣言の config/measures.json）と、発火の時刻まで合うとみなす線 Γ ≥ {measures.gammaLine}。</p>
+      <p>物差しは、発火が一致したとみなす幅 Δ = ±{measures.coincidenceWindow} ms と、発火の時刻まで合うとみなす線 Γ ≥ {measures.gammaLine}。</p>
       <p>行が回し終えたモデル（宣言の順）、列が掃引の値で、マスの色と数字が Γ。Γ の上限は 1 で、色は −1〜1 に固定し（青が 1、白が 0 で偶然と同じ、赤が負）、Γ の目安以上の数字を太字にする。決まらないマスは灰色の「—」。モデルを選ぶ操作はこのカードにまとめる。モデルの名前かマスを押すと、そのモデルを下で重ねるモデルに足す（選んでいれば外す）。足したときは下で詳しく見るモデルにもする。下で重ねるモデルと詳しく見るモデルは、当てた条件で残ったモデルからだけ選ぶ（外れたモデルは下の図からも消える）。名前の頭の ● は重ねているモデル、◉ は詳しく見ているモデル。</p>
       <p>操作欄の条件は動かしただけでは当たらず、当てると外れる行に ✕、戻る行に ＋ を付けて薄く描く。「条件を当てる」で実際に間引き、「操作欄を戻す」で今当てている条件に操作欄を戻す。既定は Γ ≥ 0 を当てた状態。Γ のスライダーは、掃引の全部の点で Γ が値以上のモデルだけを残す（左端は間引かない）。どちらも発火しない点は満たすとみなし、モデルが発散した点は満たさない。減らした状態の数のチェックは、その数のモデルだけを出す（群ごとのゲートの数から潜在の本数を引いて足し、膜電位へ吸収したゲートの数を加えたもの）。KAM の式(10)のスライダーは（右端は間引かない）、群分けの式(10)の左辺（Kepler 1992。群の緩和の速さ k_i の重み付き平均からの各ゲートのずれの最大を、速さの和で割ったもの。群が複数あれば最大）が値以下のモデルだけを残す。式(10)は群分けだけで決まり、仕方に依らない。</p>
     {/snippet}
@@ -407,7 +408,7 @@
         >
       {/snippet}
       {#if labels.length > 1}<div {@attach plot(() => seriesLegend(labels))}></div>{/if}
-      <div {@attach plot(size => stimulusChart(size, { traces: [currents[k]], xDomain: [0, r.input.duration], yDomain: valueExtent(currents), yLabel: r.input.unit ? `I (${r.input.unit})` : "I", guides }))}></div>
+      <div {@attach plot(size => stimulusChart(size, { traces: [currents[k]], xDomain: [0, r.input.duration], yDomain: valueExtent(currents), yLabel: r.input.unit ? `I (${r.input.unit})` : 'I', guides }))}></div>
       <div {@attach plot(size => responseChart({ width: size.width, height: VOLTAGE_HEIGHT }, { traces: voltages[k], labels, xDomain: [0, r.input.duration], yDomain: valueExtent(voltages.filter((_, p) => !r.points[p].lost).flat()), xLabel: '時間 (ms)', yLabel: 'V (mV)', guides }))}></div>
       {@const trains = trainsAt(r, k)}
       {@const marks = trains.flatMap(t => t.train.times.map((time, index) => ({ label: t.label, index, t: time })))}
@@ -485,35 +486,35 @@
     {/snippet}
     <figure>
       <figcaption>注入電流 <small>{r.input.spec.stim ?? 'soma'} に注入</small></figcaption>
-      <div {@attach plot(size => lineChart(size, { traces: [currents[k]], xDomain: [0, r.input.duration], xLabel: '時間 (ms)', yLabel: r.input.unit ? `I (${r.input.unit})` : "I" }))}></div>
+      <div {@attach plot(size => lineChart(size, { traces: [currents[k]], xDomain: [0, r.input.duration], xLabel: '時間 (ms)', yLabel: r.input.unit ? `I (${r.input.unit})` : 'I' }))}></div>
     </figure>
-      {@const w = typeof detail === 'object' ? detail.whole : null}
-      {#if comps.length === 0}
-        <p class="note">出す区画を選ぶと出る。</p>
-      {:else if !w}
-        <p class="note">{typeof detail === 'string' ? `読めなかった：${detail}` : '波形を読んでいる。'}</p>
-      {:else}
+    {@const w = typeof detail === 'object' ? detail.whole : null}
+    {#if comps.length === 0}
+      <p class="note">出す区画を選ぶと出る。</p>
+    {:else if !w}
+      <p class="note">{typeof detail === 'string' ? `読めなかった：${detail}` : '波形を読んでいる。'}</p>
+    {:else}
+      <figure>
+        <figcaption>膜電位 V <small>{r.input.points[k]}</small></figcaption>
+        <div {@attach plot(size => lineChart(size, { traces: w.voltage, xDomain: [0, r.input.duration], xLabel: '時間 (ms)', yLabel: '膜電位 (mV)' }))}></div>
+      </figure>
+      {#if w.internal.length > 0}
         <figure>
-          <figcaption>膜電位 V <small>{r.input.points[k]}</small></figcaption>
-          <div {@attach plot(size => lineChart(size, { traces: w.voltage, xDomain: [0, r.input.duration], xLabel: '時間 (ms)', yLabel: '膜電位 (mV)' }))}></div>
+          <figcaption>内部電流 I_internal <small>隣の区画との結合電流。刺激した区画は注入電流も含む</small></figcaption>
+          <div {@attach plot(size => lineChart(size, { traces: w.internal, xDomain: [0, r.input.duration], xLabel: '時間 (ms)', yLabel: 'I_internal (µA/cm²)' }))}></div>
         </figure>
-        {#if w.internal.length > 0}
-          <figure>
-            <figcaption>内部電流 I_internal <small>隣の区画との結合電流。刺激した区画は注入電流も含む</small></figcaption>
-            <div {@attach plot(size => lineChart(size, { traces: w.internal, xDomain: [0, r.input.duration], xLabel: '時間 (ms)', yLabel: 'I_internal (µA/cm²)' }))}></div>
-          </figure>
-        {/if}
-        <figure>
-          <figcaption>ゲート <small>開いている割合（0〜1）</small></figcaption>
-          <div {@attach plot(size => lineChart(size, { traces: w.gates, xDomain: [0, r.input.duration], xLabel: '時間 (ms)', yLabel: 'ゲート' }))}></div>
-        </figure>
-        {#each w.states as state (state.label)}
-          <figure>
-            <figcaption>{state.label} <small>ゲートでない状態（Traub の XI は Ca 濃度）</small></figcaption>
-            <div {@attach plot(size => lineChart(size, { traces: [state], xDomain: [0, r.input.duration], xLabel: '時間 (ms)', yLabel: state.label }))}></div>
-          </figure>
-        {/each}
       {/if}
+      <figure>
+        <figcaption>ゲート <small>開いている割合（0〜1）</small></figcaption>
+        <div {@attach plot(size => lineChart(size, { traces: w.gates, xDomain: [0, r.input.duration], xLabel: '時間 (ms)', yLabel: 'ゲート' }))}></div>
+      </figure>
+      {#each w.states as state (state.label)}
+        <figure>
+          <figcaption>{state.label} <small>ゲートでない状態（Traub の XI は Ca 濃度）</small></figcaption>
+          <div {@attach plot(size => lineChart(size, { traces: [state], xDomain: [0, r.input.duration], xLabel: '時間 (ms)', yLabel: state.label }))}></div>
+        </figure>
+      {/each}
+    {/if}
     {#snippet info()}
       <p>置き換える前の元の式のまま回した run の、区画ごとの値をそのまま描く。上の「入力と応答」の元のモデルの線と同じ run。学習の系列（fit. で始まる入力）では、これが学習器の学習データそのもので、学習した区画の群のゲートの軌道と膜電位が学習に使われる。</p>
       <p>内部電流は隣の区画との結合電流（注入した区画では注入電流も含む）。1 区画のネットでは隣が無いので注入電流だけになる。掃引の点は上のカードと共有する。</p>

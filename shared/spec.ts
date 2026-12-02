@@ -138,11 +138,10 @@ export type PlanEntry = {
 };
 /**
  * 宣言の写し（resolved/plans.json）。手元が宣言から書き、計算する機械が実験の画面の答え（設定、目次、並びの順）を組むのに読む。run の同一性には入らない。
- * experiments は宣言の順、measures は比べ方の物差し（Γ の許容幅 Δ [ms]）。
+ * experiments は宣言の順。
  */
 export type Plans = {
   experiments: PlanEntry[];
-  measures: { coincidence_window: number };
 };
 
 /** 回した環境（run.py が meta.json に書く。同一性に入らない）。code と image は段取りが渡した版。 */
@@ -187,4 +186,3 @@ export type ExperimentStatus = {
   pairs: { series: string; model: string; state: State; points: PointRun[] }[];
   benches: { bench: string; state: State; run: RunStatus }[];
 };
-
