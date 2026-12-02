@@ -2,7 +2,7 @@
 // config/models.json はモデル 1 つ（models/。細胞と形の正本）、config/parts.json は学習器 1 つ（parts/。群のゲートは群分けが、学習の入力は学習の電流が決める）、
 // config/sim.json は評価の系列 1 本（sim/<系列>/<モデル>/。電流 input.spec と置き換える区画 model.replace_targets）、config/sim.fit.json は学習の系列 1 本（sim/fit.<系列>/）。基準はそれぞれ 1 つだけで、どの指し方もそこからの差分。
 // 差分は JSON Merge Patch（RFC 7386：オブジェクトは欄ごとに重ね、null はその欄を消し、ほかは置き換える。そのため null という値は差分で書けない）で順に当て、当てた結果を送る形の型で確かめる（書ける欄は送る形が決める）。
-// 学習器は名前（learnerDiff の文法）が宣言そのもので、系列は差分から名前を付ける（seriesName）。掃引（どの電流パラメータをどの値で振るか）は送る形に無く、系列の指し方 `{ sweep, ...差分 }` だけが持つ。
+// 学習器とモデルは上書きの中身から名前を付け（learnerName）、系列も差分から名前を付ける（seriesName）。掃引（どの電流パラメータをどの値で振るか）は送る形に無く、系列の指し方 `{ sweep, ...差分 }` だけが持つ。
 // テスト専用のモデルは隣の test-models.ts が持つ。形は ../../../shared/spec.ts。綴りの確かめはここと、pytest が Python のドメインに当てて見る（remote/tests/test_surrogate.py）。
 import { readFileSync } from 'node:fs';
 import { z } from 'zod';
@@ -77,7 +77,7 @@ type Sim = z.infer<typeof SimSpec>;
 /** resolve が埋める欄。基準では null。 */
 const FILLED = z.null();
 
-/** モデル 1 つの基準の形（config/models.json。resolved/ の models/ の spec の形）。absorbed は膜電位へ吸収するゲート（大文字の状態の名前、`["M"]`）で、学習器の名前が足す。 */
+/** モデル 1 つの基準の形（config/models.json。resolved/ の models/ の spec の形）。absorbed は膜電位へ吸収するゲート（大文字の状態の名前、`["M"]`）。 */
 const ModelsFile = z
   .strictObject({
     format: FILLED,
@@ -137,7 +137,8 @@ const FIT = config('sim.fit.json');
 /** 学習の系列で置き換える区画（sim.fit.json の model.replace_targets）。 */
 const TRAIN_REPLACE = parsed(FitFile, 'config/sim.fit.json', FIT).model.replace_targets;
 
-/** 学習器を値にする。parts.json に差分 parts を、sim.fit.json に学習の電流への差分 train を、models.json に差分 models を当てて形を確かめる。where は誤りの文に出す場所、label は学習器の名前。 */
+/** 学習器を値にする。parts.json に差分 parts を、sim.fit.json に学習の電流への差分 train を、models.json に差分 models を当てて形を確かめる。where は誤りの文に出す場所、label は学習器を指す語。
+ * 圧縮器と右辺の組み合わせもここで確かめる：KAM は両方が kam、UDE は AE と一緒に学習するので圧縮器は ae、SINDy でない右辺は項ライブラリを持たない。 */
 export function partOf(parts: Patch, train: Patch[] = [], where = '', label = '基準', models: Patch = {}): Part {
   const at = `${where}学習器 ${label}`;
   const model = parsed(ModelsFile, `${at} のモデル${shown(models, [])}`, patched(MODELS, models));
@@ -146,38 +147,34 @@ export function partOf(parts: Patch, train: Patch[] = [], where = '', label = '�
   if (fit.model.replace_targets.join('+') !== TRAIN_REPLACE.join('+'))
     throw new Error(`${at}：学習の系列の置き換える区画は config/sim.fit.json で決める`);
   const { gates: _, ...group } = part.group;
+  if ((group.compressor === 'kam') !== (group.rhs === 'kam'))
+    throw new Error(`${at}：KAM は compressor と rhs の両方を kam にする`);
+  if (group.rhs === 'ude' && group.compressor !== 'ae')
+    throw new Error(`${at}：UDE は AE を一緒に学習するので compressor は ae`);
+  if (group.rhs !== 'sindy' && group.rhs_params.library_specs !== undefined)
+    throw new Error(`${at}：rhs ${group.rhs} は項ライブラリを持たない（rhs_params.library_specs を null で消す）`);
   const { cell, form, absorbed } = model;
   return { cell, form, group, train_comp: part.train_comp, data: fit.input.spec, ...(absorbed ? { absorbed } : {}) };
 }
 
-const COMPRESSORS = ['pca', 'ae', 'kam'] as const;
-const RHS = ['sindy', 'ude', 'kam'] as const;
+/** モデルの上書き 1 つ（実験の models の 1 行）。models.json への差分で、parts は parts.json への差分（群分けの群ごとに同じものを並べる）。 */
+export const ModelPatch = z.looseObject({ parts: Patch.optional() });
+export type ModelPatch = z.infer<typeof ModelPatch>;
 
-/** 学習器の名前（`<圧縮器>-<右辺>[-d<潜在>][-absorb-<ゲート>]`、圧縮器と右辺が同じなら 1 語。例 kam、kam-absorb-m、pca-sindy、ae-sindy-d5）を、parts.json への差分 parts と models.json への差分 models（吸収するゲート）にする。
- * 名前が宣言そのもので、名前に出ない設定は書けない。文法に合わないか、書き方が一通りでなければ投げる。 */
-export function learnerDiff(name: string): { parts: Patch; models: Patch } {
-  const match = /^([a-z]+)(?:-([a-z]+))?(?:-d(\d+))?(?:-absorb-([a-z](?:\+[a-z])*))?$/.exec(name);
-  const [, compressor, rhs = compressor, d, absorbed] = match ?? [];
-  if (!COMPRESSORS.includes(compressor as never) || !RHS.includes(rhs as never))
-    throw new Error(
-      `学習器 ${name} は <圧縮器>-<右辺>[-d<潜在>][-absorb-<ゲート>] でない（圧縮器 ${COMPRESSORS.join('・')}、右辺 ${RHS.join('・')}）`,
-    );
-  if ((compressor === 'kam') !== (rhs === 'kam'))
-    throw new Error(`学習器 ${name}：KAM は圧縮器と右辺の両方が kam（kam と書く）`);
-  if (rhs === 'ude' && compressor !== 'ae')
-    throw new Error(`学習器 ${name}：UDE は AE を一緒に学習するので圧縮器は ae`);
-  const group: Patch = { compressor, rhs };
-  if (rhs !== 'sindy') group.rhs_params = { library_specs: null };
-  if (d !== undefined) group.d = Number(d);
-  const canonical = `${compressor === rhs ? compressor : `${compressor}-${rhs}`}${d !== undefined && d !== '1' ? `-d${d}` : ''}${absorbed ? `-absorb-${absorbed}` : ''}`;
-  if (canonical !== name) throw new Error(`学習器 ${name} は ${canonical} と書く`);
-  return { parts: { group }, models: absorbed ? { absorbed: absorbed.split('+').map(g => g.toUpperCase()) } : {} };
+/** モデルの上書きを学習器の値にする。train は学習の系列（sim.fit.json）への差分（実験の sim.fit）。 */
+export function learnerOf(entry: ModelPatch, train: Patch[] = [], where = ''): Part {
+  const { parts = {}, ...models } = entry;
+  return partOf(parts, train, where, JSON.stringify(entry), models);
 }
 
-/** 名前の学習器を値にする。train は学習の系列（sim.fit.json）への差分（実験の train）。 */
-export function learnerOf(name: string, train: Patch[] = [], where = ''): Part {
-  const { parts, models } = learnerDiff(name);
-  return partOf(parts, train, where, name, models);
+/** 学習器の名前。中身から付ける：`<圧縮器>-<右辺>[-d<潜在>][-absorb-<ゲート>]`（圧縮器と右辺が同じなら 1 語、潜在が 1 なら d を省く。例 kam、kam-absorb-m、pca-sindy、ae-sindy-d5）。
+ * 名前に出ない設定（学習の長さ、項ライブラリなど）だけが違う学習器は同じ名前になり、実験の中で重なれば落ちる。 */
+export function learnerName(part: Part): string {
+  const { compressor, rhs, d } = part.group;
+  const method = compressor === rhs ? compressor : `${compressor}-${rhs}`;
+  const latent = d === 1 ? '' : `-d${d}`;
+  const absorbed = part.absorbed ? `-absorb-${part.absorbed.map(g => g.toLowerCase()).join('+')}` : '';
+  return `${method}${latent}${absorbed}`;
 }
 
 /** ゲートの群分けを全部並べる。2 つ以上のゲートを入れた群だけを、群の中は `+`、群の間は `_` でつないで名前にし（例 h+n_a+c）、全部が 1 つずつの分け方は除く。減らす状態の少ない順、同じなら名前の順。 */

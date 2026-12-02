@@ -1,9 +1,19 @@
 import { expect, test } from 'bun:test';
-import { TESTS, groupsOf, inputOf, learnerDiff, learnerOf, modelFrom, partOf } from './experiments/schema/base.ts';
+import { TESTS, groupsOf, inputOf, learnerName, learnerOf, modelFrom, partOf } from './experiments/schema/base.ts';
 import { hashOf, inputKey } from '../shared/hash.ts';
 import { pointsOf } from '../shared/spec.ts';
 import { modelSpec, partSpec, resolved, stale, simSpec, trainKey } from './resolve.ts';
 import { EXPERIMENTS, withTraining } from './experiments/schema/experiments.ts';
+
+/** 宣言の models の 1 行と同じ書き方の、モデルの上書き。 */
+const KAM_PART = { group: { compressor: 'kam', rhs: 'kam', rhs_params: { library_specs: null } } };
+const L = {
+  kam: { parts: KAM_PART },
+  'kam-absorb-m': { parts: KAM_PART, absorbed: ['M'] },
+  'pca-sindy': { parts: { group: { compressor: 'pca' } } },
+  'pca-sindy-d2': { parts: { group: { compressor: 'pca', d: 2 } } },
+  'ae-sindy': { parts: { group: { compressor: 'ae' } } },
+};
 
 test('the model hash does not depend on the order the config was written in', () => {
   const train = TESTS._test_hh_sindy;
@@ -19,10 +29,10 @@ test('the model hash does not depend on the order the config was written in', ()
 });
 
 test('a learner is shared by every model that has its group, whatever the other groups are', () => {
-  const alone = modelFrom('pca-sindy.h+n', learnerOf('pca-sindy'), 'h+n');
-  const paired = modelFrom('pca-sindy.h+n_a+c', learnerOf('pca-sindy'), 'h+n_a+c');
-  const absorbed = modelFrom('kam-absorb-m.h+n', learnerOf('kam-absorb-m'), 'h+n');
-  const kam = modelFrom('kam.h+n', learnerOf('kam'), 'h+n');
+  const alone = modelFrom('pca-sindy.h+n', learnerOf(L['pca-sindy']), 'h+n');
+  const paired = modelFrom('pca-sindy.h+n_a+c', learnerOf(L['pca-sindy']), 'h+n_a+c');
+  const absorbed = modelFrom('kam-absorb-m.h+n', learnerOf(L['kam-absorb-m']), 'h+n');
+  const kam = modelFrom('kam.h+n', learnerOf(L['kam']), 'h+n');
   expect(hashOf(partSpec(paired, paired.config.groups[0]))).toBe(hashOf(partSpec(alone, alone.config.groups[0])));
   expect(hashOf(modelSpec(absorbed))).not.toBe(hashOf(modelSpec(kam)));
   const model = modelSpec(paired);
@@ -31,14 +41,14 @@ test('a learner is shared by every model that has its group, whatever the other 
 });
 
 test('a KAM group is a learner with no training input, shared by every model that has the same group, and KAM is not mixed with trained learners', () => {
-  const kam = modelFrom('kam.h+n_a+c', learnerOf('kam'), 'h+n_a+c');
+  const kam = modelFrom('kam.h+n_a+c', learnerOf(L['kam']), 'h+n_a+c');
   const model = modelSpec(kam);
   if (model.kind !== 'model') throw new Error('model でない');
   expect(model.parts).toHaveLength(2);
   const part = partSpec(kam, kam.config.groups[0]);
   if (part.kind !== 'part') throw new Error('part でない');
   expect([part.input, part.train_comp, part.device]).toEqual([undefined, undefined, 'cpu']);
-  const alone = modelFrom('kam.h+n', learnerOf('kam'), 'h+n');
+  const alone = modelFrom('kam.h+n', learnerOf(L['kam']), 'h+n');
   expect(hashOf(partSpec(alone, alone.config.groups[0]))).toBe(hashOf(part));
   const plan = EXPERIMENTS.find(e => e.models.some(m => m.method === 'kam'))!;
   expect(Object.keys(resolved(plan)).some(path => path.startsWith(`${plan.id}/parts/kam.`))).toBe(true);
@@ -124,37 +134,35 @@ test('a model lays one learner over each group of a grouping', () => {
     ['H', 'N'],
     ['A', 'C'],
   ]);
-  const kam = modelFrom('kam.h+n_a+c', learnerOf('kam'), 'h+n_a+c').config;
+  const kam = modelFrom('kam.h+n_a+c', learnerOf(L['kam']), 'h+n_a+c').config;
   expect(kam.groups.map(g => [g.gates, g.compressor, g.rhs, g.d])).toEqual([
     [['H', 'N'], 'kam', 'kam', 1],
     [['A', 'C'], 'kam', 'kam', 1],
   ]);
   expect(
-    modelFrom('pca-sindy.h+n', learnerOf('pca-sindy'), 'h+n').config.groups[0].rhs_params.library_specs?.length,
+    modelFrom('pca-sindy.h+n', learnerOf(L['pca-sindy']), 'h+n').config.groups[0].rhs_params.library_specs?.length,
   ).toBeGreaterThan(0);
-  const pca = modelFrom('pca-sindy.h+n', learnerOf('pca-sindy'), 'h+n');
-  const ae = modelFrom('ae-sindy.h+n', learnerOf('ae-sindy'), 'h+n');
+  const pca = modelFrom('pca-sindy.h+n', learnerOf(L['pca-sindy']), 'h+n');
+  const ae = modelFrom('ae-sindy.h+n', learnerOf(L['ae-sindy']), 'h+n');
   expect(hashOf(modelSpec(pca))).not.toBe(hashOf(modelSpec(ae)));
   expect([
     partSpec(ae, ae.config.groups[0]).device,
     partSpec(TESTS._test_hh_ae, TESTS._test_hh_ae.config.groups[0]).device,
   ]).toEqual(['gpu', 'cpu']);
-  expect(modelFrom('d2', learnerOf('pca-sindy-d2'), 'h+n').config.groups[0].d).toBe(2);
+  expect(modelFrom('d2', learnerOf(L['pca-sindy-d2']), 'h+n').config.groups[0].d).toBe(2);
   expect(() => partOf({ group: { d: 'two' } })).toThrow();
   expect(() => groupsOf('h+n_a')).toThrow();
-  expect(modelFrom('kam-absorb-m.h+n', learnerOf('kam-absorb-m'), 'h+n').config.absorbed).toEqual(['M']);
-  expect('absorbed' in modelFrom('kam.h+n', learnerOf('kam'), 'h+n').config).toBe(false);
-  expect(() => modelFrom('kam-absorb-m.m+h', learnerOf('kam-absorb-m'), 'm+h')).toThrow();
+  expect(modelFrom('kam-absorb-m.h+n', learnerOf(L['kam-absorb-m']), 'h+n').config.absorbed).toEqual(['M']);
+  expect('absorbed' in modelFrom('kam.h+n', learnerOf(L['kam']), 'h+n').config).toBe(false);
+  expect(() => modelFrom('kam-absorb-m.m+h', learnerOf(L['kam-absorb-m']), 'm+h')).toThrow();
 });
 
-test('a learner is declared by its name, and a name has one spelling', () => {
-  expect(learnerDiff('kam').parts).toEqual({
-    group: { compressor: 'kam', rhs: 'kam', rhs_params: { library_specs: null } },
-  });
-  expect(learnerDiff('ae-sindy-d5').parts).toEqual({ group: { compressor: 'ae', rhs: 'sindy', d: 5 } });
-  expect(learnerDiff('kam-absorb-m+h').models.absorbed).toEqual(['M', 'H']);
-  for (const wrong of ['kam-kam', 'pca', 'ae-sindy-d1', 'sindy-pca', 'pca-sindy-x', 'ae-latent5-sindy'])
-    expect(() => learnerDiff(wrong)).toThrow();
+test('a learner is named from what it holds, and its compressor and right-hand side must fit together', () => {
+  for (const [name, entry] of Object.entries(L)) expect(learnerName(learnerOf(entry))).toBe(name);
+  expect(learnerName(learnerOf({ parts: { group: { compressor: 'ae', d: 5 } } }))).toBe('ae-sindy-d5');
+  expect(() => learnerOf({ parts: { group: { compressor: 'kam' } } })).toThrow(/KAM/);
+  expect(() => learnerOf({ parts: { group: { compressor: 'kam', rhs: 'kam' } } })).toThrow(/項ライブラリ/);
+  expect(() => learnerOf({ parts: { group: { rhs: 'ude', rhs_params: { library_specs: null } } } })).toThrow(/UDE/);
 });
 
 test('a series is named from what it holds: net with its compartment count, current with the values changed from the base, where it injects and what it replaces', () => {

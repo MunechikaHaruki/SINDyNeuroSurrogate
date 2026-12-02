@@ -25,7 +25,7 @@ export type Experiments = {
   measures: { coincidenceWindow: number; gammaLine: number };
 };
 
-/** 実験 1 つ。並びは宣言の順。models はモデルごとに学習した入力（学習の系列。inputs の一つ。学習しない KAM のモデルは null）と組んだ学習器の名前、pairs は入力 × モデルの評価、benches は GPU の実測。 */
+/** 実験 1 つ。並びは宣言の順。models はモデルごとに学習した入力（学習の系列。系列の一つ。学習しない KAM のモデルは null）と組んだ学習器の名前、pairs は入力 × モデルの評価、benches は GPU の実測。 */
 export type ExperimentView = {
   id: string;
   description: string;

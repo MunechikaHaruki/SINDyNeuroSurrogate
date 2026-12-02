@@ -4,13 +4,17 @@ import { build, plansOf } from './schema.ts';
 
 /** 系列の基準からの差分（宣言の YAML と同じ書き方）。名前は traub1-steady-in.soma-sub.soma と中身から付く。 */
 const STEADY = { sweep: { value: [0, 5] } };
+/** モデルの基準への差分（宣言の models の 1 行と同じ書き方）。 */
+const KAM = { parts: { group: { compressor: 'kam', rhs: 'kam', rhs_params: { library_specs: null } } } };
+const PCA = { parts: { group: { compressor: 'pca' } } };
+const PCA_D2 = { parts: { group: { compressor: 'pca', d: 2 } } };
 
-test('an experiment runs the product of its learners, groupings and inputs', () => {
+test('an experiment runs the product of its models, groupings and series', () => {
   const plan = build('test', 't', {
     description: 'd',
-    learners: ['kam', 'pca-sindy-d2'],
+    models: [KAM, PCA_D2],
     groupings: ['h+n', 'a+c'],
-    inputs: [STEADY],
+    sim: [STEADY],
   });
   expect(plan.pairs.map(p => `${p.model}×${p.series}`)).toEqual([
     'kam.h+n×traub1-steady-in.soma-sub.soma',
@@ -25,7 +29,7 @@ test('an experiment runs the product of its learners, groupings and inputs', () 
     ['pca-sindy-d2', 'a+c', 2],
   ]);
   expect(plan.series['traub1-steady-in.soma-sub.soma'].sweep).toEqual({ param: 'value', values: [0, 5] });
-  const single = build('test', 't', { description: 'd', learners: ['pca-sindy'], groupings: ['h+n'], inputs: [{}] });
+  const single = build('test', 't', { description: 'd', models: [PCA], groupings: ['h+n'], sim: [{}] });
   expect(single.series['traub1-steady-in.soma-sub.soma'].sweep).toBeNull();
 });
 
@@ -46,14 +50,17 @@ test('a diff is a JSON merge patch: objects merge field by field, null removes a
   expect(ude.group.rhs_params).toEqual({ epochs: 3 });
 });
 
-test("the experiment's train is laid over every learner's training current", () => {
+test("the experiment's sim.fit is laid over every learner's training current", () => {
   const plan = build('test', 't', {
     description: 'd',
-    learners: ['kam', 'pca-sindy'],
-    train: { input: { spec: { target: 'traub19', current_params: { duration: 1000, seed: 2 } } } },
+    models: [KAM, PCA],
+    'sim.fit': { input: { spec: { target: 'traub19', current_params: { duration: 1000, seed: 2 } } } },
     groupings: ['h+n'],
-    inputs: [STEADY],
+    sim: [STEADY],
   });
+  expect(() => build('test', 't', { description: 'd', models: [KAM, KAM], groupings: ['h+n'], sim: [STEADY] })).toThrow(
+    /二つ/,
+  );
   for (const m of plan.models)
     expect(m.config.data).toMatchObject({ target: 'traub19', current_params: { duration: 1000, seed: 2 } });
 });
@@ -77,18 +84,18 @@ test('a diff may only write what the sent shape has, and errors name where they 
 
 test('the declaration file lists whole experiments with a description in the written order, and anything else is refused', () => {
   const doc = (experiments: unknown) => [{ description: 'test' }, { experiments }];
-  const one = { description: 'd', learners: ['kam'], groupings: ['h+n'], inputs: [STEADY] };
+  const one = { description: 'd', models: [KAM], groupings: ['h+n'], sim: [STEADY] };
   expect(plansOf(doc({ b: one, a: one })).map(p => [p.id, p.description])).toEqual([
     ['b', 'd'],
     ['a', 'd'],
   ]);
   const wrong = [
     doc({}),
-    doc({ e: { learners: ['kam'], groupings: ['h+n'], inputs: [STEADY] } }),
+    doc({ e: { models: [KAM], groupings: ['h+n'], sim: [STEADY] } }),
     doc({ e: { ...one, description: '発火は 3 回' } }),
-    doc({ e: { description: 'd', learners: ['kam'], groupings: ['h+n'] } }),
+    doc({ e: { description: 'd', models: [KAM], groupings: ['h+n'] } }),
     doc({ e: { ...one, part: {} } }),
-    doc({ e: { ...one, learners: ['kam-sindy'] } }),
+    doc({ e: { ...one, models: [{ parts: { group: { compressor: 'kam', rhs: 'sindy' } } }] } }),
     [{ description: 'test' }, { groups: { g: { description: 'x', experiments: { e: one } } } }],
     [{ description: 'x', extra: 1 }, { experiments: { e: one } }],
   ];
@@ -98,9 +105,9 @@ test('the declaration file lists whole experiments with a description in the wri
 test('series that differ only in what they replace share the current, and series names are unique', () => {
   const plan = build('test', 't', {
     description: 'd',
-    learners: ['kam'],
+    models: [KAM],
     groupings: ['h+n'],
-    inputs: [
+    sim: [
       { input: { spec: { target: 'traub19' } } },
       { input: { spec: { target: 'traub19' } }, model: { replace_targets: ['c05', 'c07', 'soma', 'c09', 'c11'] } },
     ],
@@ -113,16 +120,16 @@ test('series that differ only in what they replace share the current, and series
     plan.series['traub19-steady-in.soma-sub.c05+c07+soma+c09+c11'].spec,
   );
   expect(() =>
-    build('test', 't', { description: 'd', learners: ['kam'], groupings: ['h+n'], inputs: [STEADY, STEADY] }),
+    build('test', 't', { description: 'd', models: [KAM], groupings: ['h+n'], sim: [STEADY, STEADY] }),
   ).toThrow(/二つ/);
 });
 
 test('a bench measures the original and every model on each of its series', () => {
   const plan = build('test', 't', {
     description: 'd',
-    learners: ['kam'],
+    models: [KAM],
     groupings: ['h+n'],
-    inputs: [STEADY],
+    sim: [STEADY],
     bench: { series: ['traub1-steady-in.soma-sub.soma'], cells: [1024], ncu: false },
   });
   expect(plan.benches.map(b => b.name)).toEqual([
@@ -131,6 +138,6 @@ test('a bench measures the original and every model on each of its series', () =
   ]);
   const missing = { series: ['nowhere'], cells: [1024] as [number], ncu: false };
   expect(() =>
-    build('test', 't', { description: 'd', learners: ['kam'], groupings: ['h+n'], inputs: [STEADY], bench: missing }),
+    build('test', 't', { description: 'd', models: [KAM], groupings: ['h+n'], sim: [STEADY], bench: missing }),
   ).toThrow();
 });
