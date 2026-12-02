@@ -15,13 +15,19 @@ export type BenchReply = {
     summary: BenchSummary[];
   }[];
 };
-/** 細胞の数 1 つの、ncu が測った 1 ステップの VRAM への書き込み（区画ごとのカーネルの和）。storeBytes は VRAM へ書いた量（ステップをまたいで持つ変数の量にあたる）、
- * spillBytes はレジスタに収まらず VRAM へ逃げた量。ncu はそれを出した ncu.csv の、計算に使う列（Kernel Name・Metric Name・Metric Value）だけを抜き出した全行。ncu で測っていなければどれも null。 */
+/** 細胞の数 1 つの、ncu が測った 1 ステップの VRAM への書き込み（区画ごとのカーネルの和）と、1 刻みのカーネルのコードの大きさ。storeBytes は VRAM へ書いた量（ステップをまたいで持つ変数の量にあたる）、
+ * spillBytes はレジスタに収まらず VRAM へ逃げた量。ncu はそれを出した ncu.csv の、計算に使う列（Kernel Name・Metric Name・Metric Value）だけを抜き出した全行。ncu で測っていなければどれも null。
+ * codeBytes・constBytes は全カーネルの機械語（.text）と定数（.nv.constant2）の大きさの和で、細胞の数によらず全細胞で 1 つを共有する。sections はそれを出した cuobjdump.txt の、計算に使う列（Name・Size）だけ。無ければ null。 */
 export type BenchSummary = {
   cells: number;
   storeBytes: number | null;
   spillBytes: number | null;
   ncu: NcuRow[] | null;
+  codeBytes: number | null;
+  constBytes: number | null;
+  sections: SectionRow[] | null;
 };
 /** ncu.csv の 1 行の、計算に使う列。 */
 export type NcuRow = { kernel: string; metric: string; value: number };
+/** cuobjdump.txt のセクションの表の 1 行の、計算に使う列（Size は 16 進を数にしたもの）。 */
+export type SectionRow = { name: string; bytes: number };

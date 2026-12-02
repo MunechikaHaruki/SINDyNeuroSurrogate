@@ -59,7 +59,8 @@ JSON の nan は null):
                頼まれるたびに波形から計算する
     bench      <細胞の数>/ に、bench.json (bench.py が自分で測った時間・状態の置き方・
                発火の回数)、jax.memory_stats.{placed,after}.json、nvidia-smi.{apps,gpu}.csv、
-               ncu.csv (`ncu` が真なら)。どれもツールの出力のままで、API の bench の口
+               ncu.csv (`ncu` が真なら)、ptxas.txt と cuobjdump.txt (1 刻みのカーネルの
+               コードと定数の大きさ)。どれもツールの出力のままで、API の bench の口
                (remote/read/bench.ts) もそのまま返す
 
     waves/meta.json           t0, dt, 点ごとの長さ n (sim は入力 1 本なので点 0 だけ),
@@ -116,7 +117,7 @@ from .surrogate.model import (
 
 # spec の種類ごとの形式の版。段取りが spec に入れる = 形式を変えたらその種類の鍵が変わる
 # (shared/spec.ts の FORMATS と揃える)
-_FORMATS = {"part": 25, "model": 15, "sim": 16, "bench": 12}
+_FORMATS = {"part": 25, "model": 15, "sim": 16, "bench": 13}
 _NOT_REPLACEABLE = 3
 _RUNNING = 4
 _CLAIM_GRACE = 60.0  # [s] 書きかけを作ってから pid を置くまでの猶予 (これより古く pid の無いものは残骸)

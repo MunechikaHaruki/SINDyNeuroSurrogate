@@ -120,10 +120,10 @@
 </Card>
 
 {#if reply && models.length > 0}
-  <Card kicker="表" title="1 ステップの VRAM への書き込み" moreLabel="ncu.csv の計算に使う列" subtitle={`系列 ${input} の、モデルと細胞の数ごとの、ncu が測った 1 ステップで VRAM へ書き込んだ量。`}>
+  <Card kicker="表" title="1 ステップの VRAM への書き込み" moreLabel="ncu.csv と cuobjdump.txt の計算に使う列" subtitle={`系列 ${input} の、モデルと細胞の数ごとの、ncu が測った 1 ステップで VRAM へ書き込んだ量。`}>
     <table>
       <thead>
-        <tr><th>モデル</th><th>細胞</th><th>書き込み量</th><th>レジスタスピル</th></tr>
+        <tr><th>モデル</th><th>細胞</th><th>書き込み量</th><th>レジスタスピル</th><th>カーネルのコード</th><th>カーネルの定数</th></tr>
       </thead>
       <tbody>
         {#each models as b (b.name)}
@@ -133,9 +133,11 @@
               <td>{row.cells.toLocaleString()}</td>
               <td>{bytes(row.storeBytes)}</td>
               <td>{bytes(row.spillBytes)}</td>
+              <td>{bytes(row.codeBytes)}</td>
+              <td>{bytes(row.constBytes)}</td>
             </tr>
           {:else}
-            <tr><td><span class="font-mono">{b.model ?? '元のモデル'}</span></td><td colspan="3">まだ回していない。</td></tr>
+            <tr><td><span class="font-mono">{b.model ?? '元のモデル'}</span></td><td colspan="5">まだ回していない。</td></tr>
           {/each}
         {/each}
       </tbody>
@@ -144,12 +146,23 @@
       {#each models as b (b.name)}
         {#each b.summary as row (row.cells)}
           {#if row.ncu}
-            <h3 class="font-mono">{b.model ?? '元のモデル'}・{row.cells.toLocaleString()} 細胞</h3>
+            <h3 class="font-mono">{b.model ?? '元のモデル'}・{row.cells.toLocaleString()} 細胞・ncu.csv</h3>
             <table>
               <thead><tr><th>Kernel Name</th><th>Metric Name</th><th>Metric Value</th></tr></thead>
               <tbody>
                 {#each row.ncu as line, i (i)}
                   <tr><td><span class="font-mono">{line.kernel}</span></td><td><span class="font-mono">{line.metric}</span></td><td>{line.value.toLocaleString()}</td></tr>
+                {/each}
+              </tbody>
+            </table>
+          {/if}
+          {#if row.sections}
+            <h3 class="font-mono">{b.model ?? '元のモデル'}・{row.cells.toLocaleString()} 細胞・cuobjdump.txt</h3>
+            <table>
+              <thead><tr><th>Name</th><th>Size</th></tr></thead>
+              <tbody>
+                {#each row.sections as section (section.name)}
+                  <tr><td><span class="font-mono">{section.name}</span></td><td>{section.bytes.toLocaleString()}</td></tr>
                 {/each}
               </tbody>
             </table>
@@ -160,6 +173,7 @@
     {#snippet info()}
       <p>元データは、上の生データの各細胞の数の <code>ncu.csv</code>。ncu は途中の 1 ステップを、区画ごとのカーネル（Kernel Name が step_comp00 など）に分けて、1 行に 1 つの指標で書いている。</p>
       <p>書き込み量は、Metric Name が <code>l1tex__t_bytes_pipe_lsu_mem_global_op_st.sum</code> の行の Metric Value を全カーネルで足したもの。レジスタスピルは、<code>l1tex__t_bytes_pipe_lsu_mem_local_op_st.sum</code>（書き）と <code>l1tex__t_bytes_pipe_lsu_mem_local_op_ld.sum</code>（読み）の行を同じように足したもの。区画が 1 つなら足さずにそのまま。</p>
+      <p>カーネルのコードと定数は、細胞の数ごとの <code>cuobjdump.txt</code> のセクションの表（Sections: の下）の、Name が <code>.text.step_comp…</code>（機械語）と <code>.nv.constant2.step_comp…</code>（コードに埋め込んだ定数）の行の Size（16 進）を全カーネルで足したもの。cuobjdump.txt と <code>ptxas.txt</code> は、XLA が書いた 1 刻みのカーネルの PTX を同じ版の ptxas でコンパイルし直したもの。モデルの係数はここに入り、細胞の数によらず全細胞で 1 つを共有する。</p>
       <p>持ち越す状態は毎ステップ書き戻すので、書き込み量がステップをまたいで持つ量にあたる。レジスタスピルは、レジスタに収まらず VRAM（local メモリ）へ逃げた量。</p>
     {/snippet}
   </Card>

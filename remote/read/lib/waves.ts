@@ -14,7 +14,7 @@ export type RunFiles = {
   column: (ref: ArrayRef) => Float64Array;
   /** run の中の .json。 */
   json: <T>(run: string, file: string) => T;
-  /** run の中の .json か .csv を、ファイルのままの文字で。無ければ null。 */
+  /** run の中の .json・.csv・.txt を、ファイルのままの文字で。無ければ null。 */
   text: (run: string, file: string) => string | null;
   /** run の中の dir の下のディレクトリの名前。 */
   dirs: (run: string, dir?: string) => string[];
@@ -75,7 +75,7 @@ export function runFiles(runs: string): RunFiles {
   }
 
   function text(run: string, file: string): string | null {
-    if (!file.endsWith('.json') && !file.endsWith('.csv')) throw new Error(`${run}/${file} は .json か .csv でない`);
+    if (!/\.(json|csv|txt)$/.test(file)) throw new Error(`${run}/${file} は .json・.csv・.txt でない`);
     const path = inRuns(run, file);
     return existsSync(path) ? readFileSync(path, 'utf8') : null;
   }

@@ -5,7 +5,9 @@
 spec は run.py の `bench` の spec (入力と、元のモデルか学習器を組んだモデル)。1 回の呼び出しで
 1 つの細胞の数だけを測り、自分で測ったもの (時間、状態の置き方、発火の回数) を JSON で
 標準出力に書く。`--out` を渡せば、使ったツールの出力を加工せずにそのディレクトリへ
-ツールごとのファイルで書く (JAX の memory_stats、nvidia-smi の CSV)。ncu の CSV は
+ツールごとのファイルで書く (JAX の memory_stats、nvidia-smi の CSV、1 刻みのカーネルの
+コードの大きさとして、XLA が書いた PTX を同じ版の ptxas でコンパイルし直した ptxas -v の報告と
+cuobjdump -elf のセクションの表)。ncu の CSV は
 ncu をかぶせる側 (`cache`) が同じディレクトリに書く。API の bench の口
 (remote/read/bench.ts) はこれらをそのまま返す。細胞の数ごとに別のプロセスで呼ぶのは、XLA の先取りを
 切って VRAM を細胞の数ごとに測るためと、Nsight Compute (ncu) をかぶせるため。`--once` は
@@ -27,6 +29,7 @@ import shutil
 import signal
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -67,6 +70,8 @@ SMI_APPS_FILE = "nvidia-smi.apps.csv"
 SMI_GPU_FILE = "nvidia-smi.gpu.csv"
 JAX_PLACED_FILE = "jax.memory_stats.placed.json"
 JAX_AFTER_FILE = "jax.memory_stats.after.json"
+PTXAS_FILE = "ptxas.txt"
+CUOBJDUMP_FILE = "cuobjdump.txt"
 
 
 def batch_input(
@@ -153,6 +158,45 @@ def _write_raw(out: Path, name: str, text: str | None) -> None:
         (out / name).write_text(text)
 
 
+def _dump_flags(dump: Path) -> str:
+    """XLA に、1 刻みのカーネルを含むモジュール (jit_fn) の PTX を dump へ書かせる旗。"""
+    flags = os.environ.get("XLA_FLAGS", "")
+    return f"{flags} --xla_dump_to={dump} --xla_dump_hlo_module_re=jit_fn".strip()
+
+
+def _ptxas() -> str:
+    """XLA と同じ版の ptxas (Python の依存の nvidia-cuda-nvcc)。無ければ PATH から。"""
+    try:
+        import nvidia.cuda_nvcc as nvcc  # type: ignore[import-not-found]  # noqa: PLC0415 (GPU のイメージにだけある)
+
+        found = Path(next(iter(nvcc.__path__))) / "bin" / "ptxas"
+        if found.exists():
+            return str(found)
+    except ImportError:
+        pass
+    return shutil.which("ptxas") or "ptxas"
+
+
+def kernel_code(dump: Path, arch: str, out: Path) -> None:
+    """XLA が書いた 1 刻みのカーネルの PTX を ptxas でコンパイルし直し、ptxas -v の報告
+    (レジスタ、定数の領域) と cuobjdump -elf のセクションの表 (コードの .text と定数の
+    .nv.constant2 の大きさ) を、加工せずにカーネルの順でつないで書く。"""
+    entries: dict[str, Path] = {}
+    for ptx in sorted(dump.glob("*.ptx")):
+        for line in ptx.read_text().splitlines():
+            if line.startswith(f".entry {KERNEL}") or line.startswith(f".visible .entry {KERNEL}"):
+                entries.setdefault(line.split()[-1].split("(")[0], ptx)
+    reports, tables = [], []
+    for name in sorted(entries):
+        cubin = dump / f"{name}.cubin"
+        command = [_ptxas(), f"-arch=sm_{arch}", "-v", "-o", str(cubin), str(entries[name])]
+        done = subprocess.run(command, capture_output=True, text=True, check=True)
+        reports.append(done.stdout + done.stderr)
+        tables.append(run_checked([shutil.which("cuobjdump") or "cuobjdump", "-elf", str(cubin)]))
+    _write_raw(out, PTXAS_FILE, "".join(reports))
+    _write_raw(out, CUOBJDUMP_FILE, "".join(tables))
+
+
 def measure(
     spec: dict, runs: Path, cells: int, out: Path | None = None, once: bool = False
 ) -> dict:
@@ -188,6 +232,9 @@ def measure(
     after = gpu.memory_stats()
     if out is not None:
         out.mkdir(parents=True, exist_ok=True)
+        dump = os.environ.get("SINDY_XLA_DUMP")
+        if dump is not None:
+            kernel_code(Path(dump), gpu.compute_capability.replace(".", ""), out)
         _write_raw(out, JAX_PLACED_FILE, None if placed is None else json.dumps(placed))
         _write_raw(out, JAX_AFTER_FILE, None if after is None else json.dumps(after))
         _write_raw(out, SMI_APPS_FILE, _smi("--query-compute-apps=pid,used_memory"))
@@ -284,6 +331,11 @@ def main(argv: list[str]) -> None:
     os.environ.setdefault("XLA_PYTHON_CLIENT_PREALLOCATE", "false")
     spec_path, runs, cells = Path(argv[0]), Path(argv[1]), int(argv[2])
     out = Path(argv[argv.index("--out") + 1]) if "--out" in argv else None
+    if out is not None and "--once" not in argv:
+        # JAX が GPU を起こす前に、カーネルの PTX を書かせる置き場を決める
+        dump = Path(tempfile.mkdtemp(prefix="xla-"))
+        os.environ["SINDY_XLA_DUMP"] = str(dump)
+        os.environ["XLA_FLAGS"] = _dump_flags(dump)
     spec = json.loads(spec_path.read_text())
     print(json.dumps(measure(spec, runs, cells, out=out, once="--once" in argv)))
 

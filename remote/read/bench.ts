@@ -7,7 +7,16 @@ import { type Context, planOf, plans } from './lib/context.ts';
 import { summaries } from './bench/summary.ts';
 
 /** 細胞の数ごとのディレクトリに置くファイル（書いたツールの順）。 */
-const FILES = [BENCH.own, BENCH.jaxPlaced, BENCH.jaxAfter, BENCH.smiApps, BENCH.smiGpu, BENCH.ncu];
+const FILES = [
+  BENCH.own,
+  BENCH.jaxPlaced,
+  BENCH.jaxAfter,
+  BENCH.smiApps,
+  BENCH.smiGpu,
+  BENCH.ncu,
+  BENCH.ptxas,
+  BENCH.cuobjdump,
+];
 
 /** 実験の GPU の実測の一覧。宣言の順に、系列とモデルと run と、済んでいればその生のファイル（細胞の数/ファイルの名前 → 中身。無いものは出さない）とまとめ。 */
 export function bench(ctx: Context, request: BenchRequest): BenchReply {

@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { ncuColumns, summaryOf } from './summary.ts';
+import { ncuColumns, sectionColumns, summaryOf } from './summary.ts';
 
 const NCU = `==PROF== Connected to process 1
 "ID","Kernel Name","Metric Name","Metric Unit","Metric Value"
@@ -23,4 +23,25 @@ test('the summary picks the ncu bytes of one step, null when ncu did not run', (
   expect(row.storeBytes).toBe(95208);
   expect(row.spillBytes).toBe(8);
   expect(summaryOf(1024, null).storeBytes).toBeNull();
+});
+
+const CUOBJDUMP = `64bit elf: type=2, abi=7, sm=89, toolkit=129, flags = 0x590559
+Sections:
+Index Offset   Size ES Align                      Type    Flags Link     Info Name
+    a    6f0    168  0  4                     PROGBITS       42    0        c .nv.constant2.step_comp00
+    b    858    230  0  4                     PROGBITS       42    0        c .nv.constant0.step_comp00
+    c    b00   7d80  0 80                     PROGBITS        6    3 66000008 .text.step_comp00
+
+.section .symtab
+ 0x1               0               0      0x3        0    0xc     .text.step_comp00
+`;
+
+test('the kernel code and constants come from the section table of cuobjdump, in hex', () => {
+  expect(sectionColumns(CUOBJDUMP)).toEqual([
+    { name: '.nv.constant2.step_comp00', bytes: 0x168 },
+    { name: '.text.step_comp00', bytes: 0x7d80 },
+  ]);
+  const row = summaryOf(1024, null, CUOBJDUMP);
+  expect(row.codeBytes).toBe(32128);
+  expect(row.constBytes).toBe(360);
 });
