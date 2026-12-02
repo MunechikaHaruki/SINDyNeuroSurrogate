@@ -30,3 +30,8 @@ export const SERIES = [
   '#7b61a8',
 ];
 
+/** ゲートの線の色。細胞の全ゲートの並び order での位置で決め、学習データのページと同じゲートを同じ色にする。区画の名前を添えた線（H（soma））も同じゲートの色。 */
+export function gateColor(label: string, order: string[], palette: readonly string[]): string | undefined {
+  const index = order.indexOf(label.replace(/（.*）$/, ''));
+  return index < 0 ? undefined : palette[index % palette.length];
+}

@@ -7,6 +7,7 @@ import {
   distance,
   diverged,
   efel,
+  equivalentOf,
   rheobase,
   seriesMetrics,
   shape,
@@ -159,4 +160,12 @@ test('coincidence follows Kistler et al. 1997 eq. (4.1) when the rates differ', 
   const terms = coincidence(original, model, 10000, 2);
   expect(terms?.value).toBeCloseTo(expected, 6);
   expect([terms?.matched, terms?.bins, terms?.expected]).toEqual([280, 2500, (450 * 300) / 2500]);
+});
+
+test('equivalentOf は x̄ の曲線を逆に読み、飽和した所と値域の外は端の電位に寄せる', () => {
+  const z = [-20, -10, 0, 10, 20];
+  const rising = [0, 0.25, 0.5, 1, 1];
+  expect(Array.from(equivalentOf(z, rising, new Float64Array([0.375, 1, 1.2, -0.1])))).toEqual([-5, 10, 10, -20]);
+  const falling = [1, 0.5, 0, 0, 0];
+  expect(Array.from(equivalentOf(z, falling, new Float64Array([0.75, 0])))).toEqual([-15, 0]);
 });

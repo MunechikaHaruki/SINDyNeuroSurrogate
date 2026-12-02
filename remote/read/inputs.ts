@@ -7,6 +7,8 @@ import type {
   InputsRequest,
   InputView,
   Line,
+  KamPair,
+  LearnedPair,
   PairCompare,
   VoltageLine,
   WholeWaves,
@@ -33,7 +35,7 @@ import {
 } from '../../shared/spec.ts';
 import { experimentStatus } from '../run/status.ts';
 import { type Context, modelOf, planOf, plans, reducedOf, stimulusOf } from './experiments.ts';
-import { errorOf, rebuiltOf, reconstructor } from './comparison.ts';
+import { equivalentOf, errorOf, rebuiltOf, reconstructor } from './comparison.ts';
 import { criteriaOf } from './physics.ts';
 import { arrayLine, isFraction, line, slopeCompare, trajectory, zoomOf, type Span } from './waves.ts';
 
@@ -174,12 +176,12 @@ function rebuiltAt(
   },
   span: Span,
   requested: Window | undefined,
-): Pick<PairCompare, 'rebuilt' | 'zoom' | 'order' | 'errors'> {
+): Pick<LearnedPair, 'rebuilt' | 'zoom' | 'order' | 'errors'> {
   const { run, original, meta, projected, root, id, comp } = at;
   const zoom = zoomOf(ctx.files.column(compArray(original, RUN.waves, meta, WAVE, id, 'V')), span, requested);
   const close = { ...span, start: zoom[0], end: zoom[1] };
-  const rebuilt: PairCompare['rebuilt'] = [];
-  const errors: PairCompare['errors'] = [];
+  const rebuilt: LearnedPair['rebuilt'] = [];
+  const errors: LearnedPair['errors'] = [];
   const learners = learnersOf(ctx, run);
   for (const { decode, own } of learners) {
     const latents = decode.axes.map(axis => ctx.files.column(compArray(run, root, projected, WAVE, id, axis.latent)));
@@ -199,9 +201,9 @@ function rebuiltAt(
   return { rebuilt, zoom, order: learners[0]?.decode.order ?? [], errors };
 }
 
-/** 1 組（掃引の点 1 つの、元のモデル original と列 run）の、区画 comp の潜在空間。潜在ごとに z の時系列と (V, z) の相平面。kam はモデルが KAM か（潜在が mV）。
+/** 1 組（学習した縮約。掃引の点 1 つの、元のモデル original と列 run）の、区画 comp の潜在空間。潜在ごとに z の時系列と (V, z) の相平面。
  * projected でなければ（区画を置き換えていない）潜在は無く、replaced でなければ（発散した点）置換系を描かない。 */
-function pairOf(
+function learnedPairOf(
   ctx: Context,
   at: {
     model: string;
@@ -210,13 +212,12 @@ function pairOf(
     id: number;
     projected: boolean;
     replaced: boolean;
-    kam: boolean;
     original: string;
     meta: WaveMeta;
   },
   span: Span,
   zoom: Window | undefined,
-): PairCompare {
+): LearnedPair {
   const { run, id, replaced } = at;
   const root = RUN.projected(at.comp);
   const projected = at.projected ? ctx.files.json<WaveMeta>(run, RUN.meta(root)) : undefined;
@@ -275,13 +276,57 @@ function pairOf(
     ? rebuiltAt(ctx, { run, original: at.original, meta: at.meta, projected, root, id, comp: at.comp }, span, window)
     : { rebuilt: [], zoom: window, order: [], errors: [] };
   return {
+    family: 'learned',
     model: at.model,
     latents,
     phases,
-    // (V, z) の縦横の単位が同じなのは、潜在が等価電位（KAM の ψ、mV）のときだけ
-    sameScale: at.kam,
     slopes,
     ...heldOut,
+  };
+}
+
+/** 1 組（KAM。掃引の点 1 つの、元のモデル original と列 run）の、区画 comp の等価電位（Kepler 1992 の図 2 の形）。
+ * 群のゲートの元の値を、列の学習器の decoder の曲線 x̄_i(ψ) を逆に読んで等価電位にし、置換系を回した ψ と同じ mV の軸に並べる。
+ * projected でなければ（区画を置き換えていない）群は無く、replaced でなければ（発散した点）置換系の ψ を描かない。 */
+function kamPairOf(
+  ctx: Context,
+  at: { model: string; run: string; id: number; projected: boolean; replaced: boolean; original: string; meta: WaveMeta },
+  span: Span,
+  zoom: Window | undefined,
+): KamPair {
+  const { run, id, original, meta } = at;
+  const voltage = ctx.files.column(compArray(original, RUN.waves, meta, WAVE, id, 'V'));
+  const window = zoomOf(voltage, span, zoom);
+  const close = { ...span, start: window[0], end: window[1] };
+  const learners = at.projected ? learnersOf(ctx, run) : [];
+  const own = wavesOf(ctx, run);
+  const ownNames = variablesOf(own, id);
+  const present = variablesOf(meta, id);
+  const groups: KamPair['groups'] = [];
+  for (const learner of learners) {
+    if (learner.own.kind !== 'kam') continue;
+    const axis = learner.decode.axes[0];
+    const weights = learner.own.weights;
+    const gates: KamPair['groups'][number]['gates'] = [];
+    learner.decode.gates.forEach((gate, g) => {
+      // 元のモデルの run が持つゲートだけ（区画の型の状態なので、実際の run ではどれも持つ）
+      if (!present.includes(gate)) return;
+      const values = ctx.files.column(compArray(original, RUN.waves, meta, WAVE, id, gate));
+      gates.push({ gate, weight: weights[g], potential: arrayLine(equivalentOf(axis.z, axis.gates[g], values), close) });
+    });
+    const psi =
+      at.replaced && ownNames.includes(axis.latent)
+        ? line(ctx.files, compArray(run, RUN.waves, own, WAVE, id, axis.latent), close)
+        : null;
+    groups.push({ latent: axis.latent, criterion: learner.own.criterion, gates, psi });
+  }
+  return {
+    family: 'kam',
+    model: at.model,
+    zoom: window,
+    order: learners[0]?.decode.order ?? [],
+    voltage: arrayLine(voltage, close),
+    groups,
   };
 }
 
@@ -361,22 +406,19 @@ export function inputs(ctx: Context, request: InputsRequest): InputsReply {
   let pair: PairCompare | null = null;
   if (paired && request.pair) {
     const k = pointOf(request.pair.point);
-    pair = pairOf(
-      ctx,
-      {
-        model: paired.model,
-        run: paired.runs[k],
-        comp,
-        id,
-        projected: input.replaceTargets.includes(comp),
-        replaced: !metrics.pairs[paired.model]?.[k]?.diverged,
-        kam: modelOf(plan, paired.model).config.groups.every(g => g.compressor === 'kam'),
-        original: originals[k].id,
-        meta: metas[k],
-      },
-      span,
-      request.pair.zoom,
-    );
+    const at = {
+      model: paired.model,
+      run: paired.runs[k],
+      comp,
+      id,
+      projected: input.replaceTargets.includes(comp),
+      replaced: !metrics.pairs[paired.model]?.[k]?.diverged,
+      original: originals[k].id,
+      meta: metas[k],
+    };
+    // KAM と学習した学習器を混ぜたモデルは組まないので、系統はモデルに 1 つ
+    const kam = modelOf(plan, paired.model).config.groups.every(g => g.compressor === 'kam');
+    pair = kam ? kamPairOf(ctx, at, span, request.pair.zoom) : learnedPairOf(ctx, at, span, request.pair.zoom);
   }
   const whole = request.whole
     ? wholeOf(

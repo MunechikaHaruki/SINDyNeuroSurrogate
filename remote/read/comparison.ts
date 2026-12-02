@@ -381,6 +381,25 @@ export function decodeAt(z: number[], values: number[], at: number): number {
   return values[lo] + ((at - z[lo]) / (z[hi] - z[lo])) * (values[hi] - values[lo]);
 }
 
+/**
+ * ゲートの値の列 x から、等価電位 v = x̄⁻¹(x) の列 [mV]（Kepler 1992 の §2）。KAM の decoder の曲線（z は ψ の格子、values はそのゲートの x̄(ψ)）を逆に読む。
+ * 値がそれまでの最大を越える格子点だけを使って（飽和した後の平らな所は捨てる）線形補間し、値域の外の x は端の電位に寄せる（Python の二分法と同じ）。
+ */
+export function equivalentOf(z: number[], values: number[], x: Float64Array): Float64Array {
+  const rising = values[values.length - 1] > values[0];
+  const xs: number[] = [];
+  const vs: number[] = [];
+  for (let i = 0; i < z.length; i++) {
+    const value = rising ? values[i] : -values[i];
+    if (xs.length > 0 && value <= xs[xs.length - 1]) continue;
+    xs.push(value);
+    vs.push(z[i]);
+  }
+  const out = new Float64Array(x.length);
+  for (let i = 0; i < x.length; i++) out[i] = Number.isFinite(x[i]) ? decodeAt(xs, vs, rising ? x[i] : -x[i]) : NaN;
+  return out;
+}
+
 /** 潜在の値からゲートを作り直す関数。潜在が 1 本なら decoder の曲線（compressor/decode.json）を補間し、2 本以上なら PCA だけ平均と主成分の向きから作る。作れなければ null。 */
 export function reconstructor(decode: DecodeJson, own: CompressorJson): ((latent: number[]) => number[]) | null {
   if (decode.axes.length === 1) {

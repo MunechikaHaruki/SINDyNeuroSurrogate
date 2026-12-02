@@ -2,19 +2,21 @@
   元の発火を保つか（回し終えたモデル × 掃引の値の Γ のヒートマップ。全部の点で Γ が値以上か、群分けの KAM の式(10)が値以下か、減らした状態の数でモデルを間引く。下で重ねるモデルと詳しく見るモデルを選ぶ操作もここにまとめ、当てた間引きで残ったモデルからだけ選ぶ）、
   入力と応答（掃引の点と区画を操作欄で選び、元の発火を保つかで選んだモデルを重ねて、注入電流、同じ時間軸の膜電位、発火の帯、その点の発火の数と Γ の各項）、
   元のモデルの波形（データそのもの。掃引の点と区画を操作欄で選び、注入電流と、区画ごとの膜電位・内部電流・ゲート・ゲートでない状態。最初は注入する区画と置き換える区画。学習の系列なら学習データの実態）、
-  1 組（元の発火を保つかで選んだ詳しく見るモデル 1 本の、同じ時間の範囲で、潜在ごとに z と (V, z) 平面、その直下に元の状態を右辺に入れた傾き、下に圧縮で元のゲートに戻せるか）。傾きと圧縮は「何が小さいか」を見るもので、ずれの原因の判定ではない。
+  1 組（元の発火を保つかで選んだ詳しく見るモデル 1 本の、同じ時間の範囲で、どこで元からずれるか）。中身は縮約の系統で分かれ、ここは系統の中身を知らずに部品を置くだけ：
+  学習した縮約は ./inputs/learned.svelte（z と (V, z) 平面、学習した式の傾き、圧縮で戻したゲート）、KAM は ./inputs/kam.svelte（等価電位。Kepler 1992 の図 2）。
   学習の系列（モデルが学習した入力。元のモデルの run が学習データ）もほかの入力と同じ図で見せ、見出しの表に学習データにしたモデルを出す。
   線は計算する機械の inputs の口が全点を一度に返し、縦軸は全点で揃える。1 組と全区画の図は選んだ点だけを別に頼む。その入力で回した run の一覧は畳んで下に置く。 -->
 <script lang="ts">
-  import type { Experiments, ExperimentView, InputsReply, Line, SpikeTrain } from '../../../shared/api.ts';
+  import type { Experiments, ExperimentView, InputsReply, SpikeTrain } from '../../../shared/api.ts';
   import { gammaCurves, keepsGamma, type GammaPoint } from './inputs.ts';
-  import { rebuiltChart, ZOOMS } from './parts.svelte';
+  import KamPair from './inputs/kam.svelte';
+  import LearnedPair from './inputs/learned.svelte';
   import * as Plot from '@observablehq/plot';
   import { axis, plot, PLOT_BASE, type Size } from '../lib/draw/plot.ts';
   import { PALETTE } from '../lib/draw/palette.ts';
   import { later, Selection, SETTLE } from '../lib/app/selection.svelte.ts';
   import { ask } from '../lib/app/api.ts';
-  import { lineChart, pathChart, responseChart, seriesLegend, spikeRowChart, stimulusChart, valueExtent, type SpikeMark, type Trace } from '../lib/draw/charts.ts';
+  import { lineChart, responseChart, seriesLegend, spikeRowChart, stimulusChart, valueExtent, type SpikeMark } from '../lib/draw/charts.ts';
   import Card from '../lib/draw/Card.svelte';
   import { summaryValue } from '../lib/draw/text.ts';
 
@@ -166,14 +168,9 @@
       SETTLE,
     );
   });
-  /** 1 組の列のモデル。学習器（宣言の名前。KAM のモデルは持たない）と、学習した入力（学習の系列）を持つ。 */
+  /** 1 組の列のモデル。学習器（宣言の名前）と、学習した入力（学習の系列）を持つ。 */
   const pairEntry = $derived(view.models.find(m => m.name === pairModel));
-  const learners = $derived(pairEntry?.parts ?? []);
-  /** 戻したゲートの誤差を、そのゲートが区間で動いた幅（最大 − 最小）に対する % で書いた文字。 */
-  const share = (e: { rmse: number | null; range: number } | undefined) => (!e || e.rmse === null || e.range === 0 ? '—' : `${((e.rmse / e.range) * 100).toFixed(1)} %`);
 
-  /** 線を描く形にする。原系でない線（置換系）は破線。 */
-  const traces = (lines: Line[]): Trace[] => lines.map(l => ({ ...l, dashed: !l.label.startsWith('原系') }));
   /** 発火の帯でマウスを置いた発火と、図の中の横の位置 [px]。 */
   let picked = $state<{ spike: SpikeMark; x: number } | null>(null);
   let rowWidth = $state(0);
@@ -530,87 +527,17 @@
     {@const ready = pair && pair.model === pairModel && !lost ? pair : null}
     {@const scope = `${pairModel}、${r.comp}、${r.input.points[k]}`}
     {@const onTrain = pairEntry ? r.input.trained.includes(pairEntry.name) : false}
-    <Card kicker="1 組" title="置き換えた区画は、どこで元からずれるか" subtitle={`${scope}。${onTrain ? '学習データの上' : '学習に無い入力の上'}。潜在ごとに z と、その直下に学習した式の傾き。下に圧縮`}>
-      {#snippet controls()}
-        {#if ready}
-          {@const z = ready.zoom}
-          {@const zw = z[1] - z[0]}
-          <label class="control"
-            >表示の幅 <select value={ZOOMS.find(w => Math.abs(w - zw) < 1e-6) ?? zw} onchange={e => (zoom = [z[0], z[0] + Number(e.currentTarget.value)])}>
-              {#each ZOOMS as w (w)}<option value={w}>{w} ms</option>{/each}
-            </select></label
-          >
-          <label class="control grow"
-            >始まり <output>{z[0].toFixed(1)} ms</output>
-            <input type="range" min="0" max={Math.max(0, r.input.duration - zw)} step={zw / 10} value={z[0]} oninput={e => (zoom = [Number(e.currentTarget.value), Number(e.currentTarget.value) + zw])} /></label
-          >
-        {/if}
-      {/snippet}
-      {#if typeof detail === 'string'}
-        <p class="note">読めなかった：{detail}</p>
-      {:else if lost}
-        <p class="note">この点（{r.input.points[k]}）では元のモデル自身が発散しているので、比べない。上のカードで別の点を選ぶ。</p>
-      {:else if !ready}
-        <p class="note">潜在空間を読んでいる。</p>
-      {:else if Object.keys(ready.latents).length === 0}
-        <p class="note">{r.comp} は置き換えていないので、潜在は無い。上のカードの「区画」で置き換えた区画（{r.input.replaceTargets.join('・')}）を選ぶ。</p>
-      {:else}
-        {@const z = ready.zoom}
-        {@const slopes = ready.slopes}
-        {#each Object.keys(ready.latents) as name (name)}
-          {@const lines = slopes?.lines[name]}
-          {@const error = slopes?.error.find(e => e.latent === name)}
-          <h4 class="font-mono">{name}</h4>
-          <div class="not-prose grid items-start gap-4 lg:grid-cols-[2fr_1fr]">
-            <figure>
-              <figcaption>z の時間変化 <small>実線：元のモデル（射影）、破線：置換系を回した z</small></figcaption>
-              <div {@attach plot(size => lineChart(size, { traces: traces(ready.latents[name]), xDomain: z, xLabel: '時間 (ms)', yLabel: name }))}></div>
-            </figure>
-            <figure>
-              <figcaption>(V, z) 平面 <small>全区間。時刻を消した軌道の形</small></figcaption>
-              <div {@attach plot(size => pathChart(size, traces(ready.phases[name] ?? []), '膜電位 V (mV)', name, ready.sameScale))}></div>
-            </figure>
-            {#if lines}
-              {@const miss = error && error.scale > 0 ? `${((error.rmse / error.scale) * 100).toFixed(0)} %` : '—'}
-              <figure>
-                <figcaption>学習した式は z の傾きを当てているか <small>実線：元のモデルの z の傾き、破線：同じ時刻の元の状態を学習した式に入れて返ってきた傾き。式の誤差 {miss}（全区間のずれ ÷ 実線の標準偏差）</small></figcaption>
-                <div {@attach plot(size => lineChart(size, { traces: lines.map(l => ({ ...l, label: l.label === '正解' ? '元のモデルの z の傾き' : '学習した式が返す傾き', dashed: l.label !== '正解' })), xDomain: z, xLabel: '時間 (ms)', yLabel: 'dz/dt（潜在の単位 / ms）' }))}></div>
-              </figure>
-            {/if}
-          </div>
-        {/each}
-        {#if !slopes}
-          <p class="note">{r.comp} は膜電位まで同定する形なので、右辺の傾きは比べない。</p>
-        {/if}
-
-        <h4>圧縮で元のゲートに戻せるか</h4>
-        {#if ready.rebuilt.length === 0}
-          <p class="note">{learners.length === 0 ? `${pairModel} は KAM で学習器を持たないので、この段は無い。` : `${r.comp} は置き換えていないので、この段は無い。`}</p>
-        {:else}
-          <figure>
-            <figcaption>群のゲートの時間変化 <small>実線：元のゲート、破線：列の圧縮器で z に落として戻したゲート</small></figcaption>
-            <div style:--plot-height="260" {@attach plot(size => rebuiltChart(size, ready.rebuilt, ready.order, z))}></div>
-          </figure>
-          <table>
-            <thead><tr><th>ゲート</th><th>元のゲートが動く幅（最大 − 最小）</th><th>戻したゲートとのずれ（RMSE）</th><th>ずれ ÷ 動く幅</th></tr></thead>
-            <tbody>
-              {#each ready.errors as e (e.gate)}
-                <tr><td class="font-mono">{e.gate.toLowerCase()}</td><td class="font-mono">{summaryValue(e.range)}</td><td class="font-mono">{summaryValue(e.rmse)}</td><td class="font-mono">{share(e)}</td></tr>
-              {/each}
-            </tbody>
-          </table>
-          {#if pairEntry?.train && !onTrain}
-            <p class="note">学習データの上の同じ誤差は、学習した入力 <span class="font-mono">{pairEntry.train}</span> を入力の切り替えで選び、同じ列を見る。</p>
-          {/if}
-        {/if}
-      {/if}
-      {#snippet info()}
-        <p>元のモデルの z は、元のモデルのゲートをこの列の圧縮器で潜在へ写したもの（射影）で、生データではない。図はどれも同じ時間の範囲を描く（最初は最初の発火の少し前から 50 ms）。</p>
-        <p>z の時間変化の破線は、置換系を最初から回したときの z。ずれには、圧縮で消えた分、右辺の誤差、膜電位が違うことの跳ね返り、発火の時刻のずれの積み重ねが全部混ざる。発火する系では最後のものが大きい。(V, z) 平面は時刻を消すので、時刻のずれを除いた軌道の形を比べられる。{ready?.sameScale ? 'KAM の z は等価電位（mV）なので、縦横を同じ縮尺で描く。' : ''}</p>
-        <p>その直下の傾きの図は、置換系を回さず、各時刻の元のモデルの状態をそのまま学習した式（右辺）に入れ、返ってきた dz/dt を元のモデルの z の傾きと比べる。ずれが積み重ならないので、式そのものの誤差だけが見える。上の z がずれ始めた時刻に、ここも外れているかを縦に見比べる。式の誤差は、選んだ点の全区間のずれ（RMSE）を元のモデルの z の傾きの標準偏差で割ったもの。式に渡すゲートは z から戻すので下の圧縮の誤差も入り、元のモデルの傾きが (z, V) だけでは決まらないこともある。</p>
-        <p>圧縮の図は、z に落として decoder で戻したゲート。表の誤差は、選んだ点の全区間での戻したゲートと元のゲートの差（RMSE）を、そのゲートが区間で動いた幅（最大 − 最小）で割った %。ゲートごとに動く幅が違うので、ずれを幅で割った最後の列でゲートどうしを比べる。式をどれだけうまく決めても、置換系のゲートはこれより元に近づけない。学習した入力の上の表より大きければ、圧縮器は学習した軌道の外で外れている。</p>
-      {/snippet}
-    </Card>
+    {#if typeof detail === 'string'}
+      <p class="note">1 組を読めなかった：{detail}</p>
+    {:else if lost}
+      <p class="note">この点（{r.input.points[k]}）では元のモデル自身が発散しているので、1 組は比べない。上のカードで別の点を選ぶ。</p>
+    {:else if !ready}
+      <p class="note">1 組を読んでいる。</p>
+    {:else if ready.family === 'kam'}
+      <KamPair pair={ready} {scope} duration={r.input.duration} onZoom={w => (zoom = w)} comp={r.comp} targets={r.input.replaceTargets} />
+    {:else}
+      <LearnedPair pair={ready} {scope} duration={r.input.duration} onZoom={w => (zoom = w)} comp={r.comp} targets={r.input.replaceTargets} train={pairEntry?.train ?? null} {onTrain} />
+    {/if}
   {/if}
 
   <details>

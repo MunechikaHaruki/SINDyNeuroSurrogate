@@ -9,13 +9,13 @@ import {
   gateDomain,
   gridEdges,
   levelsOn,
-  gateColor,
   gateTex,
   pcaTex,
   spaceOn,
   symmetricLimit,
   windowOf,
-} from './parts.ts';
+} from './learned.ts';
+import { gateColor } from '../../lib/draw/palette.ts';
 
 describe('SINDy の右辺の式', () => {
   // sympy の sp.latex の出力そのまま（研究コードの part.json から）。

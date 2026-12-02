@@ -1,6 +1,6 @@
 // 学習器のページ（parts.svelte）の書き方。PCA の encoder と decoder の数値入りの式と、SINDy の学習した右辺を LaTeX に組む。
 // 学習データの上の時間の範囲の選び方（WIDTHS・windowOf）はモデルのページも使う。
-import type { GateSpace, SindyEquation } from '../../../shared/api.ts';
+import type { GateSpace, SindyEquation } from '../../../../shared/api.ts';
 
 /** 項の表示。1 本の式の項はどれも同じ区画の型のものなので、下付きの区画の型の名前を落とす（sympy の α_{n traub} → α_{n}）。 */
 export function featureTex(latex: string): string {
@@ -95,12 +95,6 @@ export function windowOf(start: number, width: number, duration: number): [numbe
   if (width <= 0 || width >= duration) return [0, duration];
   const from = Math.min(Math.max(0, start), duration - width);
   return [from, from + width];
-}
-
-/** ゲートの線の色。細胞の全ゲートの並び order での位置で決め、学習データのページと同じゲートを同じ色にする。区画の名前を添えた線（H（soma））も同じゲートの色。 */
-export function gateColor(label: string, order: string[], palette: readonly string[]): string | undefined {
-  const index = order.indexOf(label.replace(/（.*）$/, ''));
-  return index < 0 ? undefined : palette[index % palette.length];
 }
 
 /** ゲートの空間（座標は群のゲートの順）を、ゲート ix・iy の 2 本の平面へ写す。軌道は線、圧縮の軸は z の付いた点の並び。 */

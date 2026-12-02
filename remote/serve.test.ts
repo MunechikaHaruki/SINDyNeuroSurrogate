@@ -82,6 +82,7 @@ const KAM_PART: Spec = {
 };
 const KAM_MODEL: Spec = { ...MODEL, parts: [hashOf(KAM_PART)] } as Spec;
 const REPLACED: Spec = { ...ORIGINAL, model: { surrogate: hashOf(MODEL), replace_targets: ['soma'] } };
+const KAM_REPLACED: Spec = { ...ORIGINAL, model: { surrogate: hashOf(KAM_MODEL), replace_targets: ['soma'] } };
 const PLANS: Plans = {
   experiments: [
     {
@@ -120,7 +121,7 @@ const PLANS: Plans = {
         },
       ],
       series: { s: { ...INPUT, sweep: null, replace_targets: ['soma'] } },
-      pairs: [],
+      pairs: [{ model: 'n', series: 's' }],
       benches: [],
       declared: 'learners: [m]\n',
     },
@@ -178,6 +179,7 @@ for (const [path, spec] of Object.entries({
   'k/sim/s/original/single': ORIGINAL,
   'k/parts/kam.m+h': KAM_PART,
   'k/models/n': KAM_MODEL,
+  'k/sim/s/n/single': KAM_REPLACED,
 }))
   write(join(resolved, `${path}.json`), JSON.stringify(spec));
 write(join(resolved, 'plans.json'), JSON.stringify(PLANS));
@@ -244,6 +246,7 @@ const cost = Object.fromEntries(
 put(MODEL, 'model', { 'summary.json': cost });
 waves(join(put(ORIGINAL, 'original'), 'waves'), meta('H'), 10);
 const replaced = put(REPLACED, 'replaced');
+waves(join(put(KAM_REPLACED, 'replaced'), 'waves'), meta('m+h.z1'), 10);
 waves(join(replaced, 'waves'), meta('h.z1'), 11);
 waves(join(replaced, 'projected/soma'), meta('h.z1'), 10);
 /** 系列 w の点ごとの元のモデルと置換系。点 2 の置換系は発火を 1 点だけ遅らせる。 */
@@ -352,11 +355,11 @@ test('an input gives one pair in latent space, with the original projected, and 
     pair: { model: 'm', point: 0 },
     whole: { point: 0, comps: ['soma'] },
   });
-  expect(Object.keys(reply.pair?.latents ?? {})).toEqual(['h.z1']);
+  if (reply.pair?.family !== 'learned') throw new Error('学習した縮約の 1 組のはず');
+  expect(Object.keys(reply.pair.latents)).toEqual(['h.z1']);
   expect(reply.pair?.latents['h.z1'].map(l => l.label)).toEqual(['原系', '置換系']);
   expect(Object.keys(reply.pair?.phases ?? {})).toEqual(['h.z1']);
   expect(reply.pair?.phases['h.z1'].map(l => l.label)).toEqual(['原系（射影）', '置換系']);
-  expect(reply.pair?.sameScale).toBe(false);
   expect(Object.keys(reply.crossings)).toEqual(['m']);
   expect(reply.crossings.m[0]).toMatchObject({ diverged: false });
   expect(reply.pair?.rebuilt.map(r => [r.gate, r.comp])).toEqual([['H', 'soma']]);
@@ -433,6 +436,19 @@ test('a KAM learner is a part with no training input: its model has no training 
   expect(reply.compressor).toEqual({ kind: 'kam', weights: [0.4, 0.6], criterion: 0.2 });
   expect(reply.rhs).toEqual({ kind: 'kam' });
   expect((await post<ModelsReply>('models', { experiment: 'k', model: 'n' })).reply.parts).toEqual(['kam.m+h']);
+});
+
+test('a KAM pair gives the equivalent potentials of the original gates on the same mV axis as the replaced ψ (Kepler 1992 fig. 2)', async () => {
+  const { reply } = await post<InputsReply>('inputs', { experiment: 'k', input: 's', waves: false, pair: { model: 'n', point: 0 } });
+  if (reply.pair?.family !== 'kam') throw new Error('KAM の 1 組のはず');
+  expect(reply.pair.voltage.length).toBeGreaterThan(0);
+  const [group] = reply.pair.groups;
+  expect(group).toMatchObject({ latent: 'm+h.z1', criterion: 0.2 });
+  // 元のモデルの run は H だけを持つ。H の decoder の曲線は ψ = −80 で 1、20 で 0 なので、H = i/N は 20 − 100 i/N mV
+  expect(group.gates.map(g => [g.gate, g.weight])).toEqual([['H', 0.6]]);
+  const first = group.gates[0].potential[0];
+  expect(first.y).toBeCloseTo(20 - (100 * first.x) / (N * DT), 0);
+  expect(group.psi?.length).toBeGreaterThan(0);
 });
 
 test('unknown ops are refused', async () => {
