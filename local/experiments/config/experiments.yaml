@@ -7,7 +7,7 @@ description: 実験の宣言。実験ごとの説明と、学習器・群分け�
 # モデルと系列の名前は中身から付き（AGENTS.md）、bench の series は系列の名前で指す。同じものは YAML のアンカー（&名前・*名前・<<:）で使い回す。
 experiments:
   all-groupings-1comp:
-    description: "ゲート h, n, a, c の全部の群分けを KAM・PCA・AE で縮約し、定常電流の掃引で元のモデルの発火をどこまで再現するかを比べる。物差しは coincidence factor Γ（±Δ 以内で一致した発火の数を、偶然の一致を引いて正規化したもの。[Kistler et al. 1997](https://doi.org/10.1152/jn.1997.77.5.2390)）。"
+    description: "ゲート h, n, a, c の全部の群分けを KAM・PCA・AE で縮約し、Kistler 1997 の揺らぐ電流 1 本で元のモデルの発火をどこまで再現するかをざっと比べる（電流ごとの詳しい振る舞いは別の実験で見る）。物差しは coincidence factor Γ（±Δ 以内で一致した発火の数を、偶然の一致を引いて正規化したもの。[Kistler et al. 1997](https://doi.org/10.1152/jn.1997.77.5.2390)）。"
     models:
       - &kam { parts: &kam-part { group: { compressor: kam, rhs: kam, rhs_params: { library_specs: null } } } }
       - { parts: *kam-part, absorbed: [M] }
@@ -15,13 +15,13 @@ experiments:
       - &ae { parts: { group: { compressor: ae } } }
     groupings: { all: [h, n, a, c] }
     sim:
-      - &steady { sweep: &values { value: [0, 2.5, 5, 7.5, 10] } }
+      - input: { spec: { current_type: random&kistler, current_params: { duration: 2000, mean: 0, seed: 0, sigma: 20 } } }
   fluctuating-input-1comp:
     description: "h+n をまとめた KAM・PCA・AE が、定常電流の外の入力（Kistler 1997 の揺らぐ電流）でも元のモデルの発火を再現するかを、定常電流と同じ物差しで比べる。"
     models: &three [*kam, *pca, *ae]
     groupings: [h+n]
     sim:
-      - *steady
+      - &steady { sweep: &values { value: [0, 2.5, 5, 7.5, 10] } }
       - input: { spec: { current_type: random&kistler, current_params: { duration: 2000, mean: 0, seed: 0 } } }
         sweep: { sigma: [10, 15, 20, 30] }
   transfer-to-19comp:

@@ -2,7 +2,7 @@
   "experiments": [
     {
       "id": "all-groupings-1comp",
-      "description": "ゲート h, n, a, c の全部の群分けを KAM・PCA・AE で縮約し、定常電流の掃引で元のモデルの発火をどこまで再現するかを比べる。物差しは coincidence factor Γ（±Δ 以内で一致した発火の数を、偶然の一致を引いて正規化したもの。[Kistler et al. 1997](https://doi.org/10.1152/jn.1997.77.5.2390)）。",
+      "description": "ゲート h, n, a, c の全部の群分けを KAM・PCA・AE で縮約し、Kistler 1997 の揺らぐ電流 1 本で元のモデルの発火をどこまで再現するかをざっと比べる（電流ごとの詳しい振る舞いは別の実験で見る）。物差しは coincidence factor Γ（±Δ 以内で一致した発火の数を、偶然の一致を引いて正規化したもの。[Kistler et al. 1997](https://doi.org/10.1152/jn.1997.77.5.2390)）。",
       "groupings": [
         "a+c",
         "h+a",
@@ -2588,27 +2588,21 @@
             "soma"
           ]
         },
-        "traub1-steady-in.soma-sub.soma": {
+        "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma": {
           "spec": {
             "target": "traub1",
-            "current_type": "lin&steady",
+            "current_type": "random&kistler",
             "dt": 0.01,
             "current_params": {
               "silence_duration": 10,
-              "duration": 300
+              "duration": 2000,
+              "mean": 0,
+              "seed": 0,
+              "sigma": 20
             },
             "stim": "soma"
           },
-          "sweep": {
-            "param": "value",
-            "values": [
-              0,
-              2.5,
-              5,
-              7.5,
-              10
-            ]
-          },
+          "sweep": null,
           "replace_targets": [
             "soma"
           ]
@@ -2841,231 +2835,231 @@
         },
         {
           "model": "kam.a+c",
-          "series": "traub1-steady-in.soma-sub.soma"
+          "series": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma"
         },
         {
           "model": "kam.h+a",
-          "series": "traub1-steady-in.soma-sub.soma"
+          "series": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma"
         },
         {
           "model": "kam.h+c",
-          "series": "traub1-steady-in.soma-sub.soma"
+          "series": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma"
         },
         {
           "model": "kam.h+n",
-          "series": "traub1-steady-in.soma-sub.soma"
+          "series": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma"
         },
         {
           "model": "kam.n+a",
-          "series": "traub1-steady-in.soma-sub.soma"
+          "series": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma"
         },
         {
           "model": "kam.n+c",
-          "series": "traub1-steady-in.soma-sub.soma"
+          "series": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma"
         },
         {
           "model": "kam.h+a_n+c",
-          "series": "traub1-steady-in.soma-sub.soma"
+          "series": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma"
         },
         {
           "model": "kam.h+a+c",
-          "series": "traub1-steady-in.soma-sub.soma"
+          "series": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma"
         },
         {
           "model": "kam.h+c_n+a",
-          "series": "traub1-steady-in.soma-sub.soma"
+          "series": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma"
         },
         {
           "model": "kam.h+n_a+c",
-          "series": "traub1-steady-in.soma-sub.soma"
+          "series": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma"
         },
         {
           "model": "kam.h+n+a",
-          "series": "traub1-steady-in.soma-sub.soma"
+          "series": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma"
         },
         {
           "model": "kam.h+n+c",
-          "series": "traub1-steady-in.soma-sub.soma"
+          "series": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma"
         },
         {
           "model": "kam.n+a+c",
-          "series": "traub1-steady-in.soma-sub.soma"
+          "series": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma"
         },
         {
           "model": "kam.h+n+a+c",
-          "series": "traub1-steady-in.soma-sub.soma"
+          "series": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma"
         },
         {
           "model": "kam-absorb-m.a+c",
-          "series": "traub1-steady-in.soma-sub.soma"
+          "series": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma"
         },
         {
           "model": "kam-absorb-m.h+a",
-          "series": "traub1-steady-in.soma-sub.soma"
+          "series": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma"
         },
         {
           "model": "kam-absorb-m.h+c",
-          "series": "traub1-steady-in.soma-sub.soma"
+          "series": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma"
         },
         {
           "model": "kam-absorb-m.h+n",
-          "series": "traub1-steady-in.soma-sub.soma"
+          "series": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma"
         },
         {
           "model": "kam-absorb-m.n+a",
-          "series": "traub1-steady-in.soma-sub.soma"
+          "series": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma"
         },
         {
           "model": "kam-absorb-m.n+c",
-          "series": "traub1-steady-in.soma-sub.soma"
+          "series": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma"
         },
         {
           "model": "kam-absorb-m.h+a_n+c",
-          "series": "traub1-steady-in.soma-sub.soma"
+          "series": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma"
         },
         {
           "model": "kam-absorb-m.h+a+c",
-          "series": "traub1-steady-in.soma-sub.soma"
+          "series": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma"
         },
         {
           "model": "kam-absorb-m.h+c_n+a",
-          "series": "traub1-steady-in.soma-sub.soma"
+          "series": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma"
         },
         {
           "model": "kam-absorb-m.h+n_a+c",
-          "series": "traub1-steady-in.soma-sub.soma"
+          "series": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma"
         },
         {
           "model": "kam-absorb-m.h+n+a",
-          "series": "traub1-steady-in.soma-sub.soma"
+          "series": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma"
         },
         {
           "model": "kam-absorb-m.h+n+c",
-          "series": "traub1-steady-in.soma-sub.soma"
+          "series": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma"
         },
         {
           "model": "kam-absorb-m.n+a+c",
-          "series": "traub1-steady-in.soma-sub.soma"
+          "series": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma"
         },
         {
           "model": "kam-absorb-m.h+n+a+c",
-          "series": "traub1-steady-in.soma-sub.soma"
+          "series": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma"
         },
         {
           "model": "pca-sindy.a+c",
-          "series": "traub1-steady-in.soma-sub.soma"
+          "series": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma"
         },
         {
           "model": "pca-sindy.h+a",
-          "series": "traub1-steady-in.soma-sub.soma"
+          "series": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma"
         },
         {
           "model": "pca-sindy.h+c",
-          "series": "traub1-steady-in.soma-sub.soma"
+          "series": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma"
         },
         {
           "model": "pca-sindy.h+n",
-          "series": "traub1-steady-in.soma-sub.soma"
+          "series": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma"
         },
         {
           "model": "pca-sindy.n+a",
-          "series": "traub1-steady-in.soma-sub.soma"
+          "series": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma"
         },
         {
           "model": "pca-sindy.n+c",
-          "series": "traub1-steady-in.soma-sub.soma"
+          "series": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma"
         },
         {
           "model": "pca-sindy.h+a_n+c",
-          "series": "traub1-steady-in.soma-sub.soma"
+          "series": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma"
         },
         {
           "model": "pca-sindy.h+a+c",
-          "series": "traub1-steady-in.soma-sub.soma"
+          "series": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma"
         },
         {
           "model": "pca-sindy.h+c_n+a",
-          "series": "traub1-steady-in.soma-sub.soma"
+          "series": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma"
         },
         {
           "model": "pca-sindy.h+n_a+c",
-          "series": "traub1-steady-in.soma-sub.soma"
+          "series": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma"
         },
         {
           "model": "pca-sindy.h+n+a",
-          "series": "traub1-steady-in.soma-sub.soma"
+          "series": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma"
         },
         {
           "model": "pca-sindy.h+n+c",
-          "series": "traub1-steady-in.soma-sub.soma"
+          "series": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma"
         },
         {
           "model": "pca-sindy.n+a+c",
-          "series": "traub1-steady-in.soma-sub.soma"
+          "series": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma"
         },
         {
           "model": "pca-sindy.h+n+a+c",
-          "series": "traub1-steady-in.soma-sub.soma"
+          "series": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma"
         },
         {
           "model": "ae-sindy.a+c",
-          "series": "traub1-steady-in.soma-sub.soma"
+          "series": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma"
         },
         {
           "model": "ae-sindy.h+a",
-          "series": "traub1-steady-in.soma-sub.soma"
+          "series": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma"
         },
         {
           "model": "ae-sindy.h+c",
-          "series": "traub1-steady-in.soma-sub.soma"
+          "series": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma"
         },
         {
           "model": "ae-sindy.h+n",
-          "series": "traub1-steady-in.soma-sub.soma"
+          "series": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma"
         },
         {
           "model": "ae-sindy.n+a",
-          "series": "traub1-steady-in.soma-sub.soma"
+          "series": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma"
         },
         {
           "model": "ae-sindy.n+c",
-          "series": "traub1-steady-in.soma-sub.soma"
+          "series": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma"
         },
         {
           "model": "ae-sindy.h+a_n+c",
-          "series": "traub1-steady-in.soma-sub.soma"
+          "series": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma"
         },
         {
           "model": "ae-sindy.h+a+c",
-          "series": "traub1-steady-in.soma-sub.soma"
+          "series": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma"
         },
         {
           "model": "ae-sindy.h+c_n+a",
-          "series": "traub1-steady-in.soma-sub.soma"
+          "series": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma"
         },
         {
           "model": "ae-sindy.h+n_a+c",
-          "series": "traub1-steady-in.soma-sub.soma"
+          "series": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma"
         },
         {
           "model": "ae-sindy.h+n+a",
-          "series": "traub1-steady-in.soma-sub.soma"
+          "series": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma"
         },
         {
           "model": "ae-sindy.h+n+c",
-          "series": "traub1-steady-in.soma-sub.soma"
+          "series": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma"
         },
         {
           "model": "ae-sindy.n+a+c",
-          "series": "traub1-steady-in.soma-sub.soma"
+          "series": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma"
         },
         {
           "model": "ae-sindy.h+n+a+c",
-          "series": "traub1-steady-in.soma-sub.soma"
+          "series": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma"
         }
       ],
       "benches": [],
-      "declared": "models:\n  - parts:\n      group:\n        compressor: kam\n        rhs: kam\n        rhs_params: {library_specs: null}\n  - parts:\n      group:\n        compressor: kam\n        rhs: kam\n        rhs_params: {library_specs: null}\n    absorbed: [M]\n  - parts:\n      group: {compressor: pca}\n  - parts:\n      group: {compressor: ae}\ngroupings:\n  all: [h, n, a, c]\nsim:\n  - sweep:\n      value: [0, 2.5, 5, 7.5, 10]\n"
+      "declared": "models:\n  - parts:\n      group:\n        compressor: kam\n        rhs: kam\n        rhs_params: {library_specs: null}\n  - parts:\n      group:\n        compressor: kam\n        rhs: kam\n        rhs_params: {library_specs: null}\n    absorbed: [M]\n  - parts:\n      group: {compressor: pca}\n  - parts:\n      group: {compressor: ae}\ngroupings:\n  all: [h, n, a, c]\nsim:\n  - input:\n      spec:\n        current_type: random&kistler\n        current_params: {duration: 2000, mean: 0, seed: 0, sigma: 20}\n"
     },
     {
       "id": "fluctuating-input-1comp",
