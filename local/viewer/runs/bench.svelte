@@ -20,7 +20,7 @@
     const body = { experiment };
     void version;
     let stale = false;
-    reply = null;
+    // 読み直しの間も前の答えを出しておく（空にするとカードが作り直され、開いた説明が閉じる）
     error = '';
     ask('bench', body)
       .then(result => {
@@ -51,6 +51,14 @@
     return { cells, names };
   }
 
+  /** バイト数を B・KiB・MiB の文字にする。 */
+  function bytes(value: number | null): string {
+    if (value === null) return '—';
+    if (value >= 1024 * 1024) return `${(value / 1024 / 1024).toFixed(1)} MiB`;
+    if (value >= 1024) return `${(value / 1024).toFixed(1)} KiB`;
+    return `${value.toFixed(0)} B`;
+  }
+
   /** 中身の大きさの文字。 */
   function size(text: string): string {
     return text.length >= 1024 ? `${(text.length / 1024).toFixed(1)} KB` : `${text.length} B`;
@@ -74,7 +82,9 @@
     <div class="not-prose flex flex-wrap items-center gap-2">
       <span class="text-sm text-muted-foreground">モデル</span>
       {#each models as b (b.name)}
-        <button type="button" class={['rounded-md border px-3 py-1 font-mono text-sm', b.name === shown?.name ? 'border-green bg-green/10 text-green' : 'border-line hover:bg-line/40']} onclick={() => (chosenModel = b.model)}>{b.model ?? '元のモデル'}{#if b.run.state !== 'done'}<small class="ml-1 text-muted-foreground">{b.run.state}</small>{/if}</button>
+        <button type="button" class={['rounded-md border px-3 py-1 font-mono text-sm', b.name === shown?.name ? 'border-green bg-green/10 text-green' : 'border-line hover:bg-line/40']} onclick={() => (chosenModel = b.model)}
+          >{b.model ?? '元のモデル'}{#if b.run.state !== 'done'}<small class="ml-1 text-muted-foreground">{b.run.state}</small>{/if}</button
+        >
       {/each}
     </div>
     {#if shown}
@@ -84,23 +94,73 @@
       {#if grid.names.length === 0}
         <p class="note">まだ回していない。</p>
       {:else}
-          <table>
-            <thead>
-              <tr><th>ファイル</th>{#each grid.cells as count (count)}<th>{Number(count).toLocaleString()} 細胞</th>{/each}</tr>
-            </thead>
-            <tbody>
-              {#each grid.names as name (name)}
-                <tr>
-                  <td><span class="font-mono">{name}</span></td>
-                  {#each grid.cells as count (count)}
-                    {@const text = b.files[`${count}/${name}`]}
-                    <td>{#if text !== undefined}<a href={href(text)} target="_blank" rel="noopener">開く</a> <small class="text-muted-foreground">{size(text)}</small>{:else}—{/if}</td>
-                  {/each}
-                </tr>
-              {/each}
-            </tbody>
-          </table>
+        <table>
+          <thead>
+            <tr
+              ><th>ファイル</th>{#each grid.cells as count (count)}<th>{Number(count).toLocaleString()} 細胞</th>{/each}</tr
+            >
+          </thead>
+          <tbody>
+            {#each grid.names as name (name)}
+              <tr>
+                <td><span class="font-mono">{name}</span></td>
+                {#each grid.cells as count (count)}
+                  {@const text = b.files[`${count}/${name}`]}
+                  <td
+                    >{#if text !== undefined}<a href={href(text)} target="_blank" rel="noopener">開く</a> <small class="text-muted-foreground">{size(text)}</small>{:else}—{/if}</td
+                  >
+                {/each}
+              </tr>
+            {/each}
+          </tbody>
+        </table>
       {/if}
     {/if}
   {/if}
 </Card>
+
+{#if reply && models.length > 0}
+  <Card kicker="表" title="1 ステップの VRAM への書き込み" moreLabel="ncu.csv の計算に使う列" subtitle={`系列 ${input} の、モデルと細胞の数ごとの、ncu が測った 1 ステップで VRAM へ書き込んだ量。`}>
+    <table>
+      <thead>
+        <tr><th>モデル</th><th>細胞</th><th>書き込み量</th><th>レジスタスピル</th></tr>
+      </thead>
+      <tbody>
+        {#each models as b (b.name)}
+          {#each b.summary as row (row.cells)}
+            <tr>
+              <td><span class="font-mono">{b.model ?? '元のモデル'}</span></td>
+              <td>{row.cells.toLocaleString()}</td>
+              <td>{bytes(row.storeBytes)}</td>
+              <td>{bytes(row.spillBytes)}</td>
+            </tr>
+          {:else}
+            <tr><td><span class="font-mono">{b.model ?? '元のモデル'}</span></td><td colspan="3">まだ回していない。</td></tr>
+          {/each}
+        {/each}
+      </tbody>
+    </table>
+    {#snippet more()}
+      {#each models as b (b.name)}
+        {#each b.summary as row (row.cells)}
+          {#if row.ncu}
+            <h3 class="font-mono">{b.model ?? '元のモデル'}・{row.cells.toLocaleString()} 細胞</h3>
+            <table>
+              <thead><tr><th>Kernel Name</th><th>Metric Name</th><th>Metric Value</th></tr></thead>
+              <tbody>
+                {#each row.ncu as line, i (i)}
+                  <tr><td><span class="font-mono">{line.kernel}</span></td><td><span class="font-mono">{line.metric}</span></td><td>{line.value.toLocaleString()}</td></tr>
+                {/each}
+              </tbody>
+            </table>
+          {/if}
+        {/each}
+      {/each}
+    {/snippet}
+    {#snippet info()}
+      <p>元データは、上の生データの各細胞の数の <code>ncu.csv</code>。ncu は途中の 1 ステップを、区画ごとのカーネル（Kernel Name が step_comp00 など）に分けて、1 行に 1 つの指標で書いている。</p>
+      <p>書き込み量は、Metric Name が <code>l1tex__t_bytes_pipe_lsu_mem_global_op_st.sum</code> の行の Metric Value を全カーネルで足したもの。レジスタスピルは、<code>l1tex__t_bytes_pipe_lsu_mem_local_op_st.sum</code>（書き）と <code>l1tex__t_bytes_pipe_lsu_mem_local_op_ld.sum</code>（読み）の行を同じように足したもの。区画が 1 つなら足さずにそのまま。</p>
+      <p>持ち越す状態は毎ステップ書き戻すので、書き込み量がステップをまたいで持つ量にあたる。レジスタスピルは、レジスタに収まらず VRAM（local メモリ）へ逃げた量。</p>
+    {/snippet}
+  </Card>
+{/if}

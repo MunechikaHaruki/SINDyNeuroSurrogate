@@ -4,7 +4,24 @@ import type { State } from './common.ts';
 /** GPU の実測の頼み方：実験。 */
 export type BenchRequest = { experiment: string };
 /** 実験の GPU の実測。宣言の順に、測った系列、モデル（null なら元のモデル）、run と、
- * 済んでいればツールの出力そのもの（`<細胞の数>/<ファイルの名前>` → 中身。書かれていないものは無い）。 */
+ * 済んでいればツールの出力そのもの（`<細胞の数>/<ファイルの名前>` → 中身。書かれていないものは無い）と、細胞の数ごとの ncu の実測値。 */
 export type BenchReply = {
-  benches: { name: string; input: string; model: string | null; run: { state: State; run: string }; files: Record<string, string> }[];
+  benches: {
+    name: string;
+    input: string;
+    model: string | null;
+    run: { state: State; run: string };
+    files: Record<string, string>;
+    summary: BenchSummary[];
+  }[];
 };
+/** 細胞の数 1 つの、ncu が測った 1 ステップの VRAM への書き込み（区画ごとのカーネルの和）。storeBytes は VRAM へ書いた量（ステップをまたいで持つ変数の量にあたる）、
+ * spillBytes はレジスタに収まらず VRAM へ逃げた量。ncu はそれを出した ncu.csv の、計算に使う列（Kernel Name・Metric Name・Metric Value）だけを抜き出した全行。ncu で測っていなければどれも null。 */
+export type BenchSummary = {
+  cells: number;
+  storeBytes: number | null;
+  spillBytes: number | null;
+  ncu: NcuRow[] | null;
+};
+/** ncu.csv の 1 行の、計算に使う列。 */
+export type NcuRow = { kernel: string; metric: string; value: number };

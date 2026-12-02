@@ -110,7 +110,7 @@ export type RhsJson =
 
 /** GPU の実測の run の中身。細胞の数ごとのディレクトリ `<細胞の数>/` に、使ったツールの出力を加工せずにツールごとのファイルで置く（remote/neurosurrogate/bench.py と揃える）。
  * own は bench.py が自分で測ったもの（BenchOwn）、jaxPlaced と jaxAfter は入力を置いた後と回した後の JAX の memory_stats、smiApps と smiGpu は nvidia-smi の CSV（このプロセスの使用量と GPU の全容量）、
- * ncu は Nsight Compute の CSV（ncu で測ったときだけ。1 刻みの区画ごとのカーネルの行）。API の bench の口はこれをそのまま返す。 */
+ * ncu は Nsight Compute の CSV（ncu で測ったときだけ。1 刻みの区画ごとのカーネルの行）。API の bench の口はこれをそのまま返し、持ち越す量のまとめ（remote/read/bench/summary.ts）も作る。 */
 export const BENCH = {
   own: 'bench.json',
   jaxPlaced: 'jax.memory_stats.placed.json',
