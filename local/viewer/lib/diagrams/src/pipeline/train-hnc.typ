@@ -1,5 +1,5 @@
 // 代理モデルの学習の流れ（スライド用）。上の段で 19 区画の soma に学習電流を入れて soma の V と h, n, c の時系列を集め、
-// 下の段で h, n, c を PCA で 1 本の z にまとめ、z の時間微分を SINDy で同定する。simulate.typ・compress.typ・identify.typ（NEURO2026 の AE 版）を今の形に直したもの。
+// 下の段で h, n, c を PCA で 1 本の z にまとめ、z の時間微分を SINDy で同定する。simulate.typ・compress.typ・identify.typ（NEURO2026 の AE 版）を今の形に直したもの。色は step-hnc.typ と同じ（青＝z、赤＝学習するモデル）。
 #import "@preview/fletcher:0.5.8" as fletcher: diagram, edge, node
 #import "../parts/style.typ": style
 #import "../parts/signals.typ": *
@@ -24,7 +24,7 @@
   column-gutter: 2mm,
   row-gutter: 2mm,
   align: horizon,
-  spikes((0.2, 0.45, 0.72), w: 30mm, h: 7mm), text(fill: blue, $V(t)$),
+  spikes((0.2, 0.45, 0.72), w: 30mm, h: 7mm, stroke: 1pt + black), $V(t)$,
   smooth(freq: 1.4, phase: 0.6, w: 30mm), $h(t)$,
   smooth(freq: 1.9, phase: 2.2, w: 30mm), $n(t)$,
   smooth(freq: 1.1, phase: 4.0, w: 30mm), $c(t)$,
@@ -62,8 +62,8 @@
     (1, 1),
     stack(
       spacing: 2mm,
-      smooth(freq: 1.2, phase: 1.0, w: 30mm, stroke: 1pt + red),
-      text(fill: red, $z(t)$),
+      smooth(freq: 1.2, phase: 1.0, w: 30mm, stroke: 1pt + blue),
+      text(fill: blue, $z(t)$),
     ),
     name: <z>,
   ),

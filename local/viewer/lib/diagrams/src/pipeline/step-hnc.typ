@@ -1,4 +1,4 @@
-// 代理モデルの 1 刻み（スライド用）。h, n, c を PCA で 1 本の z にまとめ、dz/dt は SINDy（ODE そのものを学習）、h, n, c は PCA の逆向き（復元）で戻す。
+// 代理モデルの 1 刻み（スライド用）。色は 黒＝Traub の式のまま、青＝圧縮した変数 z、赤＝学習するモデル（SINDy と PCA）。h, n, c を PCA で 1 本の z にまとめ、dz/dt は SINDy（ODE そのものを学習）、h, n, c は PCA の逆向き（復元）で戻す。
 // V と残りの状態 x は Traub の式のまま。step.typ（NEURO2026 の AE 版）を、今の h+n+c・PCA の形に直したもの。
 #import "@preview/fletcher:0.5.8" as fletcher: diagram, edge, node
 #import "../parts/style.typ": style
@@ -6,6 +6,7 @@
 #set text(size: 16pt)
 
 #let red = rgb("#d62728")
+#let blue = rgb("#1f6fd1")
 
 #let block(pos, body, name, ..args) = node(
   pos,
@@ -30,7 +31,7 @@
   diagram(
   spacing: (10mm, 8mm),
   edge-stroke: 1pt,
-  node((0, 0), text(fill: red, $z(t)$), name: <zin>),
+  node((0, 0), text(fill: blue, $z(t)$), name: <zin>),
   node((0, 2), $V(t)$, name: <vin>),
   node(
     (0, 4),
@@ -61,7 +62,7 @@
     <ode>,
     enclose: ((7, 0), (7, 4)),
   ),
-  node((8.5, 0), text(fill: red, $z(t + Delta t)$), name: <zout>),
+  node((8.5, 0), text(fill: blue, $z(t + Delta t)$), name: <zout>),
   node((8.5, 2), $V(t + Delta t)$, name: <vout>),
   node((8.5, 4), $x(t + Delta t)$, name: <xout>),
 
@@ -89,5 +90,5 @@
   edge((7, 2), <vout>, "-|>", snap-to: (<ode>, auto)),
   edge((7, 4), <xout>, "-|>", snap-to: (<ode>, auto)),
   ),
-  text(size: 13pt)[黒：Traub の式のまま　#text(fill: red)[赤：置き換えた部分]],
+  text(size: 13pt)[黒：Traub の式のまま　#text(fill: blue)[青：圧縮した変数]　#text(fill: red)[赤：学習するモデル]],
 ))
