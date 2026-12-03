@@ -19,7 +19,7 @@
   import { summaryValue } from '../../lib/draw/text.ts';
   import { rateCurves } from '../../runs/inputs/rate.ts';
   import { coefficientColor } from '../../runs/model/learned.svelte';
-  import { coefficientTables, flatRows, gridEdges, symmetricLimit } from '../../runs/model/learned.ts';
+  import { coefficientTables, flatRows, gridEdges, symmetricLimit, type CoefficientTable } from '../../runs/model/learned.ts';
   import Space3d from '../../runs/model/space3d.svelte';
   import Cell from './cell.svelte';
 
@@ -112,6 +112,23 @@
   function currentChart(size: Size, r: InputsReply, k: number, window?: [number, number]): Element {
     const traces = [{ label: '注入電流', points: r.points[k].current }];
     return stimulusChart(size, { traces, xDomain: shownWindow(r, window), yLabel: 'I (μA/cm²)', height: size.height });
+  }
+
+  /** 係数の表の 1 行目（ゲート 1 本）の項を並べた dz/dt の式（2 行に折る）。表の数が式の係数だと分かるように、残りの行は ⋯ で略す。 */
+  function equationTex(table: CoefficientTable): string {
+    const gate = table.gates[0];
+    const terms: string[] = [];
+    for (let i = 0; i < table.columns.length; i++) {
+      const xi = table.values[0][i];
+      if (xi === 0) continue;
+      const basis = table.columns[i].replaceAll('z_{1}', 'z').replace(/^(\\?[A-Za-z]+)/, `$1_{${gate}}`);
+      const sign = xi < 0 ? '-' : terms.length === 0 ? '' : '+';
+      terms.push(String.raw`${sign} ${summaryValue(Math.abs(xi))}\,${basis}`);
+    }
+    const half = Math.ceil(terms.length / 2);
+    const first = terms.slice(0, half).join(' ');
+    const second = terms.slice(half).join(' ');
+    return String.raw`\begin{aligned}\frac{dz}{dt} &= ${first} \\ &\quad ${second} + \cdots\end{aligned}`;
   }
 
   /** 掃引の点 k の、列ごとの Γ をキャプション用に並べる（Γ が出ない列は —）。 */
@@ -382,6 +399,7 @@
           {/each}
         </tbody>
       </table>
+      <div style="font-size: 1.5cqw; margin: 0.8cqw 0 0;">{@html math(equationTex(table), true)}</div>
     {/each}
   {:else if name === 'space'}
     <Space3d space={simpleSpace(r.space)} labels={r.gates.map(g => g.toLowerCase())} box="h-[30cqw]" ends small="text-[1.1cqw]" large="text-[1.3cqw]" />

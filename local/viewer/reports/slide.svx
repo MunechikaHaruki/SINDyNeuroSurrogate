@@ -157,8 +157,6 @@ $$
 
 <Results name="coef" />
 
-<p style="font-size: 0.8em;">z の項（$\alpha_x(V)z,\ \beta_x(V)z$）はどれも負で、元のゲートの式を軸へ射影したときの符号と合う</p>
-
 </div>
 </div>
 
