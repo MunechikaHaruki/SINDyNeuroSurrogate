@@ -148,16 +148,16 @@ $$
 
 <Results name="space" />
 
-<p style="font-size: 0.8em; text-align: center; white-space: nowrap;">$\textcolor{#1f6fd1}{h, n, c}$ → PCA の 1 軸 $\textcolor{#1f6fd1}{z}$（分散の 99.0%）</p>
+<p style="font-size: 0.8em; text-align: center; white-space: nowrap;">$\textcolor{#1f6fd1}{h, n, c}$ → PCA の 1 軸 $\textcolor{#1f6fd1}{z}$<br />学習データを圧縮した際の寄与率：99%</p>
 
 </div>
 <div>
 
-<p style="font-size: 0.8em; text-align: center; white-space: nowrap;">学習した $dz/dt$ の係数（行 $x$ の基底 $\alpha_x, \beta_x$）</p>
+<p style="font-size: 0.8em; text-align: center; white-space: nowrap;">学習した $dz/dt$ の係数</p>
 
 <Results name="coef" />
 
-<p style="font-size: 0.8em;">z の項（$\alpha(V)z,\ \beta(V)z$）はどれも負で、元のゲートの式を軸へ射影したときの符号と合う</p>
+<p style="font-size: 0.8em;">z の項（$\alpha_x(V)z,\ \beta_x(V)z$）はどれも負で、元のゲートの式を軸へ射影したときの符号と合う</p>
 
 </div>
 </div>

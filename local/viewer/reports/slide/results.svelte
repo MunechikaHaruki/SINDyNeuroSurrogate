@@ -367,8 +367,8 @@
       <table style="font-size: 1.7cqw; border-collapse: collapse; margin: 0 auto;">
         <thead>
           <tr>
-            <th></th>
-            {#each table.columns as column (column)}<th style="padding: 0.4cqw 1cqw; font-weight: normal;">{@html math(column.replaceAll('z_{1}', 'z'))}</th>{/each}
+            <th style="padding-right: 1cqw; font-weight: normal;">{@html math('x')}</th>
+            {#each table.columns as column (column)}<th style="padding: 0.4cqw 1cqw; font-weight: normal;">{@html math(column.replaceAll('z_{1}', 'z').replace(/^(\\?[A-Za-z]+)/, '$1_x'))}</th>{/each}
           </tr>
         </thead>
         <tbody>
