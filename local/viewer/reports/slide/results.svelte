@@ -224,7 +224,7 @@
     return symmetricLimit(flatRows(entry.learned), 0.95);
   }
 
-  /** (V, z) 平面の dz/dt を塗り、その 0 の線を黒い実線で引く。スライド用に凡例を外し、縦軸は z とだけ書く。 */
+  /** (V, z) 平面の dz/dt を塗り、その 0 の線（nullcline）を黒い破線で引く。スライド用に凡例を外し、縦軸は z とだけ書く。 */
   function fieldPanel({ width, height }: Size, v: number[], entry: RhsField['latents'][number], source: 'learned' | 'original'): Element {
     const [x1, x2] = gridEdges(v);
     const [y1, y2] = gridEdges(entry.z);
@@ -242,7 +242,7 @@
       color: { type: 'linear', scheme: 'rdbu', domain: [-limit, limit], clamp: true },
       marks: [
         Plot.raster(shown, { ...grid, fill: Plot.identity, imageRendering: 'pixelated', clip: true }),
-        Plot.contour(shown, { ...grid, thresholds: [0], stroke: PALETTE.ink, strokeWidth: 2, fill: 'none', clip: true }),
+        Plot.contour(shown, { ...grid, thresholds: [0], stroke: PALETTE.ink, strokeWidth: 2, strokeDasharray: '6 4', fill: 'none', clip: true }),
       ],
     });
   }
