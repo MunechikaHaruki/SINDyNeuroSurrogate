@@ -77,11 +77,11 @@ $$
 
 ## 代理モデルの構成
 
-ゲート $h, n$ を 1 本の潜在変数 $z$ に置き換え、残りは Traub の式のまま解く
+ゲート $h, n, c$ を 1 本の潜在変数 $z$ に置き換え、残りは Traub の式のまま解く
 
 <div style="width: 92%; margin: 0 auto;">
 
-<Diagram name="pipeline/step-hn" />
+<Diagram name="pipeline/step-hnc" />
 
 </div>
 
@@ -89,9 +89,47 @@ $$
 
 ## 学習方法
 
+<div style="width: 55%; margin: 0 auto;">
+
+<Diagram name="pipeline/train-hnc" />
+
+</div>
+
+- 学習データ：19 区画の soma に学習電流を入れたときの soma の軌道
+- 圧縮：PCA で $h, n, c$ を 1 本の $z$ にまとめる
+- 同定：候補の項 $\theta_k$（$\alpha_x(V)$、$\beta_x(V)$、それらと $z$ の積、$V$、$z$、$1$）の係数 $\xi_k$ を疎な回帰で
+
 ---
 
 ## 評価の設定
+
+<div class="cols" style="grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2cqw;">
+<div style="font-size: 0.85em;">
+
+**入力の電流**
+
+- 定常電流（0〜10 µA/cm²）
+- Kistler の揺らぐ電流（σ = 10〜30）
+- Kepler の電流（図 3・5・8）
+
+**細胞の形**
+
+- soma だけ、樹状突起だけ、2 区画、7 区画、19 区画
+
+</div>
+<div style="font-size: 0.85em;">
+
+**一致率 Γ**（Kistler et al. 1997）
+
+$$
+\Gamma=\frac{N_\text{coinc}-\langle N_\text{coinc}\rangle}{\tfrac12(N_\text{orig}+N_\text{model})}\,\frac{1}{1-N_\text{orig}/K}
+$$
+
+- 元のモデルの発火の ±2 ms 以内に出た発火を数え、偶然の一致を引く
+- 1 で完全に一致、0 で偶然と同じ
+
+</div>
+</div>
 
 ---
 

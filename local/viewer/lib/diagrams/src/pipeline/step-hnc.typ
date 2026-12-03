@@ -1,5 +1,5 @@
-// 代理モデルの 1 刻み（スライド用）。h, n を PCA で 1 本の z にまとめ、dz/dt は SINDy（データから学習した式）、h, n は decoder（PCA）で戻す。
-// V と残りの状態 x は Traub の式のまま。step.typ（NEURO2026 の AE 版）を、今の h+n・PCA の形に直したもの。
+// 代理モデルの 1 刻み（スライド用）。h, n, c を PCA で 1 本の z にまとめ、dz/dt は SINDy（データから学習した式）、h, n, c は decoder（PCA）で戻す。
+// V と残りの状態 x は Traub の式のまま。step.typ（NEURO2026 の AE 版）を、今の h+n+c・PCA の形に直したもの。
 #import "@preview/fletcher:0.5.8" as fletcher: diagram, edge, node
 #import "../parts/style.typ": style
 #show: style
@@ -34,7 +34,7 @@
   node((0, 2), $V(t)$, name: <vin>),
   node(
     (0, 4),
-    [$x(t)$ \ #text(size: 12pt)[残りの状態 \ $m, a, b, c, dots$]],
+    [$x(t)$ \ #text(size: 12pt)[残りの状態 \ $m, a, b, dots$]],
     name: <xin>,
   ),
 
@@ -53,7 +53,7 @@
     shape: fletcher.shapes.trapezium.with(dir: left, angle: 25deg),
     height: 14mm,
   ),
-  block((5, 2), $display(C (d V) / (d t) = -I_"ion" (V, h, n, x) + I_"inj")$, <dv>),
+  block((5, 2), $display(C (d V) / (d t) = -I_"ion" (V, h, n, c, x) + I_"inj")$, <dv>),
   block((5, 4), $display((d x) / (d t) = alpha_x (V)(1 - x) - beta_x (V) x)$, <dx>),
   block(
     (7, 2),
@@ -76,7 +76,7 @@
     (5, 3),
     <dv>,
     "-|>",
-    label: $h, n$,
+    label: $h, n, c$,
     label-side: right,
     label-pos: 0.3,
   ),
