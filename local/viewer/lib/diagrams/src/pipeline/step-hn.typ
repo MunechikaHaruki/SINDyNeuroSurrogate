@@ -38,8 +38,13 @@
     name: <xin>,
   ),
 
-  node((3, -0.65), text(fill: red, size: 13pt)[データから学習した式]),
-  block((3, 0), $display((d z) / (d t))$, <dz>, stroke: 1pt + red),
+  node((5, -0.75), text(fill: red, size: 13pt)[データから学習した式]),
+  block(
+    (5, 0),
+    $display((d z) / (d t) = sum_k xi_k thin theta_k (V, z))$,
+    <dz>,
+    stroke: 1pt + red,
+  ),
   block(
     (3, 3),
     [decoder],
@@ -48,8 +53,8 @@
     shape: fletcher.shapes.trapezium.with(dir: left, angle: 25deg),
     height: 14mm,
   ),
-  block((5, 2), $display((d V) / (d t))$, <dv>),
-  block((5, 4), $display((d x) / (d t))$, <dx>),
+  block((5, 2), $display(C (d V) / (d t) = -I_"ion" (V, h, n, x) + I_"inj")$, <dv>),
+  block((5, 4), $display((d x) / (d t) = alpha_x (V)(1 - x) - beta_x (V) x)$, <dx>),
   block(
     (7, 2),
     [前進 Euler \ #text(size: 12pt)[$Delta t = 0.01 "ms"$]],
@@ -64,8 +69,8 @@
   dot((1, 0)),
   edge((1, 0), (1, 3), <dec>, "-|>"),
   edge(<vin>, <dv>, "-|>", crossing: true),
-  dot((3, 2)),
-  edge((3, 2), <dz>, "-|>"),
+  dot((4, 2)),
+  edge((4, 2), (4, 0.3), (4.6, 0.3), "-|>"),
   edge(
     <dec>,
     (5, 3),
