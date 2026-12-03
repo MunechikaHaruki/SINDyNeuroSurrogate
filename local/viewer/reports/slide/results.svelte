@@ -44,6 +44,9 @@
   const KISTLER = 'traub19.soma-kistler.duration=2000.mean=0.seed=0.silence_duration=10-in.soma-sub.soma';
   const KISTLER_SIGMA = 20;
   const QUASI = 'traub19.soma-quasi.amplitude=5.duration=520.mean=5.period=80.silence_duration=10-in.soma-sub.soma';
+  /** 電流の図の上に添える式（研究コードの currents.py の定義どおり。準周期の式は原典に無く、図8 に似せて組んだもの）。 */
+  const KISTLER_FORMULA = String.raw`I(t_k) \overset{\text{iid}}{\sim} \mathcal{N}(0, \sigma^2),\ \sigma = 20,\ t_k = 2k\ \mathrm{ms}`;
+  const QUASI_FORMULA = String.raw`I(t) = 5 + \tfrac{5}{1.5}\left[\sin\tfrac{2\pi t}{80} + \tfrac{1}{2}\sin\tfrac{2\sqrt{2}\,\pi t}{80}\right]`;
   /** 2000 ms の揺らぐ電流のうち、膜電位を描く範囲 [ms]（Γ は全区間の値）。 */
   const KISTLER_WINDOW: [number, number] = [0, 520];
 
@@ -315,15 +318,15 @@
       </div>
     {:else if name === 'tests'}
       {@const shown = [
-        { r: inputs[0], k: inputs[0].input.values.indexOf(KISTLER_SIGMA), window: KISTLER_WINDOW, title: `Kistler の揺らぐ電流（σ = ${KISTLER_SIGMA}、最初の ${KISTLER_WINDOW[1]} ms）` },
-        { r: inputs[1], k: 0, window: undefined, title: '準周期の電流' },
+        { r: inputs[0], k: inputs[0].input.values.indexOf(KISTLER_SIGMA), window: KISTLER_WINDOW, title: 'Kistler et al. 1997', formula: KISTLER_FORMULA },
+        { r: inputs[1], k: 0, window: undefined, title: 'cf. Kepler et al. 1992 fig 8', formula: QUASI_FORMULA },
       ]}
-      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2cqw; font-size: 1.6cqw; text-align: center; align-items: start;">
+      <div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2cqw; font-size: 1.6cqw; text-align: center; align-items: start;">
         {#each shown as c (c.title)}
           <div>
             <div {@attach fitted(size => currentChart(size, c.r, c.k, c.window), 360, 60)}></div>
             <div {@attach fitted(size => voltageChart(size, c.r, c.k, labels, c.window), 360, 170)}></div>
-            {c.title}<br />{gammaText(c.r, c.k)}{c.window ? '（2000 ms 全体）' : ''}
+            <span style="font-size: 0.85em;"><span style="white-space: nowrap;">{@html math(c.formula)}</span>（{c.title}）</span><br />{gammaText(c.r, c.k)}
           </div>
         {/each}
       </div>
@@ -332,7 +335,7 @@
       <!-- どの形にも同じ電流を入れるので、電流はほかのページの区画の図と同じ右上に 1 本だけ置く -->
       <div style="position: absolute; top: 1.5cqw; right: 5cqw; width: 30cqw; font-size: 1.1cqw; text-align: center;">
         <div {@attach fitted(size => currentChart(size, first, 0, KISTLER_WINDOW), 360, 60)}></div>
-        <span style="white-space: nowrap;">どの形にも入れる電流（Kistler σ = 20、最初の {KISTLER_WINDOW[1]} ms）</span>
+        <span style="white-space: nowrap;">どの形にも入れる電流（Kistler σ = 20）</span>
       </div>
       <div style="display: grid; grid-template-columns: 1fr 1fr; column-gap: 3cqw; row-gap: 1.5cqw; font-size: 1.4cqw; text-align: center; align-items: start;">
         {#each SHAPES as shape, i (shape.input)}

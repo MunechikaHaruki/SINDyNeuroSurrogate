@@ -103,17 +103,7 @@ $$
 
 ## 評価の設定
 
-<div class="cols" style="grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 3cqw; align-items: start;">
-<div>
-
-入力の電流
-
-<Diagram name="stimulus/currents" />
-
-<p style="font-size: 0.8em;">細胞の形：soma だけ〜19 区画</p>
-
-</div>
-<div>
+<div style="width: 80%; margin: 0 auto;">
 
 一致率 Γ（Kistler et al. 1997）
 
@@ -124,8 +114,6 @@ $$
 <p style="font-size: 0.8em;">比べる基準は KAM（Kepler et al. 1992）：学習を使わずに、ゲートを 1 本の等価電位にまとめる解析的な縮約</p>
 
 </div>
-</div>
-
 ---
 
 ## モデルの実態
