@@ -10,14 +10,12 @@
   import type { ExperimentView, Experiments } from '../../../shared/api/experiments.ts';
   import type { InputsReply, SpikeTrain } from '../../../shared/api/inputs.ts';
   import type { Window } from '../../../shared/api/common.ts';
-  import { gammaCurves, keepsGamma, type GammaPoint } from './inputs.ts';
   import KamPair from './inputs/kam.svelte';
   import LearnedPair from './inputs/learned.svelte';
   import GroupGates from './inputs/groups.svelte';
   import Zoom from './inputs/zoom.svelte';
-  import * as Plot from '@observablehq/plot';
-  import { axis, plot, PLOT_BASE, type Size } from '../lib/draw/plot.ts';
-  import { PALETTE } from '../lib/draw/palette.ts';
+  import Overview from './inputs/overview.svelte';
+  import { plot } from '../lib/draw/plot.ts';
   import { later, Selection, SETTLE } from '../lib/app/selection.svelte.ts';
   import { ask } from '../lib/app/api.ts';
   import { lineChart, responseChart, seriesLegend, spikeRowChart, stimulusChart, valueExtent, type SpikeMark } from '../lib/draw/charts.ts';
@@ -31,6 +29,7 @@
     measures,
     focused = $bindable(''),
     overlayPicked = $bindable(),
+    onSeries,
   }: {
     view: ExperimentView;
     input: string;
@@ -40,6 +39,8 @@
     focused?: string;
     /** 膜電位に重ねる列（モデルの名前の集まり）。undefined は既定。実験のページが URL の # と読み書きする。 */
     overlayPicked?: string[];
+    /** 比べのヒートマップで別の系列のマスを押したとき。実験のページが系列を選び直す。 */
+    onSeries: (input: string) => void;
   } = $props();
 
   /** この入力を回す組（宣言の順）。 */
@@ -101,26 +102,12 @@
 
   /** 回し終えた列の、群分け・仕方・減らした状態の数（発火の表の答えから）。 */
   const doneColumns = $derived(typeof scores === 'object' ? scores.columns.map(c => ({ model: c.model, group: c.grouping, method: c.method, reduced: c.reduced })) : []);
-  /** Γ のヒートマップの間引きの条件。gamma は掃引の全部の点で Γ ≥ 値（−1 は間引かない）、criterion は群分けの式(10)の左辺 ≤ 値
-   * （Kepler 1992。小さいほどまとめてよい。undefined とスライダーの右端は間引かない）、reduced は出す減らした状態の数（undefined は全部）。 */
-  type Thin = { gamma: number; criterion: number | undefined; reduced: number[] | undefined };
-  /** 操作欄で動かしている条件（まだ当てていない）と、当てた条件。既定は Γ ≥ 0（偶然より悪いモデルを外す）を当てた状態。 */
-  let thinning = $state<Thin>({ gamma: 0, criterion: undefined, reduced: undefined });
-  let applied = $state<Thin>({ gamma: 0, criterion: undefined, reduced: undefined });
-  /** 条件 t で残る列。 */
-  function keptBy(reply: InputsReply, t: Thin): string[] {
-    const top = criterionTop(reply);
-    const bar = t.criterion ?? top;
-    return reply.columns.filter(c => (t.reduced === undefined || t.reduced.includes(c.reduced)) && (t.gamma <= -1 || keepsGamma(reply, c.model, t.gamma)) && (bar >= top || (c.criterion !== null && c.criterion <= bar))).map(c => c.model);
-  }
-  /** 式(10)のスライダーの右端：列の式(10)の左辺の最大を 0.05 刻みで切り上げたもの。 */
-  const criterionTop = (reply: InputsReply) => Math.ceil(Math.max(0.05, ...reply.columns.map(c => c.criterion ?? 0)) * 20) / 20;
-  /** 当てた間引きで残った列。下で重ねる列と詳しく見る列は、ここからだけ選ぶ。 */
-  const pickable = $derived.by(() => {
-    if (typeof scores !== 'object') return [];
-    const kept = keptBy(scores, applied);
-    return doneColumns.filter(c => kept.includes(c.model));
-  });
+  /** 出す減らした状態の数（undefined は全部）。ヒートマップの行と、下で重ねるモデルの選びどころを絞る。 */
+  let reducedShown = $state<number[] | undefined>();
+  /** Γ がこの値より低いマスを薄く描く。行は消さない。 */
+  let fade = $state(0);
+  /** 出す数のモデル。下で重ねる列と詳しく見る列は、ここからだけ選ぶ。 */
+  const pickable = $derived(doneColumns.filter(c => reducedShown === undefined || reducedShown.includes(c.reduced)));
 
   /** 膜電位に重ねる列（宣言の順）。当てた間引きで残った列からだけ選ぶ。 */
   const overlay = $derived.by(() => {
@@ -208,51 +195,6 @@
     });
   }
 
-  /** 掃引の値と Γ のヒートマップ。行が重ねた列（凡例の順）、列が掃引の値で、マスの色と数字が Γ。Γ は 1 が上限で、色は −1〜1 に固定する（0 が偶然と同じ）。
-   * 目安 line 以上の数字は太字、決まらないマスは「—」、選んでいる点の列は枠で囲む。 */
-  /** 行の名前に付ける印：当てると外れる行は ✕、当てると戻る行は ＋。重ねている行は ●、詳しく見ている行は ◉。 */
-  const MARK = { out: '✕ ', in: '＋ ' } as const;
-  /** 行の名前の頭の印を外す（押したモデルの名前を読むとき）。 */
-  const unmarked = (text: string) => text.replace(/^[✕＋●◉ ]+/u, '');
-  function gammaChart({ width }: Size, points: GammaPoint[], rows: string[], xs: number[], xLabel: string, line: number, onPick: (model: string) => void, pending: Map<string, 'out' | 'in'> = new Map(), overlaid: string[] = [], focused = ''): Element {
-    const prefix = (m: string) => (pending.has(m) ? MARK[pending.get(m)!] : '') + (m === focused ? '◉ ' : overlaid.includes(m) ? '● ' : '');
-    if (rows.length === 0) return Object.assign(document.createElement('p'), { className: 'note', textContent: '条件に合うモデルが無い。' });
-    const cells = points.map(p => ({ ...p, label: p.gamma === null ? '—' : p.gamma.toFixed(2), faded: pending.has(p.model) ? 0.2 : 1 }));
-    /** 行の名前の幅 [px]。一番長い名前（印 ✕・＋ の分も）が欠けないよう、文字数から見積もる。 */
-    const labelWidth = 24 + 7 * Math.max(...rows.map(m => m.length + prefix(m).length));
-    const chart = Plot.plot({
-      ...PLOT_BASE,
-      width: Math.min(Math.max(320, width), labelWidth + 10 + xs.length * 90),
-      height: 40 + rows.length * (rows.length > 12 ? 20 : 28),
-      marginLeft: labelWidth,
-      marginBottom: 36,
-      x: { domain: xs, ...axis(xLabel) },
-      y: { domain: rows, label: null, tickFormat: (m: string) => prefix(m) + m },
-      color: { type: 'diverging', scheme: 'RdBu', domain: [-1, 1], pivot: 0, clamp: true, legend: true, label: 'Γ' },
-      marks: [
-        Plot.cell(cells, { x: 'x', y: 'model', fill: d => d.gamma ?? undefined, fillOpacity: 'faded', inset: 1, tip: true, title: d => `${d.model}\n${xLabel} ${d.x}、Γ ${d.label}` }),
-        Plot.cell(
-          cells.filter(d => d.gamma === null),
-          { x: 'x', y: 'model', fill: PALETTE.line, fillOpacity: 'faded', inset: 1 },
-        ),
-        ...[false, true].map(bold =>
-          Plot.text(
-            cells.filter(d => (d.gamma !== null && d.gamma >= line) === bold),
-            { x: 'x', y: 'model', text: 'label', fontSize: 11, fontWeight: bold ? 'bold' : 'normal', fillOpacity: 'faded', fill: d => (d.gamma !== null && Math.abs(d.gamma) > 0.6 && d.faded === 1 ? 'white' : PALETTE.ink) },
-          ),
-        ),
-      ],
-    });
-    // 行の名前かマスを押したら、そのモデルを下のカードで選ぶ（マスは吹き出しが指している点の値 chart.value から）
-    chart.querySelectorAll('[aria-label="y-axis tick label"] text').forEach(t => ((t as SVGElement).style.cursor = 'pointer'));
-    chart.addEventListener('click', event => {
-      const tick = (event.target as Element).closest('[aria-label="y-axis tick label"] text');
-      const model = (tick?.textContent ? unmarked(tick.textContent) : undefined) ?? (chart as Element & { value?: { model?: string } }).value?.model;
-      if (model && rows.includes(model)) onPick(model);
-    });
-    return chart;
-  }
-
   /** 比べのヒートマップで押したモデルを、重ねる列に足すか外す。足したときは詳しく見るモデルにもする。 */
   function pickModel(model: string): void {
     const models = choose(pickable, overlayPicked).models;
@@ -327,30 +269,24 @@
     </tbody>
   </table>
 
-  <Card kicker="比べ" title="元の発火を保つか" subtitle={`${r.comp}。回し終えたモデル × 与えた電流の、発火の時刻の一致 Γ（1 で完全一致、0 で偶然と同じ）。条件でモデルを間引く`}>
+  <Card kicker="比べ" title="元の発火を保つか" subtitle={`${r.comp}。回し終えたモデル × 与えた電流の、発火の時刻の一致 Γ（1 で完全一致、0 で偶然と同じ）。減らした状態の数で行を絞り、Γ が値より低いマスは薄く描く`}>
     {#snippet controls()}
       {#if typeof scores === 'object'}
-        {@const top = criterionTop(scores)}
-        {@const c = thinning.criterion ?? top}
         {@const counts = [...new Set(scores.columns.map(c => c.reduced))].sort((x, y) => x - y)}
-        {@const shownCounts = thinning.reduced ?? counts}
+        {@const shownCounts = reducedShown ?? counts}
         <div class="flex w-full flex-wrap items-end gap-x-6 gap-y-3">
-          <label class="control"
-            ><span>掃引の全部の点で Γ ≥ <output class="whitespace-nowrap">{thinning.gamma <= -1 ? '間引かない' : thinning.gamma.toFixed(2)}</output></span>
-            <input type="range" min="-1" max="1" step="0.05" bind:value={thinning.gamma} /></label
-          >
-          <label class="control"
-            ><span>KAM の式(10)の左辺 ≤ <output class="whitespace-nowrap">{c >= top ? '間引かない' : c.toFixed(2)}</output></span>
-            <input type="range" min="0" max={top} step="0.01" value={c} oninput={e => (thinning.criterion = Number(e.currentTarget.value))} /></label
-          >
           <fieldset class="control">
             <legend>減らした状態の数</legend>
             <div>
               {#each counts as n (n)}
-                <label><input type="checkbox" checked={shownCounts.includes(n)} onchange={e => (thinning.reduced = toggleAll(shownCounts, [n], e.currentTarget.checked))} />{n}</label>
+                <label><input type="checkbox" checked={shownCounts.includes(n)} onchange={e => (reducedShown = toggleAll(shownCounts, [n], e.currentTarget.checked))} />{n}</label>
               {/each}
             </div>
           </fieldset>
+          <label class="control"
+            ><span>Γ がこれより低いマスを薄く <output class="whitespace-nowrap">{fade <= -1 ? '薄くしない' : fade.toFixed(2)}</output></span>
+            <input type="range" min="-1" max="1" step="0.05" bind:value={fade} /></label
+          >
         </div>
       {/if}
       {#if pickable.length > 0}
@@ -370,42 +306,29 @@
     {:else if !scores}
       <p class="note">読み込み中</p>
     {:else}
-      {@const s = scores}
-      {@const curves = gammaCurves(s)}
-      {@const xs = [...new Set(curves.map(p => p.x))]}
-      {@const xLabel = s.input.param ? `${s.input.param} (${s.input.unit})` : '点'}
-      {@const now = keptBy(s, applied)}
-      {@const next = keptBy(s, thinning)}
-      {@const pending = new Map<string, 'out' | 'in'>([...now.filter(m => !next.includes(m)).map(m => [m, 'out'] as const), ...next.filter(m => !now.includes(m)).map(m => [m, 'in'] as const)])}
-      {@const outs = [...pending.values()].filter(v => v === 'out').length}
-      {@const ins = pending.size - outs}
-      {@const rows = s.columns.map(c => c.model).filter(m => now.includes(m) || next.includes(m))}
-      <div class="not-prose flex flex-wrap items-center gap-3">
-        <p class="note !m-0">{now.length} / {s.columns.length} 本を出している。{pending.size === 0 ? '' : `条件を当てると ${[outs > 0 ? `${outs} 本（✕）が外れ` : '', ins > 0 ? `${ins} 本（＋）が戻る` : ''].filter(Boolean).join('、')}。`}</p>
-        <button type="button" class="rounded-md border border-line px-3 py-1 text-sm disabled:opacity-40" disabled={pending.size === 0} onclick={() => (applied = $state.snapshot(thinning))}>条件を当てる</button>
-        <button type="button" class="rounded-md border border-line px-3 py-1 text-sm disabled:opacity-40" disabled={pending.size === 0} onclick={() => (thinning = $state.snapshot(applied))}>操作欄を戻す</button>
-      </div>
-      <div
-        {@attach plot(size =>
-          gammaChart(
-            size,
-            curves.filter(p => rows.includes(p.model)),
-            rows,
-            xs,
-            xLabel,
-            measures.gammaLine,
-            pickModel,
-            pending,
-            overlay,
-            pairModel,
-          ),
-        )}
-      ></div>
+      {@const rows = scores.columns.map(c => c.model).filter(m => pickable.some(p => p.model === m))}
+      <Overview
+        {view}
+        {version}
+        {measures}
+        comp={selection.comp}
+        {rows}
+        {input}
+        {overlay}
+        focused={pairModel}
+        faint={fade}
+        onPick={(name, model) => {
+          if (name === input) return pickModel(model);
+          if (!overlay.includes(model)) overlayPicked = [...overlay, model];
+          chosen = model;
+          onSeries(name);
+        }}
+      />
     {/if}
     {#snippet info()}
       <p>物差しは、発火が一致したとみなす幅 Δ = ±{measures.coincidenceWindow} ms と、発火の時刻まで合うとみなす線 Γ ≥ {measures.gammaLine}。</p>
-      <p>行が回し終えたモデル（宣言の順）、列が掃引の値で、マスの色と数字が Γ。Γ の上限は 1 で、色は −1〜1 に固定し（青が 1、白が 0 で偶然と同じ、赤が負）、Γ の目安以上の数字を太字にする。決まらないマスは灰色の「—」。モデルを選ぶ操作はこのカードにまとめる。モデルの名前かマスを押すと、そのモデルを下で重ねるモデルに足す（選んでいれば外す）。足したときは下で詳しく見るモデルにもする。下で重ねるモデルと詳しく見るモデルは、当てた条件で残ったモデルからだけ選ぶ（外れたモデルは下の図からも消える）。名前の頭の ● は重ねているモデル、◉ は詳しく見ているモデル。</p>
-      <p>操作欄の条件は動かしただけでは当たらず、当てると外れる行に ✕、戻る行に ＋ を付けて薄く描く。「条件を当てる」で実際に間引き、「操作欄を戻す」で今当てている条件に操作欄を戻す。既定は Γ ≥ 0 を当てた状態。Γ のスライダーは、掃引の全部の点で Γ が値以上のモデルだけを残す（左端は間引かない）。どちらも発火しない点は満たすとみなし、モデルが発散した点は満たさない。減らした状態の数のチェックは、その数のモデルだけを出す（群ごとのゲートの数から潜在の本数を引いて足し、膜電位へ吸収したゲートの数を加えたもの）。KAM の式(10)のスライダーは（右端は間引かない）、群分けの式(10)の左辺（Kepler 1992。群の緩和の速さ k_i の重み付き平均からの各ゲートのずれの最大を、速さの和で割ったもの。群が複数あれば最大）が値以下のモデルだけを残す。式(10)は群分けだけで決まり、仕方に依らない。</p>
+      <p>行が回し終えたモデル（宣言の順）、列が実験の全部の系列と掃引の点（目盛りは掃引の値、その下に系列の見出し、系列の境目に縦線。選んでいる系列は枠で囲む）で、マスの色と数字が Γ。Γ の上限は 1 で、色は −1〜1 に固定し（青が 1、白が 0 で偶然と同じ、赤が負）、Γ の目安以上の数字を太字にする。決まらないマスは灰色の「—」。モデルを選ぶ操作はこのカードにまとめる。モデルの名前かマスを押すと、そのモデルを下で重ねるモデルに足す（選んでいれば外す）。別の系列のマスを押すと、その系列に移ってそのモデルを重ねる。足したときは下で詳しく見るモデルにもする。名前の頭の ● は重ねているモデル、◉ は詳しく見ているモデル。</p>
+      <p>減らした状態の数のチェックは、その数のモデルだけを行に出す（群ごとのゲートの数から潜在の本数を引いて足し、膜電位へ吸収したゲートの数を加えたもの）。下で重ねるモデルと詳しく見るモデルも、出している行からだけ選ぶ。Γ のスライダーは行を消さず、値より低いマスを薄く描くだけ（左端は薄くしない）。</p>
     {/snippet}
   </Card>
 

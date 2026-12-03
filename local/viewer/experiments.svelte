@@ -92,7 +92,7 @@
       </tbody>
     </table>
     {#key input}
-      <Inputs {view} {input} {version} {measures} bind:focused bind:overlayPicked />
+      <Inputs {view} {input} {version} {measures} bind:focused bind:overlayPicked onSeries={name => (chosen = name)} />
     {/key}
   </div>
   {#if tab === 'bench'}
