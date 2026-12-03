@@ -210,8 +210,8 @@
     {@const field = r.field}
     {#each field.latents as entry (entry.latent)}
       <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 4cqw; width: 80%; margin: 0 auto; font-size: 1.6cqw; text-align: center;">
-        <div>SINDy が当てた {@html math("dz/dt")}<div {@attach fitted(size => fieldChart(size, field.V, entry, 'learned'), 300, 170)}></div></div>
-        <div>元のゲートの式を軸へ射影した {@html math("dz/dt")}<div {@attach fitted(size => fieldChart(size, field.V, entry, 'original'), 300, 170)}></div></div>
+        <div><div {@attach fitted(size => fieldChart(size, field.V, entry, 'learned'), 300, 170)}></div>SINDy が当てた {@html math('dz/dt')}</div>
+        <div><div {@attach fitted(size => fieldChart(size, field.V, entry, 'original'), 300, 170)}></div>元のゲートの式を軸へ射影した {@html math('dz/dt')}</div>
       </div>
     {/each}
   {/if}

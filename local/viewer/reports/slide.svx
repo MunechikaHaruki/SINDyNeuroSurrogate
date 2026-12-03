@@ -132,16 +132,14 @@ $$
 <div class="cols" style="grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 3cqw; align-items: start;">
 <div>
 
-圧縮：$h, n, c$ を PCA の 1 本の軸 $z$ へ
-
 <Results name="space" />
 
-<p style="font-size: 0.8em;">分散の 99.0% を z 1 本で説明</p>
+<p style="font-size: 0.8em; text-align: center;">圧縮：$h, n, c$ を PCA の 1 本の軸 $z$ へ（分散の 99.0% を説明）</p>
 
 </div>
 <div>
 
-学習した $dz/dt$ の係数
+<p style="font-size: 0.8em; text-align: center;">学習した $dz/dt$ の係数</p>
 
 <Results name="coef" />
 
