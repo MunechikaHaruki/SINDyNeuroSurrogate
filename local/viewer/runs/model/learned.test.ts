@@ -14,7 +14,7 @@ import {
   spaceOn,
   symmetricLimit,
   windowOf,
-  coefficientCells,
+  coefficientTables,
 } from './learned.ts';
 import { gateColor } from '../../lib/draw/palette.ts';
 
@@ -219,19 +219,35 @@ describe('右辺の格子', () => {
   });
 });
 
-test('the learned equation becomes one coefficient cell per basis function and target, kept in TeX', () => {
-  const cells = coefficientCells([
+test('the learned equation becomes a gate by rate-kind table, with the rate-free terms kept apart', () => {
+  const { tables, limit } = coefficientTables(
+    [
+      {
+        target: 'z_{1}',
+        groups: [
+          { rate: '\\alpha_{n traub}{\\left(V \\right)}', terms: [{ monomial: '1', xi: 0.1 }, { monomial: 'z_{1}', xi: -0.5 }] },
+          { rate: '\\alpha_{h traub}{\\left(V \\right)}', terms: [{ monomial: '1', xi: 0 }, { monomial: 'z_{1}', xi: -0.3 }] },
+          { rate: '\\beta_{h traub}{\\left(V \\right)}', terms: [{ monomial: 'z_{1}', xi: -0.2 }] },
+          { rate: '', terms: [{ monomial: 'V', xi: -2 }, { monomial: '1', xi: 0 }] },
+        ],
+      },
+    ],
+    ['h', 'n'],
+  );
+  expect(limit).toBe(2);
+  expect(tables).toEqual([
     {
-      target: 'z_{1}',
-      groups: [
-        { rate: '\\alpha_{n}{\\left(V \\right)}', terms: [{ monomial: 'z_{1}', xi: 0.5 }, { monomial: '1', xi: 0 }] },
-        { rate: '', terms: [{ monomial: 'V', xi: -2 }] },
+      target: '\\dot{z}_{1}',
+      gates: ['h', 'n'],
+      columns: ['\\alpha{\\left(V \\right)}', '\\alpha{\\left(V \\right)}\\,z_{1}', '\\beta{\\left(V \\right)}\\,z_{1}'],
+      values: [
+        [0, -0.3, -0.2],
+        [0.1, -0.5, 0],
+      ],
+      rest: [
+        { term: 'V', xi: -2 },
+        { term: '1', xi: 0 },
       ],
     },
-  ]);
-  expect(cells).toEqual([
-    { term: '\\alpha_{n}{\\left(V \\right)}\\,z_{1}', target: '\\dot{z}_{1}', xi: 0.5 },
-    { term: '\\alpha_{n}{\\left(V \\right)}', target: '\\dot{z}_{1}', xi: 0 },
-    { term: 'V', target: '\\dot{z}_{1}', xi: -2 },
   ]);
 });

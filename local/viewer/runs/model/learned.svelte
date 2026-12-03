@@ -17,7 +17,7 @@
   import { gateColor, PALETTE, SERIES } from '../../lib/draw/palette.ts';
   import Card from '../../lib/draw/Card.svelte';
   import { summaryValue } from '../../lib/draw/text.ts';
-  import { coefficientGrid, equationTex, gateDomain, gridEdges, pcaTex, levelsOn, spaceOn, WIDTHS, windowOf, arcTicks, flatRows, symmetricLimit } from './learned.ts';
+  import { coefficientTables, equationTex, gateDomain, gridEdges, pcaTex, levelsOn, spaceOn, WIDTHS, windowOf, arcTicks, flatRows, symmetricLimit } from './learned.ts';
 
   /** 群のゲートの定常値の比べ。ゲートごとの色で、実線が元のゲートの x̄(V)、破線が学習器の z∞(V) を decoder で戻したもの。 */
   export function gateSteadyChart(size: Size, gates: GateField[], order: string[], vDomain: [number, number]): Element {
@@ -353,27 +353,47 @@
   <p class="note !my-0">z の動きを式で表せるか。状態 <span class="font-mono">{r.io.rhs.state.join(', ')}</span>、与える <span class="font-mono">{r.io.rhs.given.join(', ')}</span> → 当てる <span class="font-mono">{r.io.rhs.target.join(', ')}</span>。</p>
   {#if rhs.kind === 'sindy'}
     <Card kicker="右辺" title="学習した係数" subtitle={`0 でない係数 ${rhs.nnz} / ${rhs.size}`} moreLabel="式で見る">
-      {@const grid = coefficientGrid(rhs.equations)}
+      {@const grid = coefficientTables(rhs.equations, r.gates.map(g => g.toLowerCase()))}
       {@const paint = coefficientColor(Math.max(grid.limit, 1e-12))}
-      <div class="not-prose overflow-x-auto">
-        <table class="text-sm">
-          <thead>
-            <tr>
-              <th></th>
-              {#each grid.terms as term (term)}<th class="px-2 pb-1 text-center align-bottom font-normal">{@html math(term)}</th>{/each}
-            </tr>
-          </thead>
-          <tbody>
-            {#each grid.targets as target, t (target)}
-              <tr>
-                <th class="pr-3 text-right font-normal">{@html math(target)}</th>
-                {#each grid.values[t] as xi, i (i)}
-                  <td class="border border-paper px-2 py-2 text-center font-mono text-xs" style="background: {paint.fill(xi)}; color: {paint.ink(xi)}" title={String(xi)}>{xi === 0 ? '' : summaryValue(xi)}</td>
+      <div class="not-prose flex flex-wrap gap-8 overflow-x-auto">
+        {#snippet cell(xi: number)}
+          <td class="border border-paper px-3 py-2 text-center font-mono text-xs" style="background: {paint.fill(xi)}; color: {paint.ink(xi)}" title={String(xi)}>{xi === 0 ? '' : summaryValue(xi)}</td>
+        {/snippet}
+        {#each grid.tables as table (table.target)}
+          <div>
+            <p class="mb-1 text-sm">{@html math(table.target)} の右辺</p>
+            <table class="text-sm">
+              <thead>
+                <tr>
+                  <th class="pr-2 text-right align-bottom text-xs font-normal">ゲート</th>
+                  {#each table.columns as column (column)}<th class="px-2 pb-1 text-center align-bottom font-normal">{@html math(column)}</th>{/each}
+                </tr>
+              </thead>
+              <tbody>
+                {#each table.gates as gate, g (gate)}
+                  <tr>
+                    <th class="pr-3 text-right font-normal">{@html math(gate)}</th>
+                    {#each table.values[g] as xi, i (i)}{@render cell(xi)}{/each}
+                  </tr>
                 {/each}
-              </tr>
-            {/each}
-          </tbody>
-        </table>
+              </tbody>
+            </table>
+            {#if table.rest.length > 0}
+              <table class="mt-2 text-sm">
+                <tbody>
+                  <tr>
+                    <th class="pr-3 text-right text-xs font-normal">レートなし</th>
+                    {#each table.rest as term (term.term)}<th class="px-2 text-center font-normal">{@html math(term.term)}</th>{/each}
+                  </tr>
+                  <tr>
+                    <th></th>
+                    {#each table.rest as term (term.term)}{@render cell(term.xi)}{/each}
+                  </tr>
+                </tbody>
+              </table>
+            {/if}
+          </div>
+        {/each}
       </div>
       <div {@attach node => void node.replaceChildren(Plot.legend({ color: { type: 'diverging', scheme: 'RdBu', domain: [-grid.limit, grid.limit], pivot: 0, label: '係数' } }))}></div>
       <table>
@@ -390,7 +410,7 @@
         {/each}
       {/snippet}
       {#snippet info()}
-        <p>ヒートマップは係数 Ξ を、横に項ライブラリの基底関数、縦に当てる対象の時間微分で並べたもの。色は係数の符号と大きさで、白（数字なし）は疎回帰で 0 に落とした項。「式で見る」は Ξ Θ(z, V) を学習した係数で書き下したもの。項をレートの因子（α(V)・β(V)）ごとにまとめ、因子 1 つにつき 1 行で書く。レートを含まない項（V・1・z）は最後の行。0 の係数（疎回帰で落とした項）は書かない。</p>
+        <p>ヒートマップは係数 Ξ を、当てる対象の時間微分ごとに、縦にレートの因子のゲート、横にレートの種類（α(V)・β(V)）と掛ける単項（1・z）で並べたもの。レートを含まない項（V・1・z）は下の 1 行。色は係数の符号と大きさで、白（数字なし）は疎回帰で 0 に落とした項。「式で見る」は Ξ Θ(z, V) を学習した係数で書き下したもの。項をレートの因子（α(V)・β(V)）ごとにまとめ、因子 1 つにつき 1 行で書く。レートを含まない項（V・1・z）は最後の行。0 の係数（疎回帰で落とした項）は書かない。</p>
       {/snippet}
     </Card>
     {#if r.dataset && r.trail && r.dataset.latent.length > 0}

@@ -218,35 +218,48 @@ export function arcTicks(
   return ticks;
 }
 
-/** 係数のヒートマップの 1 マス。term は基底関数（レートの因子 × 単項）、target は当てる対象の時間微分（\\dot{z}_{1}）で、どちらも LaTeX。xi は係数（疎回帰で落とした項は 0）。 */
-export type CoefficientCell = { term: string; target: string; xi: number };
+/** 当てる対象 1 本の係数の表。縦がレートの因子のゲート gates、横がレートの種類 × 単項 columns（どちらも LaTeX）、values[ゲート][列] が係数（疎回帰で落とした項は 0）。
+ * レートを含まない項（V・1・z）は rest に項ごとに持つ。 */
+export type CoefficientTable = { target: string; gates: string[]; columns: string[]; values: number[][]; rest: { term: string; xi: number }[] };
 
-/** 学習した式を、基底関数 × 対象の係数のマスにする。基底関数は項ライブラリの順（レートの因子ごと、因子の無い項は最後）。 */
-export function coefficientCells(equations: SindyEquation[]): CoefficientCell[] {
-  const cells: CoefficientCell[] = [];
-  for (const equation of equations) {
-    const target = dotTex(equation.target);
-    for (const group of equation.groups) {
-      for (const term of group.terms) {
-        const parts = [group.rate, term.monomial].filter(p => p !== '' && p !== '1');
-        const name = parts.length === 0 ? '1' : [group.rate === '' ? '' : featureTex(group.rate), term.monomial === '1' ? '' : term.monomial].filter(Boolean).join(String.raw`\,`);
-        cells.push({ term: name, target, xi: term.xi });
-      }
-    }
-  }
-  return cells;
+/** レートの因子の LaTeX（\\alpha_{n traub}{\\left(V \\right)}）を、種類（\\alpha{\\left(V \\right)}）とゲート（n）に分ける。形が違えば null。 */
+export function splitRate(rate: string): { kind: string; gate: string } | null {
+  const m = featureTex(rate).match(/^(\\?[A-Za-z]+)_\{(\w+)\}(.*)$/);
+  return m ? { kind: `${m[1]}${m[3]}`, gate: m[2] } : null;
 }
 
-/** 係数の表。横が基底関数 terms、縦が当てる対象の時間微分 targets（どちらも LaTeX）、values[対象][基底関数] が係数、limit は色の幅（係数の絶対値の最大）。 */
-export function coefficientGrid(equations: SindyEquation[]): { terms: string[]; targets: string[]; values: number[][]; limit: number } {
-  const cells = coefficientCells(equations);
-  const terms = [...new Set(cells.map(c => c.term))];
-  const targets = [...new Set(cells.map(c => c.target))];
-  const values = targets.map(() => terms.map(() => 0));
+/** 学習した式を、対象ごとに ゲート × (レートの種類 × 単項) の係数の表にする。ゲートは order（小文字の名前）の順、列はレートの種類の順に、単項 1 を先に置く。limit は色の幅（係数の絶対値の最大）。 */
+export function coefficientTables(equations: SindyEquation[], order: string[]): { tables: CoefficientTable[]; limit: number } {
+  const tables: CoefficientTable[] = [];
   let limit = 0;
-  for (const c of cells) {
-    values[targets.indexOf(c.target)][terms.indexOf(c.term)] = c.xi;
-    limit = Math.max(limit, Math.abs(c.xi));
+  for (const equation of equations) {
+    const cells: { gate: string; column: string; kind: string; constant: boolean; xi: number }[] = [];
+    const rest: { term: string; xi: number }[] = [];
+    for (const group of equation.groups) {
+      const split = group.rate === '' ? null : splitRate(group.rate);
+      for (const term of group.terms) {
+        limit = Math.max(limit, Math.abs(term.xi));
+        if (split === null) {
+          const name = [group.rate === '' ? '' : featureTex(group.rate), term.monomial === '1' ? '' : term.monomial].filter(Boolean).join(String.raw`\,`);
+          rest.push({ term: name === '' ? '1' : name, xi: term.xi });
+          continue;
+        }
+        const constant = term.monomial === '1';
+        const column = constant ? split.kind : String.raw`${split.kind}\,${term.monomial}`;
+        cells.push({ gate: split.gate, column, kind: split.kind, constant, xi: term.xi });
+      }
+    }
+    const kinds = [...new Set(cells.map(c => c.kind))];
+    const rank = (gate: string) => (order.indexOf(gate) === -1 ? order.length : order.indexOf(gate));
+    const gates = [...new Set(cells.map(c => c.gate))].sort((a, b) => rank(a) - rank(b));
+    const columns = [...new Set(cells.map(c => c.column))].sort((a, b) => {
+      const ca = cells.find(c => c.column === a)!;
+      const cb = cells.find(c => c.column === b)!;
+      return kinds.indexOf(ca.kind) - kinds.indexOf(cb.kind) || Number(cb.constant) - Number(ca.constant);
+    });
+    const values = gates.map(() => columns.map(() => 0));
+    for (const c of cells) values[gates.indexOf(c.gate)][columns.indexOf(c.column)] = c.xi;
+    tables.push({ target: dotTex(equation.target), gates: gates.map(gateTex), columns, values, rest });
   }
-  return { terms, targets, values, limit };
+  return { tables, limit };
 }
