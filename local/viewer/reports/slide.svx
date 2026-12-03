@@ -77,6 +77,14 @@ $$
 
 ## 代理モデルの構成
 
+ゲート $h, n$ を 1 本の潜在変数 $z$ に置き換え、残りは Traub の式のまま解く
+
+<div style="width: 80%; margin: 0 auto;">
+
+<Diagram name="pipeline/step-hn" />
+
+</div>
+
 ---
 
 ## 学習方法

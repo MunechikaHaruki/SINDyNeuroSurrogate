@@ -1,0 +1,88 @@
+// 代理モデルの 1 刻み（スライド用）。h, n を PCA で 1 本の z にまとめ、dz/dt は SINDy（データから学習した式）、h, n は decoder（PCA）で戻す。
+// V と残りの状態 x は Traub の式のまま。step.typ（NEURO2026 の AE 版）を、今の h+n・PCA の形に直したもの。
+#import "@preview/fletcher:0.5.8" as fletcher: diagram, edge, node
+#import "../parts/style.typ": style
+#show: style
+#set text(size: 16pt)
+
+#let red = rgb("#d62728")
+
+#let block(pos, body, name, ..args) = node(
+  pos,
+  body,
+  name: name,
+  stroke: 1pt,
+  inset: 8pt,
+  shape: rect,
+  ..args,
+)
+#let dot(pos) = node(
+  pos,
+  none,
+  shape: circle,
+  radius: 2pt,
+  fill: black,
+  stroke: none,
+)
+
+#align(center, stack(
+  spacing: 4mm,
+  diagram(
+  spacing: (10mm, 8mm),
+  edge-stroke: 1pt,
+  node((0, 0), text(fill: red, $z(t)$), name: <zin>),
+  node((0, 2), $V(t)$, name: <vin>),
+  node(
+    (0, 4),
+    [$x(t)$ \ #text(size: 12pt)[残りの状態 \ $m, a, b, c, dots$]],
+    name: <xin>,
+  ),
+
+  node((3, -0.65), text(fill: red, size: 13pt)[データから学習した式]),
+  block((3, 0), $display((d z) / (d t))$, <dz>, stroke: 1pt + red),
+  block(
+    (3, 3),
+    [decoder],
+    <dec>,
+    stroke: 1pt + red,
+    shape: fletcher.shapes.trapezium.with(dir: left, angle: 25deg),
+    height: 14mm,
+  ),
+  block((5, 2), $display((d V) / (d t))$, <dv>),
+  block((5, 4), $display((d x) / (d t))$, <dx>),
+  block(
+    (7, 2),
+    [前進 Euler \ #text(size: 12pt)[$Delta t = 0.01 "ms"$]],
+    <ode>,
+    enclose: ((7, 0), (7, 4)),
+  ),
+  node((8.5, 0), text(fill: red, $z(t + Delta t)$), name: <zout>),
+  node((8.5, 2), $V(t + Delta t)$, name: <vout>),
+  node((8.5, 4), $x(t + Delta t)$, name: <xout>),
+
+  edge(<zin>, <dz>, "-|>"),
+  dot((1, 0)),
+  edge((1, 0), (1, 3), <dec>, "-|>"),
+  edge(<vin>, <dv>, "-|>", crossing: true),
+  dot((3, 2)),
+  edge((3, 2), <dz>, "-|>"),
+  edge(
+    <dec>,
+    (5, 3),
+    <dv>,
+    "-|>",
+    label: $h, n$,
+    label-side: right,
+    label-pos: 0.3,
+  ),
+  edge(<xin>, <dx>, "-|>"),
+  edge(<dx>, <dv>, "-|>"),
+  edge(<dz>, (7, 0), "-|>", snap-to: (auto, <ode>)),
+  edge(<dv>, (7, 2), "-|>", snap-to: (auto, <ode>)),
+  edge(<dx>, (7, 4), "-|>", snap-to: (auto, <ode>)),
+  edge((7, 0), <zout>, "-|>", snap-to: (<ode>, auto)),
+  edge((7, 2), <vout>, "-|>", snap-to: (<ode>, auto)),
+  edge((7, 4), <xout>, "-|>", snap-to: (<ode>, auto)),
+  ),
+  text(size: 13pt)[黒：Traub の式のまま　#text(fill: red)[赤：置き換えた部分]],
+))
