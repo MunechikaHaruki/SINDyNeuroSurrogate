@@ -326,7 +326,7 @@
           <div>
             <div {@attach fitted(size => currentChart(size, c.r, c.k, c.window), 360, 60)}></div>
             <div {@attach fitted(size => voltageChart(size, c.r, c.k, labels, c.window), 360, 170)}></div>
-            <span style="font-size: 0.85em;"><span style="white-space: nowrap;">{@html math(c.formula)}</span>（{c.title}）</span><br />{gammaText(c.r, c.k)}
+            <span style="font-size: 0.85em; white-space: nowrap;">{@html math(c.formula)}</span><br /><span style="font-size: 0.85em;">（{c.title}）</span><br />{gammaText(c.r, c.k)}
           </div>
         {/each}
       </div>
@@ -384,7 +384,7 @@
       </table>
     {/each}
   {:else if name === 'space'}
-    <Space3d space={simpleSpace(r.space)} labels={r.gates.map(g => g.toLowerCase())} box="h-[30cqw]" small="text-[1.1cqw]" large="text-[1.3cqw]" />
+    <Space3d space={simpleSpace(r.space)} labels={r.gates.map(g => g.toLowerCase())} box="h-[30cqw]" ends small="text-[1.1cqw]" large="text-[1.3cqw]" />
   {:else if name === 'field' && r.field}
     {@const field = r.field}
     {#each field.latents as entry (entry.latent)}

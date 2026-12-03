@@ -1,6 +1,6 @@
 <!-- ゲートが 3 本の学習器の、ゲート空間の 3D の図（learned.svelte の圧縮のカードが、群のゲートが 3 本のときだけ 2D の代わりに置く）。
   3 本とも同じ範囲・同じ縮尺の立方体に、青い細線で学習データの軌道、赤い太線で圧縮の軸（decoder の曲線）、点と数字で軸の上の z の目盛りを描く。
-  目盛りの数字は 1 つおき。ドラッグで回し、ホイールで拡大する。中身の計算は learned.ts の space3d。 -->
+  目盛りの数字は 1 つおき（ends なら両端だけ）。ドラッグで回し、ホイールで拡大する。中身の計算は learned.ts の space3d。 -->
 <script lang="ts">
   import { Canvas, T } from '@threlte/core';
   import { HTML, OrbitControls } from '@threlte/extras';
@@ -9,14 +9,15 @@
   import { PALETTE } from '../../lib/draw/palette.ts';
   import { space3d, type Point3 } from './learned.ts';
 
-  /** space は学習器のゲート空間（点はゲート 3 本の組）、labels は群のゲートの名前（点の並びと同じ順）、box は枠の高さのクラス、small と large は数字と名前の字の大きさのクラス（スライドはスライドの幅に比例させる）。 */
+  /** space は学習器のゲート空間（点はゲート 3 本の組）、labels は群のゲートの名前（点の並びと同じ順）、box は枠の高さのクラス、ends なら目盛りの数字を両端だけにし（スライド）、small と large は数字と名前の字の大きさのクラス（スライドはスライドの幅に比例させる）。 */
   let {
     space,
     labels,
     box = 'h-[28rem]',
+    ends = false,
     small = 'text-xs',
     large = 'text-sm',
-  }: { space: GateSpace; labels: string[]; box?: string; small?: string; large?: string } = $props();
+  }: { space: GateSpace; labels: string[]; box?: string; ends?: boolean; small?: string; large?: string } = $props();
 
   /** 圧縮の軸を目盛りで等分する数（2D の図と同じ）。 */
   const TICKS = 8;
@@ -68,7 +69,7 @@
           <T.SphereGeometry args={[0.025, 12, 12]} />
           <T.MeshBasicMaterial color={PALETTE.rust} />
         </T.Mesh>
-        {#if i % 2 === 0}<HTML position={[tick.x, tick.y, tick.z]}><span class="pointer-events-none ml-2 {small} whitespace-nowrap text-rust">{tickLabel(tick.value)}</span></HTML>{/if}
+        {#if ends ? i === 0 || i === axis.ticks.length - 1 : i % 2 === 0}<HTML position={[tick.x, tick.y, tick.z]}><span class="pointer-events-none ml-2 {small} whitespace-nowrap text-rust">{tickLabel(tick.value)}</span></HTML>{/if}
       {/each}
       {@const end = axis.points[axis.points.length - 1]}
       {#if end}<HTML position={[end.x, end.y, end.z]}><span class="pointer-events-none -mt-6 block {small} font-semibold whitespace-nowrap text-rust">{axis.latent.split('.').pop()} →</span></HTML>{/if}

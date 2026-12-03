@@ -1,4 +1,4 @@
-// 一致率 Γ の数え方（スライド用）。元のモデルの発火ごとに ±Δ の窓を置き、代理モデルの発火が窓に入れば一致として数える。
+// 一致率 Γ の数え方（スライド用）。元のモデルの発火ごとに ±2 ms の窓を置き、代理モデルの発火が窓に入れば一致として数える。
 // 一致の数から偶然の一致の数を引き、発火の数で正規化したものが Γ（Kistler et al. 1997）。発火の時刻は模式で、実際の値ではない。
 #import "../parts/style.typ": style
 #show: style
@@ -36,5 +36,5 @@
     for m in model { spike(m, if matched(m) { blue } else { red }) }
   }),
   [],
-  text(size: 13pt)[#box(width: 4mm, height: 3mm, fill: green.lighten(75%)) ±Δ の窓　#text(fill: blue)[| 一致]　#text(fill: red)[| 外れ]],
+  text(size: 13pt)[#box(width: 4mm, height: 3mm, fill: green.lighten(75%)) ±2 ms の窓　#text(fill: blue)[| 一致]　#text(fill: red)[| 外れ]],
 )

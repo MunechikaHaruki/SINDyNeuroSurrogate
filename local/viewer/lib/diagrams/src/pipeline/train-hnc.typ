@@ -1,5 +1,5 @@
 // 代理モデルの学習の流れ（スライド用）。上の段で 19 区画の soma に学習電流を入れて soma の V と h, n, c の時系列を集め、
-// 下の段で h, n, c を PCA で 1 本の z にまとめ、z の時間微分を SINDy で同定する。simulate.typ・compress.typ・identify.typ（NEURO2026 の AE 版）を今の形に直したもの。色は step-hnc.typ と同じ（青＝z、赤＝学習するモデル）。
+// 下の段で h, n, c を PCA で 1 本の z にまとめ、z の時間微分を SINDy で同定する。simulate.typ・compress.typ・identify.typ（NEURO2026 の AE 版）を今の形に直したもの。色は step-hnc.typ と同じ（黒＝Traub の式のまま、青＝圧縮するゲート h, n, c とまとめた z、赤＝学習するモデル）。
 #import "@preview/fletcher:0.5.8" as fletcher: diagram, edge, node
 #import "../parts/style.typ": style
 #import "../parts/signals.typ": *
@@ -7,6 +7,7 @@
 #set text(size: 16pt)
 
 #let red = rgb("#d62728")
+#let hnc = text(fill: blue, $h, n, c$)
 
 #let block(pos, body, name, ..args) = node(
   pos,
@@ -25,9 +26,9 @@
   row-gutter: 2mm,
   align: horizon,
   spikes((0.2, 0.45, 0.72), w: 30mm, h: 7mm, stroke: 1pt + black), $V(t)$,
-  smooth(freq: 1.4, phase: 0.6, w: 30mm), $h(t)$,
-  smooth(freq: 1.9, phase: 2.2, w: 30mm), $n(t)$,
-  smooth(freq: 1.1, phase: 4.0, w: 30mm), $c(t)$,
+  smooth(freq: 1.4, phase: 0.6, w: 30mm, stroke: 1pt + blue), text(fill: blue, $h(t)$),
+  smooth(freq: 1.9, phase: 2.2, w: 30mm, stroke: 1pt + blue), text(fill: blue, $n(t)$),
+  smooth(freq: 1.1, phase: 4.0, w: 30mm, stroke: 1pt + blue), text(fill: blue, $c(t)$),
 )
 
 #diagram(
@@ -39,6 +40,7 @@
     stack(spacing: 2mm, [学習電流], pulses(
       (0, 0.7, 0.2, 1.0, 0.1, 0.55, 0.9, 0.15),
       w: 34mm,
+      stroke: 1pt + black,
     )),
     name: <iext>,
   ),
@@ -53,7 +55,7 @@
   // 下の段：まとめて、式を同定する
   block(
     (0, 1),
-    [PCA \ #text(size: 12pt)[$h, n, c -> z$]],
+    [PCA \ #text(size: 12pt)[#hnc $->$ #text(fill: blue, $z$)]],
     <pca>,
     stroke: 1pt + red,
     shape: fletcher.shapes.trapezium.with(dir: right, angle: 20deg),
@@ -73,11 +75,10 @@
     <sindy>,
     stroke: 1pt + red,
   ),
-  node((2, 1.55), text(fill: red, size: 13pt)[候補の項の線形和を回帰で当てる]),
   // soma の軌道から下ろし、h, n, c は左の PCA へ、V はそのまま下の SINDy へ分ける
-  edge(<traces>, (2, 0.5), "-"),
+  edge((2, 0.36), (2, 0.5), "-"),
   node((2, 0.5), none, shape: circle, radius: 2pt, fill: black, stroke: none),
-  edge((2, 0.5), (0, 0.5), <pca>, "-|>", label: $h, n, c$, label-side: left, label-pos: 0.5),
+  edge((2, 0.5), (0, 0.5), <pca>, "-|>", label: hnc, label-side: right, label-pos: 0.3),
   edge((2, 0.5), <sindy>, "-|>", label: $V$, label-side: left),
   edge(<pca>, <z>, "-|>"),
   edge(<z>, <sindy>, "-|>"),

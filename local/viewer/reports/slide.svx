@@ -121,34 +121,43 @@ $$
 
 <div style="width: 80%; margin: 0 auto;">
 
-一致率 Γ（Kistler et al. 1997）
-
 <Diagram name="metric/gamma" />
 
-<p style="font-size: 0.8em;">±2 ms の窓で一致を数え、偶然の一致を引く。1 で完全に一致、0 で偶然と同じ</p>
+<p style="font-size: 0.8em; text-align: center;">一致率 Γ（Kistler et al. 1997）</p>
 
-<p style="font-size: 0.8em;">比べる基準は KAM（Kepler et al. 1992）：学習を使わずに、ゲートを 1 本の等価電位にまとめる解析的な縮約</p>
+$$
+\Gamma = \frac{N_{\text{一致}} - \langle N_{\text{一致}} \rangle_{\text{偶然}}}{\tfrac{1}{2}(N_{\text{orig}} + N_{\text{model}})} \cdot \frac{1}{\mathcal{N}}
+$$
+
+<p style="font-size: 0.8em;">$N_{\text{一致}}$：窓に入った発火の数、$\mathcal{N} = 1-2\nu\Delta$：最大を 1 にそろえる</p>
+
+<p style="font-size: 0.8em;">$\langle\cdot\rangle_{\text{偶然}}$：同じ発火率 $\nu$ のでたらめな発火が窓に入る数（$=2\nu\Delta N_{\text{orig}}$）</p>
+
+<p style="font-size: 0.8em;">1 で完全に一致、0 で偶然と同じ</p>
+
+<p style="font-size: 0.8em;">基準：KAM（Kepler et al. 1992）＝学習なしの解析的な縮約</p>
 
 </div>
+
 ---
 
 ## モデルの実態
 
-<div class="cols" style="grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 3cqw; align-items: start;">
+<div class="cols" style="grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 3cqw; align-items: center;">
 <div>
 
 <Results name="space" />
 
-<p style="font-size: 0.8em; text-align: center;">圧縮：$h, n, c$ を PCA の 1 本の軸 $z$ へ（分散の 99.0% を説明）</p>
+<p style="font-size: 0.8em; text-align: center; white-space: nowrap;">$\textcolor{#1f6fd1}{h, n, c}$ → PCA の 1 軸 $\textcolor{#1f6fd1}{z}$（分散の 99.0%）</p>
 
 </div>
 <div>
 
-<p style="font-size: 0.8em; text-align: center;">学習した $dz/dt$ の係数</p>
+<p style="font-size: 0.8em; text-align: center; white-space: nowrap;">学習した $dz/dt$ の係数（行 $x$ の基底 $\alpha_x, \beta_x$）</p>
 
 <Results name="coef" />
 
-<p style="font-size: 0.8em;">z の項（αz, βz）はどれも負で、元のゲートの式を軸へ射影したときの符号と合う</p>
+<p style="font-size: 0.8em;">z の項（$\alpha(V)z,\ \beta(V)z$）はどれも負で、元のゲートの式を軸へ射影したときの符号と合う</p>
 
 </div>
 </div>
