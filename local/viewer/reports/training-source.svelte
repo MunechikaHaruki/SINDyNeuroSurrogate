@@ -1,12 +1,12 @@
 <!-- report。h+n の PCA と SINDy の代理モデルを、どの区画のどんな軌道で学習したかだけを変えて、同じ細胞の形と電流（Kistler の揺らぐ電流）で比べる。
-  学習データは soma の単一区画（実験 hn-limits-by-net）、19 区画の中の soma（hn-train-19comp-soma）、19 区画の中の樹状突起 c07（hn-train-19comp-c07）。
+  学習データは soma の単一区画（実験 hn-train-1comp）、19 区画の中の soma（hn-limits-by-net。学習データの基準）、19 区画の中の樹状突起 c07（hn-train-19comp-c07）。
   KAM は学習しないので hn-limits-by-net の列を基準に添える。表は細胞の形 × 学習データの Γ、マスを選ぶとその組の膜電位（原系と置換系）を描く。 -->
 <script lang="ts" module>
   import type { Report } from '../lib/app/report.ts';
 
   export const report: Report = {
     description: '代理モデルの学習データ（どの区画で学習したか）を変えて、細胞の形ごとに比べる',
-    experiments: ['hn-limits-by-net', 'hn-train-19comp-soma', 'hn-train-19comp-c07'],
+    experiments: ['hn-limits-by-net', 'hn-train-1comp', 'hn-train-19comp-c07'],
   };
 </script>
 
@@ -24,8 +24,8 @@
   type Column = { view: number; model: string; label: string };
   const COLUMNS: Column[] = [
     { view: 0, model: 'kam.h+n', label: 'KAM（学習しない）' },
-    { view: 0, model: 'pca-sindy.h+n', label: 'soma の単一区画で学習' },
-    { view: 1, model: 'pca-sindy.h+n', label: '19 区画の soma で学習' },
+    { view: 1, model: 'pca-sindy.h+n', label: 'soma の単一区画で学習' },
+    { view: 0, model: 'pca-sindy.h+n', label: '19 区画の soma で学習（基準）' },
     { view: 2, model: 'pca-sindy.h+n', label: '19 区画の c07 で学習' },
   ];
 

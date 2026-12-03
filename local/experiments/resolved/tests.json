@@ -42,7 +42,7 @@
         }
       }
     ],
-    "train_comp": null
+    "train_comp": "soma"
   },
   "_test_hh_hybrid": {
     "cell": "HodgkinHuxley",
@@ -87,7 +87,7 @@
         }
       }
     ],
-    "train_comp": null
+    "train_comp": "soma"
   },
   "_test_hh_ae": {
     "cell": "HodgkinHuxley",
@@ -134,13 +134,13 @@
         }
       }
     ],
-    "train_comp": null
+    "train_comp": "soma"
   },
   "_test_traub_hybrid": {
     "cell": "Traub",
     "form": "hybrid",
     "data": {
-      "target": "traub1",
+      "target": "traub19",
       "current_type": "train",
       "dt": 0.01,
       "current_params": {
@@ -184,13 +184,13 @@
         }
       }
     ],
-    "train_comp": null
+    "train_comp": "soma"
   },
   "_test_traub_hybrid_sr_physics": {
     "cell": "Traub",
     "form": "hybrid",
     "data": {
-      "target": "traub1",
+      "target": "traub19",
       "current_type": "train",
       "dt": 0.01,
       "current_params": {
@@ -236,13 +236,13 @@
         }
       }
     ],
-    "train_comp": null
+    "train_comp": "soma"
   },
   "_test_traub_hybrid_hn": {
     "cell": "Traub",
     "form": "hybrid",
     "data": {
-      "target": "traub1",
+      "target": "traub19",
       "current_type": "train",
       "dt": 0.01,
       "current_params": {
@@ -280,13 +280,13 @@
         }
       }
     ],
-    "train_comp": null
+    "train_comp": "soma"
   },
   "_test_traub_two_groups": {
     "cell": "Traub",
     "form": "hybrid",
     "data": {
-      "target": "traub1",
+      "target": "traub19",
       "current_type": "train",
       "dt": 0.01,
       "current_params": {
@@ -353,13 +353,13 @@
         }
       }
     ],
-    "train_comp": null
+    "train_comp": "soma"
   },
   "_test_traub_kam": {
     "cell": "Traub",
     "form": "hybrid",
     "data": {
-      "target": "traub1",
+      "target": "traub19",
       "current_type": "train",
       "dt": 0.01,
       "current_params": {
@@ -390,7 +390,7 @@
         "rhs_params": {}
       }
     ],
-    "train_comp": null
+    "train_comp": "soma"
   },
   "_test_traub_ude": {
     "cell": "Traub",
@@ -433,6 +433,6 @@
         }
       }
     ],
-    "train_comp": null
+    "train_comp": "soma"
   }
 }

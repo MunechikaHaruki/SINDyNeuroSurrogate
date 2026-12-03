@@ -1,0 +1,2502 @@
+{
+ "description": "学習データを soma の単一区画（traub1 に学習電流 train を 9000 ms）で取っていたときの Γ の控え。2026-12-03 に計算する機械の API から取り出した。",
+ "window_ms": 2,
+ "rows": [
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "fit.traub1-train-in.soma-sub.soma",
+   "training": true,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "kam.a+c",
+   "gamma": 1,
+   "count": [
+    271,
+    271
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "fit.traub1-train-in.soma-sub.soma",
+   "training": true,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "kam.h+a",
+   "gamma": 0.9813391815541934,
+   "count": [
+    271,
+    270
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "fit.traub1-train-in.soma-sub.soma",
+   "training": true,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "kam.h+c",
+   "gamma": 1,
+   "count": [
+    271,
+    271
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "fit.traub1-train-in.soma-sub.soma",
+   "training": true,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "kam.h+n",
+   "gamma": 0.9771360841516141,
+   "count": [
+    271,
+    270
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "fit.traub1-train-in.soma-sub.soma",
+   "training": true,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "kam.n+a",
+   "gamma": 0.8533069961872388,
+   "count": [
+    271,
+    279
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "fit.traub1-train-in.soma-sub.soma",
+   "training": true,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "kam.n+c",
+   "gamma": 0.34628714037587593,
+   "count": [
+    271,
+    351
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "fit.traub1-train-in.soma-sub.soma",
+   "training": true,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "kam.h+a_n+c",
+   "gamma": 0.3389756429649584,
+   "count": [
+    271,
+    351
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "fit.traub1-train-in.soma-sub.soma",
+   "training": true,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "kam.h+a+c",
+   "gamma": 0.9934663878644739,
+   "count": [
+    271,
+    272
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "fit.traub1-train-in.soma-sub.soma",
+   "training": true,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "kam.h+c_n+a",
+   "gamma": 0.8243667600716617,
+   "count": [
+    271,
+    279
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "fit.traub1-train-in.soma-sub.soma",
+   "training": true,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "kam.h+n_a+c",
+   "gamma": 0.9771360841516141,
+   "count": [
+    271,
+    270
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "fit.traub1-train-in.soma-sub.soma",
+   "training": true,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "kam.h+n+a",
+   "gamma": 0.8034784950004242,
+   "count": [
+    271,
+    277
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "fit.traub1-train-in.soma-sub.soma",
+   "training": true,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "kam.h+n+c",
+   "gamma": 0.3655939701812672,
+   "count": [
+    271,
+    350
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "fit.traub1-train-in.soma-sub.soma",
+   "training": true,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "kam.n+a+c",
+   "gamma": 0.3389756429649584,
+   "count": [
+    271,
+    351
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "fit.traub1-train-in.soma-sub.soma",
+   "training": true,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "kam.h+n+a+c",
+   "gamma": 0.35094742786374483,
+   "count": [
+    271,
+    350
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "fit.traub1-train-in.soma-sub.soma",
+   "training": true,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "kam-absorb-m.a+c",
+   "gamma": 0.8741807497239533,
+   "count": [
+    271,
+    269
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "fit.traub1-train-in.soma-sub.soma",
+   "training": true,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "kam-absorb-m.h+a",
+   "gamma": 0.8552172580180954,
+   "count": [
+    271,
+    268
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "fit.traub1-train-in.soma-sub.soma",
+   "training": true,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "kam-absorb-m.h+c",
+   "gamma": 0.865758987891378,
+   "count": [
+    271,
+    269
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "fit.traub1-train-in.soma-sub.soma",
+   "training": true,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "kam-absorb-m.h+n",
+   "gamma": 0.8530521973256506,
+   "count": [
+    271,
+    265
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "fit.traub1-train-in.soma-sub.soma",
+   "training": true,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "kam-absorb-m.n+a",
+   "gamma": 0.6516392874727602,
+   "count": [
+    271,
+    276
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "fit.traub1-train-in.soma-sub.soma",
+   "training": true,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "kam-absorb-m.n+c",
+   "gamma": 0.323208683199109,
+   "count": [
+    271,
+    356
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "fit.traub1-train-in.soma-sub.soma",
+   "training": true,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "kam-absorb-m.h+a_n+c",
+   "gamma": 0.28699122081379047,
+   "count": [
+    271,
+    360
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "fit.traub1-train-in.soma-sub.soma",
+   "training": true,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "kam-absorb-m.h+a+c",
+   "gamma": 0.8720586490871339,
+   "count": [
+    271,
+    270
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "fit.traub1-train-in.soma-sub.soma",
+   "training": true,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "kam-absorb-m.h+c_n+a",
+   "gamma": 0.6217851072626213,
+   "count": [
+    271,
+    279
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "fit.traub1-train-in.soma-sub.soma",
+   "training": true,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "kam-absorb-m.h+n_a+c",
+   "gamma": 0.8657791135278635,
+   "count": [
+    271,
+    265
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "fit.traub1-train-in.soma-sub.soma",
+   "training": true,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "kam-absorb-m.h+n+a",
+   "gamma": 0.6165809135890014,
+   "count": [
+    271,
+    272
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "fit.traub1-train-in.soma-sub.soma",
+   "training": true,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "kam-absorb-m.h+n+c",
+   "gamma": 0.29419843379253957,
+   "count": [
+    271,
+    360
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "fit.traub1-train-in.soma-sub.soma",
+   "training": true,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "kam-absorb-m.n+a+c",
+   "gamma": 0.33603395654370893,
+   "count": [
+    271,
+    354
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "fit.traub1-train-in.soma-sub.soma",
+   "training": true,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "kam-absorb-m.h+n+a+c",
+   "gamma": 0.2878814857592018,
+   "count": [
+    271,
+    359
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "fit.traub1-train-in.soma-sub.soma",
+   "training": true,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "pca-sindy.a+c",
+   "gamma": 0.9519174997361389,
+   "count": [
+    271,
+    270
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "fit.traub1-train-in.soma-sub.soma",
+   "training": true,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "pca-sindy.h+a",
+   "gamma": 0.7352937768972805,
+   "count": [
+    271,
+    296
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "fit.traub1-train-in.soma-sub.soma",
+   "training": true,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "pca-sindy.h+c",
+   "gamma": 0.9744170406919717,
+   "count": [
+    271,
+    273
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "fit.traub1-train-in.soma-sub.soma",
+   "training": true,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "pca-sindy.h+n",
+   "gamma": 0.7519688876055728,
+   "count": [
+    271,
+    289
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "fit.traub1-train-in.soma-sub.soma",
+   "training": true,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "pca-sindy.n+a",
+   "gamma": null,
+   "count": [
+    271,
+    3
+   ],
+   "diverged": true
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "fit.traub1-train-in.soma-sub.soma",
+   "training": true,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "pca-sindy.n+c",
+   "gamma": 0.7810654317755168,
+   "count": [
+    271,
+    252
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "fit.traub1-train-in.soma-sub.soma",
+   "training": true,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "pca-sindy.h+a_n+c",
+   "gamma": 0.7057455130724458,
+   "count": [
+    271,
+    269
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "fit.traub1-train-in.soma-sub.soma",
+   "training": true,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "pca-sindy.h+a+c",
+   "gamma": 0.72326268856503,
+   "count": [
+    271,
+    296
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "fit.traub1-train-in.soma-sub.soma",
+   "training": true,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "pca-sindy.h+c_n+a",
+   "gamma": null,
+   "count": [
+    271,
+    3
+   ],
+   "diverged": true
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "fit.traub1-train-in.soma-sub.soma",
+   "training": true,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "pca-sindy.h+n_a+c",
+   "gamma": 0.7416007614839536,
+   "count": [
+    271,
+    288
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "fit.traub1-train-in.soma-sub.soma",
+   "training": true,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "pca-sindy.h+n+a",
+   "gamma": 0.8483713608271466,
+   "count": [
+    271,
+    249
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "fit.traub1-train-in.soma-sub.soma",
+   "training": true,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "pca-sindy.h+n+c",
+   "gamma": 0.7637958420041259,
+   "count": [
+    271,
+    287
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "fit.traub1-train-in.soma-sub.soma",
+   "training": true,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "pca-sindy.n+a+c",
+   "gamma": null,
+   "count": [
+    271,
+    3
+   ],
+   "diverged": true
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "fit.traub1-train-in.soma-sub.soma",
+   "training": true,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "pca-sindy.h+n+a+c",
+   "gamma": 0.8570940824604292,
+   "count": [
+    271,
+    247
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "fit.traub1-train-in.soma-sub.soma",
+   "training": true,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "ae-sindy.a+c",
+   "gamma": null,
+   "count": [
+    271,
+    4
+   ],
+   "diverged": true
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "fit.traub1-train-in.soma-sub.soma",
+   "training": true,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "ae-sindy.h+a",
+   "gamma": 0.7963962103882886,
+   "count": [
+    271,
+    287
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "fit.traub1-train-in.soma-sub.soma",
+   "training": true,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "ae-sindy.h+c",
+   "gamma": 0.7045208575866116,
+   "count": [
+    271,
+    272
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "fit.traub1-train-in.soma-sub.soma",
+   "training": true,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "ae-sindy.h+n",
+   "gamma": 0.9328745182348236,
+   "count": [
+    271,
+    271
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "fit.traub1-train-in.soma-sub.soma",
+   "training": true,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "ae-sindy.n+a",
+   "gamma": 0.7470830305984035,
+   "count": [
+    271,
+    236
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "fit.traub1-train-in.soma-sub.soma",
+   "training": true,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "ae-sindy.n+c",
+   "gamma": null,
+   "count": [
+    271,
+    5
+   ],
+   "diverged": true
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "fit.traub1-train-in.soma-sub.soma",
+   "training": true,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "ae-sindy.h+a_n+c",
+   "gamma": null,
+   "count": [
+    271,
+    12
+   ],
+   "diverged": true
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "fit.traub1-train-in.soma-sub.soma",
+   "training": true,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "ae-sindy.h+a+c",
+   "gamma": 0.7782105669457751,
+   "count": [
+    271,
+    288
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "fit.traub1-train-in.soma-sub.soma",
+   "training": true,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "ae-sindy.h+c_n+a",
+   "gamma": 0.5748550840738321,
+   "count": [
+    271,
+    221
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "fit.traub1-train-in.soma-sub.soma",
+   "training": true,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "ae-sindy.h+n_a+c",
+   "gamma": 0.5259703813114627,
+   "count": [
+    271,
+    379
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "fit.traub1-train-in.soma-sub.soma",
+   "training": true,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "ae-sindy.h+n+a",
+   "gamma": null,
+   "count": [
+    271,
+    78
+   ],
+   "diverged": true
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "fit.traub1-train-in.soma-sub.soma",
+   "training": true,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "ae-sindy.h+n+c",
+   "gamma": 0.7026959114256867,
+   "count": [
+    271,
+    280
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "fit.traub1-train-in.soma-sub.soma",
+   "training": true,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "ae-sindy.n+a+c",
+   "gamma": 0.8145488334784391,
+   "count": [
+    271,
+    238
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "fit.traub1-train-in.soma-sub.soma",
+   "training": true,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "ae-sindy.h+n+a+c",
+   "gamma": 0.4839802435034298,
+   "count": [
+    271,
+    310
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma",
+   "training": false,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "kam.a+c",
+   "gamma": 1,
+   "count": [
+    31,
+    31
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma",
+   "training": false,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "kam.h+a",
+   "gamma": 1,
+   "count": [
+    31,
+    31
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma",
+   "training": false,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "kam.h+c",
+   "gamma": 1,
+   "count": [
+    31,
+    31
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma",
+   "training": false,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "kam.h+n",
+   "gamma": 1,
+   "count": [
+    31,
+    31
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma",
+   "training": false,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "kam.n+a",
+   "gamma": 0.9836065573770493,
+   "count": [
+    31,
+    30
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma",
+   "training": false,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "kam.n+c",
+   "gamma": 0.9666666666666667,
+   "count": [
+    31,
+    29
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma",
+   "training": false,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "kam.h+a_n+c",
+   "gamma": 0.9311300639658848,
+   "count": [
+    31,
+    29
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma",
+   "training": false,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "kam.h+a+c",
+   "gamma": 1,
+   "count": [
+    31,
+    31
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma",
+   "training": false,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "kam.h+c_n+a",
+   "gamma": 0.9836065573770493,
+   "count": [
+    31,
+    30
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma",
+   "training": false,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "kam.h+n_a+c",
+   "gamma": 1,
+   "count": [
+    31,
+    31
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma",
+   "training": false,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "kam.h+n+a",
+   "gamma": 0.9836065573770493,
+   "count": [
+    31,
+    30
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma",
+   "training": false,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "kam.h+n+c",
+   "gamma": 0.9311300639658848,
+   "count": [
+    31,
+    29
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma",
+   "training": false,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "kam.n+a+c",
+   "gamma": 0.9666666666666667,
+   "count": [
+    31,
+    29
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma",
+   "training": false,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "kam.h+n+a+c",
+   "gamma": 0.9311300639658848,
+   "count": [
+    31,
+    29
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma",
+   "training": false,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "kam-absorb-m.a+c",
+   "gamma": 0.9143398652993535,
+   "count": [
+    31,
+    32
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma",
+   "training": false,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "kam-absorb-m.h+a",
+   "gamma": 0.9143398652993535,
+   "count": [
+    31,
+    32
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma",
+   "training": false,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "kam-absorb-m.h+c",
+   "gamma": 0.9143398652993535,
+   "count": [
+    31,
+    32
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma",
+   "training": false,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "kam-absorb-m.h+n",
+   "gamma": 0.9143398652993535,
+   "count": [
+    31,
+    32
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma",
+   "training": false,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "kam-absorb-m.n+a",
+   "gamma": 0.8624389572872962,
+   "count": [
+    31,
+    31
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma",
+   "training": false,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "kam-absorb-m.n+c",
+   "gamma": 0.8313566098081024,
+   "count": [
+    31,
+    33
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma",
+   "training": false,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "kam-absorb-m.h+a_n+c",
+   "gamma": 0.816532721010333,
+   "count": [
+    31,
+    34
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma",
+   "training": false,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "kam-absorb-m.h+a+c",
+   "gamma": 0.9143398652993535,
+   "count": [
+    31,
+    32
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma",
+   "training": false,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "kam-absorb-m.h+c_n+a",
+   "gamma": 0.8787444510468735,
+   "count": [
+    31,
+    30
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma",
+   "training": false,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "kam-absorb-m.h+n_a+c",
+   "gamma": 0.9143398652993535,
+   "count": [
+    31,
+    32
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma",
+   "training": false,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "kam-absorb-m.h+n+a",
+   "gamma": 0.8624389572872962,
+   "count": [
+    31,
+    31
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma",
+   "training": false,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "kam-absorb-m.h+n+c",
+   "gamma": 0.816532721010333,
+   "count": [
+    31,
+    34
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma",
+   "training": false,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "kam-absorb-m.n+a+c",
+   "gamma": 0.8313566098081024,
+   "count": [
+    31,
+    33
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma",
+   "training": false,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "kam-absorb-m.h+n+a+c",
+   "gamma": 0.816532721010333,
+   "count": [
+    31,
+    34
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma",
+   "training": false,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "pca-sindy.a+c",
+   "gamma": 1,
+   "count": [
+    31,
+    31
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma",
+   "training": false,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "pca-sindy.h+a",
+   "gamma": 0.7306325515280738,
+   "count": [
+    31,
+    38
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma",
+   "training": false,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "pca-sindy.h+c",
+   "gamma": 0.9820286323484617,
+   "count": [
+    31,
+    32
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma",
+   "training": false,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "pca-sindy.h+n",
+   "gamma": 0.8207484743768841,
+   "count": [
+    31,
+    27
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma",
+   "training": false,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "pca-sindy.n+a",
+   "gamma": null,
+   "count": [
+    31,
+    2
+   ],
+   "diverged": true
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma",
+   "training": false,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "pca-sindy.n+c",
+   "gamma": 0.8787444510468735,
+   "count": [
+    31,
+    30
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma",
+   "training": false,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "pca-sindy.h+a_n+c",
+   "gamma": 0.7746770349931018,
+   "count": [
+    31,
+    37
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma",
+   "training": false,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "pca-sindy.h+a+c",
+   "gamma": 0.6762965854830476,
+   "count": [
+    31,
+    40
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma",
+   "training": false,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "pca-sindy.h+c_n+a",
+   "gamma": null,
+   "count": [
+    31,
+    1
+   ],
+   "diverged": true
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma",
+   "training": false,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "pca-sindy.h+n_a+c",
+   "gamma": null,
+   "count": [
+    31,
+    21
+   ],
+   "diverged": true
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma",
+   "training": false,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "pca-sindy.h+n+a",
+   "gamma": null,
+   "count": [
+    31,
+    1
+   ],
+   "diverged": true
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma",
+   "training": false,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "pca-sindy.h+n+c",
+   "gamma": 0.9313033049040512,
+   "count": [
+    31,
+    33
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma",
+   "training": false,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "pca-sindy.n+a+c",
+   "gamma": null,
+   "count": [
+    31,
+    2
+   ],
+   "diverged": true
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma",
+   "training": false,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "pca-sindy.h+n+a+c",
+   "gamma": 0.8344640434192674,
+   "count": [
+    31,
+    35
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma",
+   "training": false,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "ae-sindy.a+c",
+   "gamma": 0.4326936744847193,
+   "count": [
+    31,
+    14
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma",
+   "training": false,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "ae-sindy.h+a",
+   "gamma": 0.47063908257938114,
+   "count": [
+    31,
+    43
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma",
+   "training": false,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "ae-sindy.h+c",
+   "gamma": null,
+   "count": [
+    31,
+    1
+   ],
+   "diverged": true
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma",
+   "training": false,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "ae-sindy.h+n",
+   "gamma": 0.7924353388337814,
+   "count": [
+    31,
+    38
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma",
+   "training": false,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "ae-sindy.n+a",
+   "gamma": 0.8167072799268961,
+   "count": [
+    31,
+    25
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma",
+   "training": false,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "ae-sindy.n+c",
+   "gamma": 0.051047284585475985,
+   "count": [
+    31,
+    3
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma",
+   "training": false,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "ae-sindy.h+a_n+c",
+   "gamma": 0.051047284585475985,
+   "count": [
+    31,
+    3
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma",
+   "training": false,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "ae-sindy.h+a+c",
+   "gamma": 0.8373886868180108,
+   "count": [
+    31,
+    37
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma",
+   "training": false,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "ae-sindy.h+c_n+a",
+   "gamma": null,
+   "count": [
+    31,
+    1
+   ],
+   "diverged": true
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma",
+   "training": false,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "ae-sindy.h+n_a+c",
+   "gamma": 0.4326936744847193,
+   "count": [
+    31,
+    14
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma",
+   "training": false,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "ae-sindy.h+n+a",
+   "gamma": 0.7837297031326882,
+   "count": [
+    31,
+    34
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma",
+   "training": false,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "ae-sindy.h+n+c",
+   "gamma": 0.355584713793669,
+   "count": [
+    31,
+    8
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma",
+   "training": false,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "ae-sindy.n+a+c",
+   "gamma": 0.21855010660980811,
+   "count": [
+    31,
+    5
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "all-groupings-1comp",
+   "input": "traub1-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma",
+   "training": false,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "ae-sindy.h+n+a+c",
+   "gamma": null,
+   "count": [
+    31,
+    13
+   ],
+   "diverged": true
+  },
+  {
+   "experiment": "hn-limits-by-current",
+   "input": "fit.traub1-train-in.soma-sub.soma",
+   "training": true,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "kam.h+n",
+   "gamma": 0.9771360841516141,
+   "count": [
+    271,
+    270
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "hn-limits-by-current",
+   "input": "fit.traub1-train-in.soma-sub.soma",
+   "training": true,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "pca-sindy.h+n",
+   "gamma": 0.7519688876055728,
+   "count": [
+    271,
+    289
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "hn-limits-by-current",
+   "input": "traub19.soma-steady-in.soma-sub.soma",
+   "training": false,
+   "comp": "soma",
+   "param": "value",
+   "value": 0,
+   "point": "value = 0 μA/cm²",
+   "model": "kam.h+n",
+   "gamma": null,
+   "count": [
+    0,
+    0
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "hn-limits-by-current",
+   "input": "traub19.soma-steady-in.soma-sub.soma",
+   "training": false,
+   "comp": "soma",
+   "param": "value",
+   "value": 2.5,
+   "point": "value = 2.5 μA/cm²",
+   "model": "kam.h+n",
+   "gamma": 0.8188405797101449,
+   "count": [
+    6,
+    6
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "hn-limits-by-current",
+   "input": "traub19.soma-steady-in.soma-sub.soma",
+   "training": false,
+   "comp": "soma",
+   "param": "value",
+   "value": 5,
+   "point": "value = 5 μA/cm²",
+   "model": "kam.h+n",
+   "gamma": 1,
+   "count": [
+    12,
+    12
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "hn-limits-by-current",
+   "input": "traub19.soma-steady-in.soma-sub.soma",
+   "training": false,
+   "comp": "soma",
+   "param": "value",
+   "value": 7.5,
+   "point": "value = 7.5 μA/cm²",
+   "model": "kam.h+n",
+   "gamma": 1,
+   "count": [
+    16,
+    16
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "hn-limits-by-current",
+   "input": "traub19.soma-steady-in.soma-sub.soma",
+   "training": false,
+   "comp": "soma",
+   "param": "value",
+   "value": 10,
+   "point": "value = 10 μA/cm²",
+   "model": "kam.h+n",
+   "gamma": 0.4545454545454546,
+   "count": [
+    20,
+    20
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "hn-limits-by-current",
+   "input": "traub19.soma-steady-in.soma-sub.soma",
+   "training": false,
+   "comp": "soma",
+   "param": "value",
+   "value": 0,
+   "point": "value = 0 μA/cm²",
+   "model": "pca-sindy.h+n",
+   "gamma": null,
+   "count": [
+    0,
+    0
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "hn-limits-by-current",
+   "input": "traub19.soma-steady-in.soma-sub.soma",
+   "training": false,
+   "comp": "soma",
+   "param": "value",
+   "value": 2.5,
+   "point": "value = 2.5 μA/cm²",
+   "model": "pca-sindy.h+n",
+   "gamma": -0.09937888198757763,
+   "count": [
+    6,
+    8
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "hn-limits-by-current",
+   "input": "traub19.soma-steady-in.soma-sub.soma",
+   "training": false,
+   "comp": "soma",
+   "param": "value",
+   "value": 5,
+   "point": "value = 5 μA/cm²",
+   "model": "pca-sindy.h+n",
+   "gamma": -0.007619047619047626,
+   "count": [
+    12,
+    13
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "hn-limits-by-current",
+   "input": "traub19.soma-steady-in.soma-sub.soma",
+   "training": false,
+   "comp": "soma",
+   "param": "value",
+   "value": 7.5,
+   "point": "value = 7.5 μA/cm²",
+   "model": "pca-sindy.h+n",
+   "gamma": 0.02876219825372369,
+   "count": [
+    16,
+    17
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "hn-limits-by-current",
+   "input": "traub19.soma-steady-in.soma-sub.soma",
+   "training": false,
+   "comp": "soma",
+   "param": "value",
+   "value": 10,
+   "point": "value = 10 μA/cm²",
+   "model": "pca-sindy.h+n",
+   "gamma": 0.4545454545454546,
+   "count": [
+    20,
+    20
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "hn-limits-by-current",
+   "input": "traub19.soma-kistler.duration=2000.mean=0.seed=0.silence_duration=10-in.soma-sub.soma",
+   "training": false,
+   "comp": "soma",
+   "param": "sigma",
+   "value": 10,
+   "point": "sigma = 10 μA/cm²",
+   "model": "kam.h+n",
+   "gamma": 0.9999999999999999,
+   "count": [
+    9,
+    9
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "hn-limits-by-current",
+   "input": "traub19.soma-kistler.duration=2000.mean=0.seed=0.silence_duration=10-in.soma-sub.soma",
+   "training": false,
+   "comp": "soma",
+   "param": "sigma",
+   "value": 15,
+   "point": "sigma = 15 μA/cm²",
+   "model": "kam.h+n",
+   "gamma": 1,
+   "count": [
+    19,
+    19
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "hn-limits-by-current",
+   "input": "traub19.soma-kistler.duration=2000.mean=0.seed=0.silence_duration=10-in.soma-sub.soma",
+   "training": false,
+   "comp": "soma",
+   "param": "sigma",
+   "value": 20,
+   "point": "sigma = 20 μA/cm²",
+   "model": "kam.h+n",
+   "gamma": 1,
+   "count": [
+    31,
+    31
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "hn-limits-by-current",
+   "input": "traub19.soma-kistler.duration=2000.mean=0.seed=0.silence_duration=10-in.soma-sub.soma",
+   "training": false,
+   "comp": "soma",
+   "param": "sigma",
+   "value": 30,
+   "point": "sigma = 30 μA/cm²",
+   "model": "kam.h+n",
+   "gamma": null,
+   "count": [
+    15,
+    14
+   ],
+   "diverged": true
+  },
+  {
+   "experiment": "hn-limits-by-current",
+   "input": "traub19.soma-kistler.duration=2000.mean=0.seed=0.silence_duration=10-in.soma-sub.soma",
+   "training": false,
+   "comp": "soma",
+   "param": "sigma",
+   "value": 10,
+   "point": "sigma = 10 μA/cm²",
+   "model": "pca-sindy.h+n",
+   "gamma": 0.7945010183299389,
+   "count": [
+    9,
+    11
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "hn-limits-by-current",
+   "input": "traub19.soma-kistler.duration=2000.mean=0.seed=0.silence_duration=10-in.soma-sub.soma",
+   "training": false,
+   "comp": "soma",
+   "param": "sigma",
+   "value": 15,
+   "point": "sigma = 15 μA/cm²",
+   "model": "pca-sindy.h+n",
+   "gamma": 0.9452894189736294,
+   "count": [
+    19,
+    19
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "hn-limits-by-current",
+   "input": "traub19.soma-kistler.duration=2000.mean=0.seed=0.silence_duration=10-in.soma-sub.soma",
+   "training": false,
+   "comp": "soma",
+   "param": "sigma",
+   "value": 20,
+   "point": "sigma = 20 μA/cm²",
+   "model": "pca-sindy.h+n",
+   "gamma": 0.8207484743768841,
+   "count": [
+    31,
+    27
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "hn-limits-by-current",
+   "input": "traub19.soma-kistler.duration=2000.mean=0.seed=0.silence_duration=10-in.soma-sub.soma",
+   "training": false,
+   "comp": "soma",
+   "param": "sigma",
+   "value": 30,
+   "point": "sigma = 30 μA/cm²",
+   "model": "pca-sindy.h+n",
+   "gamma": null,
+   "count": [
+    15,
+    3
+   ],
+   "diverged": true
+  },
+  {
+   "experiment": "hn-limits-by-current",
+   "input": "traub19.soma-release.duration=60.hold=12.silence_duration=10.value=-3.33-in.soma-sub.soma",
+   "training": false,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "kam.h+n",
+   "gamma": null,
+   "count": [
+    0,
+    0
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "hn-limits-by-current",
+   "input": "traub19.soma-release.duration=60.hold=12.silence_duration=10.value=-3.33-in.soma-sub.soma",
+   "training": false,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "pca-sindy.h+n",
+   "gamma": null,
+   "count": [
+    0,
+    0
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "hn-limits-by-current",
+   "input": "traub19.soma-switch.after=5.before=-6.67.duration=70.hold=10.silence_duration=10-in.soma-sub.soma",
+   "training": false,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "kam.h+n",
+   "gamma": 1,
+   "count": [
+    2,
+    2
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "hn-limits-by-current",
+   "input": "traub19.soma-switch.after=5.before=-6.67.duration=70.hold=10.silence_duration=10-in.soma-sub.soma",
+   "training": false,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "pca-sindy.h+n",
+   "gamma": 0.435483870967742,
+   "count": [
+    2,
+    2
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "hn-limits-by-current",
+   "input": "traub19.soma-quasi.amplitude=5.duration=520.mean=5.period=80.silence_duration=10-in.soma-sub.soma",
+   "training": false,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "kam.h+n",
+   "gamma": 0.9999999999999999,
+   "count": [
+    17,
+    17
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "hn-limits-by-current",
+   "input": "traub19.soma-quasi.amplitude=5.duration=520.mean=5.period=80.silence_duration=10-in.soma-sub.soma",
+   "training": false,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "pca-sindy.h+n",
+   "gamma": 0.2885939036381514,
+   "count": [
+    17,
+    19
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "hn-limits-by-current",
+   "input": "traub19.soma-train.duration=2000.seed=1-in.soma-sub.soma",
+   "training": false,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "kam.h+n",
+   "gamma": 0.9928057553956836,
+   "count": [
+    70,
+    69
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "hn-limits-by-current",
+   "input": "traub19.soma-train.duration=2000.seed=1-in.soma-sub.soma",
+   "training": false,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "pca-sindy.h+n",
+   "gamma": 0.6046511627906977,
+   "count": [
+    70,
+    72
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "hn-limits-by-net",
+   "input": "fit.traub1-train-in.soma-sub.soma",
+   "training": true,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "kam.h+n",
+   "gamma": 0.9771360841516141,
+   "count": [
+    271,
+    270
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "hn-limits-by-net",
+   "input": "fit.traub1-train-in.soma-sub.soma",
+   "training": true,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "pca-sindy.h+n",
+   "gamma": 0.7519688876055728,
+   "count": [
+    271,
+    289
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "hn-limits-by-net",
+   "input": "traub19.soma-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma",
+   "training": false,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "kam.h+n",
+   "gamma": 1,
+   "count": [
+    31,
+    31
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "hn-limits-by-net",
+   "input": "traub19.soma-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma",
+   "training": false,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "pca-sindy.h+n",
+   "gamma": 0.8207484743768841,
+   "count": [
+    31,
+    27
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "hn-limits-by-net",
+   "input": "traub19.c07-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.c07-sub.c07",
+   "training": false,
+   "comp": "c07",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "kam.h+n",
+   "gamma": 1,
+   "count": [
+    23,
+    23
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "hn-limits-by-net",
+   "input": "traub19.c07-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.c07-sub.c07",
+   "training": false,
+   "comp": "c07",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "pca-sindy.h+n",
+   "gamma": 1,
+   "count": [
+    23,
+    23
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "hn-limits-by-net",
+   "input": "traub19.c09-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.c09-sub.c09",
+   "training": false,
+   "comp": "c09",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "kam.h+n",
+   "gamma": 1,
+   "count": [
+    23,
+    23
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "hn-limits-by-net",
+   "input": "traub19.c09-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.c09-sub.c09",
+   "training": false,
+   "comp": "c09",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "pca-sindy.h+n",
+   "gamma": 1,
+   "count": [
+    23,
+    23
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "hn-limits-by-net",
+   "input": "traub19.c07+soma-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.c07+soma",
+   "training": false,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "kam.h+n",
+   "gamma": 1,
+   "count": [
+    18,
+    18
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "hn-limits-by-net",
+   "input": "traub19.c07+soma-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.c07+soma",
+   "training": false,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "pca-sindy.h+n",
+   "gamma": 0.914881686665919,
+   "count": [
+    18,
+    19
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "hn-limits-by-net",
+   "input": "traub19.soma+c09-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma+c09",
+   "training": false,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "kam.h+n",
+   "gamma": 1,
+   "count": [
+    16,
+    16
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "hn-limits-by-net",
+   "input": "traub19.soma+c09-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma+c09",
+   "training": false,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "pca-sindy.h+n",
+   "gamma": 0.7798647633358377,
+   "count": [
+    16,
+    17
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "hn-limits-by-net",
+   "input": "traub19.c05+c06+c07+soma+c09+c10+c11-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.c05+c07+soma+c09+c11",
+   "training": false,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "kam.h+n",
+   "gamma": 1,
+   "count": [
+    5,
+    5
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "hn-limits-by-net",
+   "input": "traub19.c05+c06+c07+soma+c09+c10+c11-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.c05+c07+soma+c09+c11",
+   "training": false,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "pca-sindy.h+n",
+   "gamma": -0.011784511784511785,
+   "count": [
+    5,
+    7
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "hn-limits-by-net",
+   "input": "traub19-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.c05+c07+soma+c09+c11",
+   "training": false,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "kam.h+n",
+   "gamma": 0.49799599198396793,
+   "count": [
+    1,
+    3
+   ],
+   "diverged": false
+  },
+  {
+   "experiment": "hn-limits-by-net",
+   "input": "traub19-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.c05+c07+soma+c09+c11",
+   "training": false,
+   "comp": "soma",
+   "param": null,
+   "value": null,
+   "point": "単発",
+   "model": "pca-sindy.h+n",
+   "gamma": -0.0036436509382401167,
+   "count": [
+    1,
+    10
+   ],
+   "diverged": false
+  }
+ ]
+}

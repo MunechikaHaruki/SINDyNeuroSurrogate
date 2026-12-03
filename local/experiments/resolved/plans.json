@@ -32,7 +32,7 @@
             "cell": "Traub",
             "form": "hybrid",
             "data": {
-              "target": "traub1",
+              "target": "traub19",
               "current_type": "train",
               "dt": 0.01,
               "current_params": {
@@ -52,7 +52,7 @@
                 "rhs_params": {}
               }
             ],
-            "train_comp": null
+            "train_comp": "soma"
           },
           "method": "kam",
           "grouping": "a+c"
@@ -63,7 +63,7 @@
             "cell": "Traub",
             "form": "hybrid",
             "data": {
-              "target": "traub1",
+              "target": "traub19",
               "current_type": "train",
               "dt": 0.01,
               "current_params": {
@@ -83,7 +83,7 @@
                 "rhs_params": {}
               }
             ],
-            "train_comp": null
+            "train_comp": "soma"
           },
           "method": "kam",
           "grouping": "h+a"
@@ -94,7 +94,7 @@
             "cell": "Traub",
             "form": "hybrid",
             "data": {
-              "target": "traub1",
+              "target": "traub19",
               "current_type": "train",
               "dt": 0.01,
               "current_params": {
@@ -114,7 +114,7 @@
                 "rhs_params": {}
               }
             ],
-            "train_comp": null
+            "train_comp": "soma"
           },
           "method": "kam",
           "grouping": "h+c"
@@ -125,7 +125,7 @@
             "cell": "Traub",
             "form": "hybrid",
             "data": {
-              "target": "traub1",
+              "target": "traub19",
               "current_type": "train",
               "dt": 0.01,
               "current_params": {
@@ -145,7 +145,7 @@
                 "rhs_params": {}
               }
             ],
-            "train_comp": null
+            "train_comp": "soma"
           },
           "method": "kam",
           "grouping": "h+n"
@@ -156,7 +156,7 @@
             "cell": "Traub",
             "form": "hybrid",
             "data": {
-              "target": "traub1",
+              "target": "traub19",
               "current_type": "train",
               "dt": 0.01,
               "current_params": {
@@ -176,7 +176,7 @@
                 "rhs_params": {}
               }
             ],
-            "train_comp": null
+            "train_comp": "soma"
           },
           "method": "kam",
           "grouping": "n+a"
@@ -187,7 +187,7 @@
             "cell": "Traub",
             "form": "hybrid",
             "data": {
-              "target": "traub1",
+              "target": "traub19",
               "current_type": "train",
               "dt": 0.01,
               "current_params": {
@@ -207,7 +207,7 @@
                 "rhs_params": {}
               }
             ],
-            "train_comp": null
+            "train_comp": "soma"
           },
           "method": "kam",
           "grouping": "n+c"
@@ -218,7 +218,7 @@
             "cell": "Traub",
             "form": "hybrid",
             "data": {
-              "target": "traub1",
+              "target": "traub19",
               "current_type": "train",
               "dt": 0.01,
               "current_params": {
@@ -249,7 +249,7 @@
                 "rhs_params": {}
               }
             ],
-            "train_comp": null
+            "train_comp": "soma"
           },
           "method": "kam",
           "grouping": "h+a_n+c"
@@ -260,7 +260,7 @@
             "cell": "Traub",
             "form": "hybrid",
             "data": {
-              "target": "traub1",
+              "target": "traub19",
               "current_type": "train",
               "dt": 0.01,
               "current_params": {
@@ -281,7 +281,7 @@
                 "rhs_params": {}
               }
             ],
-            "train_comp": null
+            "train_comp": "soma"
           },
           "method": "kam",
           "grouping": "h+a+c"
@@ -292,7 +292,7 @@
             "cell": "Traub",
             "form": "hybrid",
             "data": {
-              "target": "traub1",
+              "target": "traub19",
               "current_type": "train",
               "dt": 0.01,
               "current_params": {
@@ -323,7 +323,7 @@
                 "rhs_params": {}
               }
             ],
-            "train_comp": null
+            "train_comp": "soma"
           },
           "method": "kam",
           "grouping": "h+c_n+a"
@@ -334,7 +334,7 @@
             "cell": "Traub",
             "form": "hybrid",
             "data": {
-              "target": "traub1",
+              "target": "traub19",
               "current_type": "train",
               "dt": 0.01,
               "current_params": {
@@ -365,7 +365,7 @@
                 "rhs_params": {}
               }
             ],
-            "train_comp": null
+            "train_comp": "soma"
           },
           "method": "kam",
           "grouping": "h+n_a+c"
@@ -376,7 +376,7 @@
             "cell": "Traub",
             "form": "hybrid",
             "data": {
-              "target": "traub1",
+              "target": "traub19",
               "current_type": "train",
               "dt": 0.01,
               "current_params": {
@@ -397,7 +397,7 @@
                 "rhs_params": {}
               }
             ],
-            "train_comp": null
+            "train_comp": "soma"
           },
           "method": "kam",
           "grouping": "h+n+a"
@@ -408,7 +408,7 @@
             "cell": "Traub",
             "form": "hybrid",
             "data": {
-              "target": "traub1",
+              "target": "traub19",
               "current_type": "train",
               "dt": 0.01,
               "current_params": {
@@ -429,7 +429,7 @@
                 "rhs_params": {}
               }
             ],
-            "train_comp": null
+            "train_comp": "soma"
           },
           "method": "kam",
           "grouping": "h+n+c"
@@ -440,7 +440,7 @@
             "cell": "Traub",
             "form": "hybrid",
             "data": {
-              "target": "traub1",
+              "target": "traub19",
               "current_type": "train",
               "dt": 0.01,
               "current_params": {
@@ -461,7 +461,7 @@
                 "rhs_params": {}
               }
             ],
-            "train_comp": null
+            "train_comp": "soma"
           },
           "method": "kam",
           "grouping": "n+a+c"
@@ -472,7 +472,7 @@
             "cell": "Traub",
             "form": "hybrid",
             "data": {
-              "target": "traub1",
+              "target": "traub19",
               "current_type": "train",
               "dt": 0.01,
               "current_params": {
@@ -494,7 +494,7 @@
                 "rhs_params": {}
               }
             ],
-            "train_comp": null
+            "train_comp": "soma"
           },
           "method": "kam",
           "grouping": "h+n+a+c"
@@ -505,7 +505,7 @@
             "cell": "Traub",
             "form": "hybrid",
             "data": {
-              "target": "traub1",
+              "target": "traub19",
               "current_type": "train",
               "dt": 0.01,
               "current_params": {
@@ -525,7 +525,7 @@
                 "rhs_params": {}
               }
             ],
-            "train_comp": null,
+            "train_comp": "soma",
             "absorbed": [
               "M"
             ]
@@ -539,7 +539,7 @@
             "cell": "Traub",
             "form": "hybrid",
             "data": {
-              "target": "traub1",
+              "target": "traub19",
               "current_type": "train",
               "dt": 0.01,
               "current_params": {
@@ -559,7 +559,7 @@
                 "rhs_params": {}
               }
             ],
-            "train_comp": null,
+            "train_comp": "soma",
             "absorbed": [
               "M"
             ]
@@ -573,7 +573,7 @@
             "cell": "Traub",
             "form": "hybrid",
             "data": {
-              "target": "traub1",
+              "target": "traub19",
               "current_type": "train",
               "dt": 0.01,
               "current_params": {
@@ -593,7 +593,7 @@
                 "rhs_params": {}
               }
             ],
-            "train_comp": null,
+            "train_comp": "soma",
             "absorbed": [
               "M"
             ]
@@ -607,7 +607,7 @@
             "cell": "Traub",
             "form": "hybrid",
             "data": {
-              "target": "traub1",
+              "target": "traub19",
               "current_type": "train",
               "dt": 0.01,
               "current_params": {
@@ -627,7 +627,7 @@
                 "rhs_params": {}
               }
             ],
-            "train_comp": null,
+            "train_comp": "soma",
             "absorbed": [
               "M"
             ]
@@ -641,7 +641,7 @@
             "cell": "Traub",
             "form": "hybrid",
             "data": {
-              "target": "traub1",
+              "target": "traub19",
               "current_type": "train",
               "dt": 0.01,
               "current_params": {
@@ -661,7 +661,7 @@
                 "rhs_params": {}
               }
             ],
-            "train_comp": null,
+            "train_comp": "soma",
             "absorbed": [
               "M"
             ]
@@ -675,7 +675,7 @@
             "cell": "Traub",
             "form": "hybrid",
             "data": {
-              "target": "traub1",
+              "target": "traub19",
               "current_type": "train",
               "dt": 0.01,
               "current_params": {
@@ -695,7 +695,7 @@
                 "rhs_params": {}
               }
             ],
-            "train_comp": null,
+            "train_comp": "soma",
             "absorbed": [
               "M"
             ]
@@ -709,7 +709,7 @@
             "cell": "Traub",
             "form": "hybrid",
             "data": {
-              "target": "traub1",
+              "target": "traub19",
               "current_type": "train",
               "dt": 0.01,
               "current_params": {
@@ -740,7 +740,7 @@
                 "rhs_params": {}
               }
             ],
-            "train_comp": null,
+            "train_comp": "soma",
             "absorbed": [
               "M"
             ]
@@ -754,7 +754,7 @@
             "cell": "Traub",
             "form": "hybrid",
             "data": {
-              "target": "traub1",
+              "target": "traub19",
               "current_type": "train",
               "dt": 0.01,
               "current_params": {
@@ -775,7 +775,7 @@
                 "rhs_params": {}
               }
             ],
-            "train_comp": null,
+            "train_comp": "soma",
             "absorbed": [
               "M"
             ]
@@ -789,7 +789,7 @@
             "cell": "Traub",
             "form": "hybrid",
             "data": {
-              "target": "traub1",
+              "target": "traub19",
               "current_type": "train",
               "dt": 0.01,
               "current_params": {
@@ -820,7 +820,7 @@
                 "rhs_params": {}
               }
             ],
-            "train_comp": null,
+            "train_comp": "soma",
             "absorbed": [
               "M"
             ]
@@ -834,7 +834,7 @@
             "cell": "Traub",
             "form": "hybrid",
             "data": {
-              "target": "traub1",
+              "target": "traub19",
               "current_type": "train",
               "dt": 0.01,
               "current_params": {
@@ -865,7 +865,7 @@
                 "rhs_params": {}
               }
             ],
-            "train_comp": null,
+            "train_comp": "soma",
             "absorbed": [
               "M"
             ]
@@ -879,7 +879,7 @@
             "cell": "Traub",
             "form": "hybrid",
             "data": {
-              "target": "traub1",
+              "target": "traub19",
               "current_type": "train",
               "dt": 0.01,
               "current_params": {
@@ -900,7 +900,7 @@
                 "rhs_params": {}
               }
             ],
-            "train_comp": null,
+            "train_comp": "soma",
             "absorbed": [
               "M"
             ]
@@ -914,7 +914,7 @@
             "cell": "Traub",
             "form": "hybrid",
             "data": {
-              "target": "traub1",
+              "target": "traub19",
               "current_type": "train",
               "dt": 0.01,
               "current_params": {
@@ -935,7 +935,7 @@
                 "rhs_params": {}
               }
             ],
-            "train_comp": null,
+            "train_comp": "soma",
             "absorbed": [
               "M"
             ]
@@ -949,7 +949,7 @@
             "cell": "Traub",
             "form": "hybrid",
             "data": {
-              "target": "traub1",
+              "target": "traub19",
               "current_type": "train",
               "dt": 0.01,
               "current_params": {
@@ -970,7 +970,7 @@
                 "rhs_params": {}
               }
             ],
-            "train_comp": null,
+            "train_comp": "soma",
             "absorbed": [
               "M"
             ]
@@ -984,7 +984,7 @@
             "cell": "Traub",
             "form": "hybrid",
             "data": {
-              "target": "traub1",
+              "target": "traub19",
               "current_type": "train",
               "dt": 0.01,
               "current_params": {
@@ -1006,7 +1006,7 @@
                 "rhs_params": {}
               }
             ],
-            "train_comp": null,
+            "train_comp": "soma",
             "absorbed": [
               "M"
             ]
@@ -1020,7 +1020,7 @@
             "cell": "Traub",
             "form": "hybrid",
             "data": {
-              "target": "traub1",
+              "target": "traub19",
               "current_type": "train",
               "dt": 0.01,
               "current_params": {
@@ -1058,7 +1058,7 @@
                 }
               }
             ],
-            "train_comp": null
+            "train_comp": "soma"
           },
           "method": "pca-sindy",
           "grouping": "a+c"
@@ -1069,7 +1069,7 @@
             "cell": "Traub",
             "form": "hybrid",
             "data": {
-              "target": "traub1",
+              "target": "traub19",
               "current_type": "train",
               "dt": 0.01,
               "current_params": {
@@ -1107,7 +1107,7 @@
                 }
               }
             ],
-            "train_comp": null
+            "train_comp": "soma"
           },
           "method": "pca-sindy",
           "grouping": "h+a"
@@ -1118,7 +1118,7 @@
             "cell": "Traub",
             "form": "hybrid",
             "data": {
-              "target": "traub1",
+              "target": "traub19",
               "current_type": "train",
               "dt": 0.01,
               "current_params": {
@@ -1156,7 +1156,7 @@
                 }
               }
             ],
-            "train_comp": null
+            "train_comp": "soma"
           },
           "method": "pca-sindy",
           "grouping": "h+c"
@@ -1167,7 +1167,7 @@
             "cell": "Traub",
             "form": "hybrid",
             "data": {
-              "target": "traub1",
+              "target": "traub19",
               "current_type": "train",
               "dt": 0.01,
               "current_params": {
@@ -1205,7 +1205,7 @@
                 }
               }
             ],
-            "train_comp": null
+            "train_comp": "soma"
           },
           "method": "pca-sindy",
           "grouping": "h+n"
@@ -1216,7 +1216,7 @@
             "cell": "Traub",
             "form": "hybrid",
             "data": {
-              "target": "traub1",
+              "target": "traub19",
               "current_type": "train",
               "dt": 0.01,
               "current_params": {
@@ -1254,7 +1254,7 @@
                 }
               }
             ],
-            "train_comp": null
+            "train_comp": "soma"
           },
           "method": "pca-sindy",
           "grouping": "n+a"
@@ -1265,7 +1265,7 @@
             "cell": "Traub",
             "form": "hybrid",
             "data": {
-              "target": "traub1",
+              "target": "traub19",
               "current_type": "train",
               "dt": 0.01,
               "current_params": {
@@ -1303,7 +1303,7 @@
                 }
               }
             ],
-            "train_comp": null
+            "train_comp": "soma"
           },
           "method": "pca-sindy",
           "grouping": "n+c"
@@ -1314,7 +1314,7 @@
             "cell": "Traub",
             "form": "hybrid",
             "data": {
-              "target": "traub1",
+              "target": "traub19",
               "current_type": "train",
               "dt": 0.01,
               "current_params": {
@@ -1381,7 +1381,7 @@
                 }
               }
             ],
-            "train_comp": null
+            "train_comp": "soma"
           },
           "method": "pca-sindy",
           "grouping": "h+a_n+c"
@@ -1392,7 +1392,7 @@
             "cell": "Traub",
             "form": "hybrid",
             "data": {
-              "target": "traub1",
+              "target": "traub19",
               "current_type": "train",
               "dt": 0.01,
               "current_params": {
@@ -1431,7 +1431,7 @@
                 }
               }
             ],
-            "train_comp": null
+            "train_comp": "soma"
           },
           "method": "pca-sindy",
           "grouping": "h+a+c"
@@ -1442,7 +1442,7 @@
             "cell": "Traub",
             "form": "hybrid",
             "data": {
-              "target": "traub1",
+              "target": "traub19",
               "current_type": "train",
               "dt": 0.01,
               "current_params": {
@@ -1509,7 +1509,7 @@
                 }
               }
             ],
-            "train_comp": null
+            "train_comp": "soma"
           },
           "method": "pca-sindy",
           "grouping": "h+c_n+a"
@@ -1520,7 +1520,7 @@
             "cell": "Traub",
             "form": "hybrid",
             "data": {
-              "target": "traub1",
+              "target": "traub19",
               "current_type": "train",
               "dt": 0.01,
               "current_params": {
@@ -1587,7 +1587,7 @@
                 }
               }
             ],
-            "train_comp": null
+            "train_comp": "soma"
           },
           "method": "pca-sindy",
           "grouping": "h+n_a+c"
@@ -1598,7 +1598,7 @@
             "cell": "Traub",
             "form": "hybrid",
             "data": {
-              "target": "traub1",
+              "target": "traub19",
               "current_type": "train",
               "dt": 0.01,
               "current_params": {
@@ -1637,7 +1637,7 @@
                 }
               }
             ],
-            "train_comp": null
+            "train_comp": "soma"
           },
           "method": "pca-sindy",
           "grouping": "h+n+a"
@@ -1648,7 +1648,7 @@
             "cell": "Traub",
             "form": "hybrid",
             "data": {
-              "target": "traub1",
+              "target": "traub19",
               "current_type": "train",
               "dt": 0.01,
               "current_params": {
@@ -1687,7 +1687,7 @@
                 }
               }
             ],
-            "train_comp": null
+            "train_comp": "soma"
           },
           "method": "pca-sindy",
           "grouping": "h+n+c"
@@ -1698,7 +1698,7 @@
             "cell": "Traub",
             "form": "hybrid",
             "data": {
-              "target": "traub1",
+              "target": "traub19",
               "current_type": "train",
               "dt": 0.01,
               "current_params": {
@@ -1737,7 +1737,7 @@
                 }
               }
             ],
-            "train_comp": null
+            "train_comp": "soma"
           },
           "method": "pca-sindy",
           "grouping": "n+a+c"
@@ -1748,7 +1748,7 @@
             "cell": "Traub",
             "form": "hybrid",
             "data": {
-              "target": "traub1",
+              "target": "traub19",
               "current_type": "train",
               "dt": 0.01,
               "current_params": {
@@ -1788,7 +1788,7 @@
                 }
               }
             ],
-            "train_comp": null
+            "train_comp": "soma"
           },
           "method": "pca-sindy",
           "grouping": "h+n+a+c"
@@ -1799,7 +1799,7 @@
             "cell": "Traub",
             "form": "hybrid",
             "data": {
-              "target": "traub1",
+              "target": "traub19",
               "current_type": "train",
               "dt": 0.01,
               "current_params": {
@@ -1837,7 +1837,7 @@
                 }
               }
             ],
-            "train_comp": null
+            "train_comp": "soma"
           },
           "method": "ae-sindy",
           "grouping": "a+c"
@@ -1848,7 +1848,7 @@
             "cell": "Traub",
             "form": "hybrid",
             "data": {
-              "target": "traub1",
+              "target": "traub19",
               "current_type": "train",
               "dt": 0.01,
               "current_params": {
@@ -1886,7 +1886,7 @@
                 }
               }
             ],
-            "train_comp": null
+            "train_comp": "soma"
           },
           "method": "ae-sindy",
           "grouping": "h+a"
@@ -1897,7 +1897,7 @@
             "cell": "Traub",
             "form": "hybrid",
             "data": {
-              "target": "traub1",
+              "target": "traub19",
               "current_type": "train",
               "dt": 0.01,
               "current_params": {
@@ -1935,7 +1935,7 @@
                 }
               }
             ],
-            "train_comp": null
+            "train_comp": "soma"
           },
           "method": "ae-sindy",
           "grouping": "h+c"
@@ -1946,7 +1946,7 @@
             "cell": "Traub",
             "form": "hybrid",
             "data": {
-              "target": "traub1",
+              "target": "traub19",
               "current_type": "train",
               "dt": 0.01,
               "current_params": {
@@ -1984,7 +1984,7 @@
                 }
               }
             ],
-            "train_comp": null
+            "train_comp": "soma"
           },
           "method": "ae-sindy",
           "grouping": "h+n"
@@ -1995,7 +1995,7 @@
             "cell": "Traub",
             "form": "hybrid",
             "data": {
-              "target": "traub1",
+              "target": "traub19",
               "current_type": "train",
               "dt": 0.01,
               "current_params": {
@@ -2033,7 +2033,7 @@
                 }
               }
             ],
-            "train_comp": null
+            "train_comp": "soma"
           },
           "method": "ae-sindy",
           "grouping": "n+a"
@@ -2044,7 +2044,7 @@
             "cell": "Traub",
             "form": "hybrid",
             "data": {
-              "target": "traub1",
+              "target": "traub19",
               "current_type": "train",
               "dt": 0.01,
               "current_params": {
@@ -2082,7 +2082,7 @@
                 }
               }
             ],
-            "train_comp": null
+            "train_comp": "soma"
           },
           "method": "ae-sindy",
           "grouping": "n+c"
@@ -2093,7 +2093,7 @@
             "cell": "Traub",
             "form": "hybrid",
             "data": {
-              "target": "traub1",
+              "target": "traub19",
               "current_type": "train",
               "dt": 0.01,
               "current_params": {
@@ -2160,7 +2160,7 @@
                 }
               }
             ],
-            "train_comp": null
+            "train_comp": "soma"
           },
           "method": "ae-sindy",
           "grouping": "h+a_n+c"
@@ -2171,7 +2171,7 @@
             "cell": "Traub",
             "form": "hybrid",
             "data": {
-              "target": "traub1",
+              "target": "traub19",
               "current_type": "train",
               "dt": 0.01,
               "current_params": {
@@ -2210,7 +2210,7 @@
                 }
               }
             ],
-            "train_comp": null
+            "train_comp": "soma"
           },
           "method": "ae-sindy",
           "grouping": "h+a+c"
@@ -2221,7 +2221,7 @@
             "cell": "Traub",
             "form": "hybrid",
             "data": {
-              "target": "traub1",
+              "target": "traub19",
               "current_type": "train",
               "dt": 0.01,
               "current_params": {
@@ -2288,7 +2288,7 @@
                 }
               }
             ],
-            "train_comp": null
+            "train_comp": "soma"
           },
           "method": "ae-sindy",
           "grouping": "h+c_n+a"
@@ -2299,7 +2299,7 @@
             "cell": "Traub",
             "form": "hybrid",
             "data": {
-              "target": "traub1",
+              "target": "traub19",
               "current_type": "train",
               "dt": 0.01,
               "current_params": {
@@ -2366,7 +2366,7 @@
                 }
               }
             ],
-            "train_comp": null
+            "train_comp": "soma"
           },
           "method": "ae-sindy",
           "grouping": "h+n_a+c"
@@ -2377,7 +2377,7 @@
             "cell": "Traub",
             "form": "hybrid",
             "data": {
-              "target": "traub1",
+              "target": "traub19",
               "current_type": "train",
               "dt": 0.01,
               "current_params": {
@@ -2416,7 +2416,7 @@
                 }
               }
             ],
-            "train_comp": null
+            "train_comp": "soma"
           },
           "method": "ae-sindy",
           "grouping": "h+n+a"
@@ -2427,7 +2427,7 @@
             "cell": "Traub",
             "form": "hybrid",
             "data": {
-              "target": "traub1",
+              "target": "traub19",
               "current_type": "train",
               "dt": 0.01,
               "current_params": {
@@ -2466,7 +2466,7 @@
                 }
               }
             ],
-            "train_comp": null
+            "train_comp": "soma"
           },
           "method": "ae-sindy",
           "grouping": "h+n+c"
@@ -2477,7 +2477,7 @@
             "cell": "Traub",
             "form": "hybrid",
             "data": {
-              "target": "traub1",
+              "target": "traub19",
               "current_type": "train",
               "dt": 0.01,
               "current_params": {
@@ -2516,7 +2516,7 @@
                 }
               }
             ],
-            "train_comp": null
+            "train_comp": "soma"
           },
           "method": "ae-sindy",
           "grouping": "n+a+c"
@@ -2527,7 +2527,7 @@
             "cell": "Traub",
             "form": "hybrid",
             "data": {
-              "target": "traub1",
+              "target": "traub19",
               "current_type": "train",
               "dt": 0.01,
               "current_params": {
@@ -2567,16 +2567,16 @@
                 }
               }
             ],
-            "train_comp": null
+            "train_comp": "soma"
           },
           "method": "ae-sindy",
           "grouping": "h+n+a+c"
         }
       ],
       "series": {
-        "fit.traub1-train-in.soma-sub.soma": {
+        "fit.traub19-train-in.soma-sub.soma": {
           "spec": {
-            "target": "traub1",
+            "target": "traub19",
             "current_type": "train",
             "dt": 0.01,
             "current_params": {
@@ -2611,227 +2611,227 @@
       "pairs": [
         {
           "model": "kam.a+c",
-          "series": "fit.traub1-train-in.soma-sub.soma"
+          "series": "fit.traub19-train-in.soma-sub.soma"
         },
         {
           "model": "kam.h+a",
-          "series": "fit.traub1-train-in.soma-sub.soma"
+          "series": "fit.traub19-train-in.soma-sub.soma"
         },
         {
           "model": "kam.h+c",
-          "series": "fit.traub1-train-in.soma-sub.soma"
+          "series": "fit.traub19-train-in.soma-sub.soma"
         },
         {
           "model": "kam.h+n",
-          "series": "fit.traub1-train-in.soma-sub.soma"
+          "series": "fit.traub19-train-in.soma-sub.soma"
         },
         {
           "model": "kam.n+a",
-          "series": "fit.traub1-train-in.soma-sub.soma"
+          "series": "fit.traub19-train-in.soma-sub.soma"
         },
         {
           "model": "kam.n+c",
-          "series": "fit.traub1-train-in.soma-sub.soma"
+          "series": "fit.traub19-train-in.soma-sub.soma"
         },
         {
           "model": "kam.h+a_n+c",
-          "series": "fit.traub1-train-in.soma-sub.soma"
+          "series": "fit.traub19-train-in.soma-sub.soma"
         },
         {
           "model": "kam.h+a+c",
-          "series": "fit.traub1-train-in.soma-sub.soma"
+          "series": "fit.traub19-train-in.soma-sub.soma"
         },
         {
           "model": "kam.h+c_n+a",
-          "series": "fit.traub1-train-in.soma-sub.soma"
+          "series": "fit.traub19-train-in.soma-sub.soma"
         },
         {
           "model": "kam.h+n_a+c",
-          "series": "fit.traub1-train-in.soma-sub.soma"
+          "series": "fit.traub19-train-in.soma-sub.soma"
         },
         {
           "model": "kam.h+n+a",
-          "series": "fit.traub1-train-in.soma-sub.soma"
+          "series": "fit.traub19-train-in.soma-sub.soma"
         },
         {
           "model": "kam.h+n+c",
-          "series": "fit.traub1-train-in.soma-sub.soma"
+          "series": "fit.traub19-train-in.soma-sub.soma"
         },
         {
           "model": "kam.n+a+c",
-          "series": "fit.traub1-train-in.soma-sub.soma"
+          "series": "fit.traub19-train-in.soma-sub.soma"
         },
         {
           "model": "kam.h+n+a+c",
-          "series": "fit.traub1-train-in.soma-sub.soma"
+          "series": "fit.traub19-train-in.soma-sub.soma"
         },
         {
           "model": "kam-absorb-m.a+c",
-          "series": "fit.traub1-train-in.soma-sub.soma"
+          "series": "fit.traub19-train-in.soma-sub.soma"
         },
         {
           "model": "kam-absorb-m.h+a",
-          "series": "fit.traub1-train-in.soma-sub.soma"
+          "series": "fit.traub19-train-in.soma-sub.soma"
         },
         {
           "model": "kam-absorb-m.h+c",
-          "series": "fit.traub1-train-in.soma-sub.soma"
+          "series": "fit.traub19-train-in.soma-sub.soma"
         },
         {
           "model": "kam-absorb-m.h+n",
-          "series": "fit.traub1-train-in.soma-sub.soma"
+          "series": "fit.traub19-train-in.soma-sub.soma"
         },
         {
           "model": "kam-absorb-m.n+a",
-          "series": "fit.traub1-train-in.soma-sub.soma"
+          "series": "fit.traub19-train-in.soma-sub.soma"
         },
         {
           "model": "kam-absorb-m.n+c",
-          "series": "fit.traub1-train-in.soma-sub.soma"
+          "series": "fit.traub19-train-in.soma-sub.soma"
         },
         {
           "model": "kam-absorb-m.h+a_n+c",
-          "series": "fit.traub1-train-in.soma-sub.soma"
+          "series": "fit.traub19-train-in.soma-sub.soma"
         },
         {
           "model": "kam-absorb-m.h+a+c",
-          "series": "fit.traub1-train-in.soma-sub.soma"
+          "series": "fit.traub19-train-in.soma-sub.soma"
         },
         {
           "model": "kam-absorb-m.h+c_n+a",
-          "series": "fit.traub1-train-in.soma-sub.soma"
+          "series": "fit.traub19-train-in.soma-sub.soma"
         },
         {
           "model": "kam-absorb-m.h+n_a+c",
-          "series": "fit.traub1-train-in.soma-sub.soma"
+          "series": "fit.traub19-train-in.soma-sub.soma"
         },
         {
           "model": "kam-absorb-m.h+n+a",
-          "series": "fit.traub1-train-in.soma-sub.soma"
+          "series": "fit.traub19-train-in.soma-sub.soma"
         },
         {
           "model": "kam-absorb-m.h+n+c",
-          "series": "fit.traub1-train-in.soma-sub.soma"
+          "series": "fit.traub19-train-in.soma-sub.soma"
         },
         {
           "model": "kam-absorb-m.n+a+c",
-          "series": "fit.traub1-train-in.soma-sub.soma"
+          "series": "fit.traub19-train-in.soma-sub.soma"
         },
         {
           "model": "kam-absorb-m.h+n+a+c",
-          "series": "fit.traub1-train-in.soma-sub.soma"
+          "series": "fit.traub19-train-in.soma-sub.soma"
         },
         {
           "model": "pca-sindy.a+c",
-          "series": "fit.traub1-train-in.soma-sub.soma"
+          "series": "fit.traub19-train-in.soma-sub.soma"
         },
         {
           "model": "pca-sindy.h+a",
-          "series": "fit.traub1-train-in.soma-sub.soma"
+          "series": "fit.traub19-train-in.soma-sub.soma"
         },
         {
           "model": "pca-sindy.h+c",
-          "series": "fit.traub1-train-in.soma-sub.soma"
+          "series": "fit.traub19-train-in.soma-sub.soma"
         },
         {
           "model": "pca-sindy.h+n",
-          "series": "fit.traub1-train-in.soma-sub.soma"
+          "series": "fit.traub19-train-in.soma-sub.soma"
         },
         {
           "model": "pca-sindy.n+a",
-          "series": "fit.traub1-train-in.soma-sub.soma"
+          "series": "fit.traub19-train-in.soma-sub.soma"
         },
         {
           "model": "pca-sindy.n+c",
-          "series": "fit.traub1-train-in.soma-sub.soma"
+          "series": "fit.traub19-train-in.soma-sub.soma"
         },
         {
           "model": "pca-sindy.h+a_n+c",
-          "series": "fit.traub1-train-in.soma-sub.soma"
+          "series": "fit.traub19-train-in.soma-sub.soma"
         },
         {
           "model": "pca-sindy.h+a+c",
-          "series": "fit.traub1-train-in.soma-sub.soma"
+          "series": "fit.traub19-train-in.soma-sub.soma"
         },
         {
           "model": "pca-sindy.h+c_n+a",
-          "series": "fit.traub1-train-in.soma-sub.soma"
+          "series": "fit.traub19-train-in.soma-sub.soma"
         },
         {
           "model": "pca-sindy.h+n_a+c",
-          "series": "fit.traub1-train-in.soma-sub.soma"
+          "series": "fit.traub19-train-in.soma-sub.soma"
         },
         {
           "model": "pca-sindy.h+n+a",
-          "series": "fit.traub1-train-in.soma-sub.soma"
+          "series": "fit.traub19-train-in.soma-sub.soma"
         },
         {
           "model": "pca-sindy.h+n+c",
-          "series": "fit.traub1-train-in.soma-sub.soma"
+          "series": "fit.traub19-train-in.soma-sub.soma"
         },
         {
           "model": "pca-sindy.n+a+c",
-          "series": "fit.traub1-train-in.soma-sub.soma"
+          "series": "fit.traub19-train-in.soma-sub.soma"
         },
         {
           "model": "pca-sindy.h+n+a+c",
-          "series": "fit.traub1-train-in.soma-sub.soma"
+          "series": "fit.traub19-train-in.soma-sub.soma"
         },
         {
           "model": "ae-sindy.a+c",
-          "series": "fit.traub1-train-in.soma-sub.soma"
+          "series": "fit.traub19-train-in.soma-sub.soma"
         },
         {
           "model": "ae-sindy.h+a",
-          "series": "fit.traub1-train-in.soma-sub.soma"
+          "series": "fit.traub19-train-in.soma-sub.soma"
         },
         {
           "model": "ae-sindy.h+c",
-          "series": "fit.traub1-train-in.soma-sub.soma"
+          "series": "fit.traub19-train-in.soma-sub.soma"
         },
         {
           "model": "ae-sindy.h+n",
-          "series": "fit.traub1-train-in.soma-sub.soma"
+          "series": "fit.traub19-train-in.soma-sub.soma"
         },
         {
           "model": "ae-sindy.n+a",
-          "series": "fit.traub1-train-in.soma-sub.soma"
+          "series": "fit.traub19-train-in.soma-sub.soma"
         },
         {
           "model": "ae-sindy.n+c",
-          "series": "fit.traub1-train-in.soma-sub.soma"
+          "series": "fit.traub19-train-in.soma-sub.soma"
         },
         {
           "model": "ae-sindy.h+a_n+c",
-          "series": "fit.traub1-train-in.soma-sub.soma"
+          "series": "fit.traub19-train-in.soma-sub.soma"
         },
         {
           "model": "ae-sindy.h+a+c",
-          "series": "fit.traub1-train-in.soma-sub.soma"
+          "series": "fit.traub19-train-in.soma-sub.soma"
         },
         {
           "model": "ae-sindy.h+c_n+a",
-          "series": "fit.traub1-train-in.soma-sub.soma"
+          "series": "fit.traub19-train-in.soma-sub.soma"
         },
         {
           "model": "ae-sindy.h+n_a+c",
-          "series": "fit.traub1-train-in.soma-sub.soma"
+          "series": "fit.traub19-train-in.soma-sub.soma"
         },
         {
           "model": "ae-sindy.h+n+a",
-          "series": "fit.traub1-train-in.soma-sub.soma"
+          "series": "fit.traub19-train-in.soma-sub.soma"
         },
         {
           "model": "ae-sindy.h+n+c",
-          "series": "fit.traub1-train-in.soma-sub.soma"
+          "series": "fit.traub19-train-in.soma-sub.soma"
         },
         {
           "model": "ae-sindy.n+a+c",
-          "series": "fit.traub1-train-in.soma-sub.soma"
+          "series": "fit.traub19-train-in.soma-sub.soma"
         },
         {
           "model": "ae-sindy.h+n+a+c",
-          "series": "fit.traub1-train-in.soma-sub.soma"
+          "series": "fit.traub19-train-in.soma-sub.soma"
         },
         {
           "model": "kam.a+c",
@@ -3078,7 +3078,7 @@
             "cell": "Traub",
             "form": "hybrid",
             "data": {
-              "target": "traub1",
+              "target": "traub19",
               "current_type": "train",
               "dt": 0.01,
               "current_params": {
@@ -3098,7 +3098,7 @@
                 "rhs_params": {}
               }
             ],
-            "train_comp": null
+            "train_comp": "soma"
           },
           "method": "kam",
           "grouping": "h+n"
@@ -3109,7 +3109,7 @@
             "cell": "Traub",
             "form": "hybrid",
             "data": {
-              "target": "traub1",
+              "target": "traub19",
               "current_type": "train",
               "dt": 0.01,
               "current_params": {
@@ -3147,16 +3147,16 @@
                 }
               }
             ],
-            "train_comp": null
+            "train_comp": "soma"
           },
           "method": "pca-sindy",
           "grouping": "h+n"
         }
       ],
       "series": {
-        "fit.traub1-train-in.soma-sub.soma": {
+        "fit.traub19-train-in.soma-sub.soma": {
           "spec": {
-            "target": "traub1",
+            "target": "traub19",
             "current_type": "train",
             "dt": 0.01,
             "current_params": {
@@ -3313,11 +3313,11 @@
       "pairs": [
         {
           "model": "kam.h+n",
-          "series": "fit.traub1-train-in.soma-sub.soma"
+          "series": "fit.traub19-train-in.soma-sub.soma"
         },
         {
           "model": "pca-sindy.h+n",
-          "series": "fit.traub1-train-in.soma-sub.soma"
+          "series": "fit.traub19-train-in.soma-sub.soma"
         },
         {
           "model": "kam.h+n",
@@ -3388,7 +3388,7 @@
             "cell": "Traub",
             "form": "hybrid",
             "data": {
-              "target": "traub1",
+              "target": "traub19",
               "current_type": "train",
               "dt": 0.01,
               "current_params": {
@@ -3408,325 +3408,11 @@
                 "rhs_params": {}
               }
             ],
-            "train_comp": null
+            "train_comp": "soma"
           },
           "method": "kam",
           "grouping": "h+n"
         },
-        {
-          "name": "pca-sindy.h+n",
-          "config": {
-            "cell": "Traub",
-            "form": "hybrid",
-            "data": {
-              "target": "traub1",
-              "current_type": "train",
-              "dt": 0.01,
-              "current_params": {
-                "duration": 9000
-              }
-            },
-            "groups": [
-              {
-                "gates": [
-                  "H",
-                  "N"
-                ],
-                "compressor": "pca",
-                "d": 1,
-                "rhs": "sindy",
-                "compressor_params": {},
-                "rhs_params": {
-                  "library_specs": [
-                    {
-                      "type": "traub_gate_forward"
-                    },
-                    {
-                      "type": "traub_gate_backward"
-                    },
-                    {
-                      "type": "traub_gate_forward_product"
-                    },
-                    {
-                      "type": "traub_gate_backward_product"
-                    },
-                    {
-                      "type": "basis"
-                    }
-                  ]
-                }
-              }
-            ],
-            "train_comp": null
-          },
-          "method": "pca-sindy",
-          "grouping": "h+n"
-        }
-      ],
-      "series": {
-        "fit.traub1-train-in.soma-sub.soma": {
-          "spec": {
-            "target": "traub1",
-            "current_type": "train",
-            "dt": 0.01,
-            "current_params": {
-              "duration": 9000
-            }
-          },
-          "sweep": null,
-          "replace_targets": [
-            "soma"
-          ]
-        },
-        "traub19.soma-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma": {
-          "spec": {
-            "target": "traub19",
-            "current_type": "random&kistler",
-            "dt": 0.01,
-            "current_params": {
-              "silence_duration": 10,
-              "duration": 2000,
-              "mean": 0,
-              "seed": 0,
-              "sigma": 20
-            },
-            "stim": "soma",
-            "comps": [
-              "soma"
-            ]
-          },
-          "sweep": null,
-          "replace_targets": [
-            "soma"
-          ]
-        },
-        "traub19.c07-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.c07-sub.c07": {
-          "spec": {
-            "target": "traub19",
-            "current_type": "random&kistler",
-            "dt": 0.01,
-            "current_params": {
-              "silence_duration": 10,
-              "duration": 2000,
-              "mean": 0,
-              "seed": 0,
-              "sigma": 20
-            },
-            "stim": "c07",
-            "comps": [
-              "c07"
-            ]
-          },
-          "sweep": null,
-          "replace_targets": [
-            "c07"
-          ]
-        },
-        "traub19.c09-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.c09-sub.c09": {
-          "spec": {
-            "target": "traub19",
-            "current_type": "random&kistler",
-            "dt": 0.01,
-            "current_params": {
-              "silence_duration": 10,
-              "duration": 2000,
-              "mean": 0,
-              "seed": 0,
-              "sigma": 20
-            },
-            "stim": "c09",
-            "comps": [
-              "c09"
-            ]
-          },
-          "sweep": null,
-          "replace_targets": [
-            "c09"
-          ]
-        },
-        "traub19.c07+soma-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.c07+soma": {
-          "spec": {
-            "target": "traub19",
-            "current_type": "random&kistler",
-            "dt": 0.01,
-            "current_params": {
-              "silence_duration": 10,
-              "duration": 2000,
-              "mean": 0,
-              "seed": 0,
-              "sigma": 20
-            },
-            "stim": "soma",
-            "comps": [
-              "c07",
-              "soma"
-            ]
-          },
-          "sweep": null,
-          "replace_targets": [
-            "c07",
-            "soma"
-          ]
-        },
-        "traub19.soma+c09-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma+c09": {
-          "spec": {
-            "target": "traub19",
-            "current_type": "random&kistler",
-            "dt": 0.01,
-            "current_params": {
-              "silence_duration": 10,
-              "duration": 2000,
-              "mean": 0,
-              "seed": 0,
-              "sigma": 20
-            },
-            "stim": "soma",
-            "comps": [
-              "soma",
-              "c09"
-            ]
-          },
-          "sweep": null,
-          "replace_targets": [
-            "soma",
-            "c09"
-          ]
-        },
-        "traub19.c05+c06+c07+soma+c09+c10+c11-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.c05+c07+soma+c09+c11": {
-          "spec": {
-            "target": "traub19",
-            "current_type": "random&kistler",
-            "dt": 0.01,
-            "current_params": {
-              "silence_duration": 10,
-              "duration": 2000,
-              "mean": 0,
-              "seed": 0,
-              "sigma": 20
-            },
-            "stim": "soma",
-            "comps": [
-              "c05",
-              "c06",
-              "c07",
-              "soma",
-              "c09",
-              "c10",
-              "c11"
-            ]
-          },
-          "sweep": null,
-          "replace_targets": [
-            "c05",
-            "c07",
-            "soma",
-            "c09",
-            "c11"
-          ]
-        },
-        "traub19-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.c05+c07+soma+c09+c11": {
-          "spec": {
-            "target": "traub19",
-            "current_type": "random&kistler",
-            "dt": 0.01,
-            "current_params": {
-              "silence_duration": 10,
-              "duration": 2000,
-              "mean": 0,
-              "seed": 0,
-              "sigma": 20
-            },
-            "stim": "soma"
-          },
-          "sweep": null,
-          "replace_targets": [
-            "c05",
-            "c07",
-            "soma",
-            "c09",
-            "c11"
-          ]
-        }
-      },
-      "pairs": [
-        {
-          "model": "kam.h+n",
-          "series": "fit.traub1-train-in.soma-sub.soma"
-        },
-        {
-          "model": "pca-sindy.h+n",
-          "series": "fit.traub1-train-in.soma-sub.soma"
-        },
-        {
-          "model": "kam.h+n",
-          "series": "traub19.soma-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma"
-        },
-        {
-          "model": "kam.h+n",
-          "series": "traub19.c07-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.c07-sub.c07"
-        },
-        {
-          "model": "kam.h+n",
-          "series": "traub19.c09-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.c09-sub.c09"
-        },
-        {
-          "model": "kam.h+n",
-          "series": "traub19.c07+soma-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.c07+soma"
-        },
-        {
-          "model": "kam.h+n",
-          "series": "traub19.soma+c09-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma+c09"
-        },
-        {
-          "model": "kam.h+n",
-          "series": "traub19.c05+c06+c07+soma+c09+c10+c11-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.c05+c07+soma+c09+c11"
-        },
-        {
-          "model": "kam.h+n",
-          "series": "traub19-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.c05+c07+soma+c09+c11"
-        },
-        {
-          "model": "pca-sindy.h+n",
-          "series": "traub19.soma-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma"
-        },
-        {
-          "model": "pca-sindy.h+n",
-          "series": "traub19.c07-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.c07-sub.c07"
-        },
-        {
-          "model": "pca-sindy.h+n",
-          "series": "traub19.c09-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.c09-sub.c09"
-        },
-        {
-          "model": "pca-sindy.h+n",
-          "series": "traub19.c07+soma-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.c07+soma"
-        },
-        {
-          "model": "pca-sindy.h+n",
-          "series": "traub19.soma+c09-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma+c09"
-        },
-        {
-          "model": "pca-sindy.h+n",
-          "series": "traub19.c05+c06+c07+soma+c09+c10+c11-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.c05+c07+soma+c09+c11"
-        },
-        {
-          "model": "pca-sindy.h+n",
-          "series": "traub19-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.c05+c07+soma+c09+c11"
-        }
-      ],
-      "benches": [],
-      "declared": "models:\n  - parts:\n      group:\n        compressor: kam\n        rhs: kam\n        rhs_params: {library_specs: null}\n  - parts:\n      group: {compressor: pca}\ngroupings: [h+n]\nsim:\n  - input:\n      spec:\n        current_params: {duration: 2000, mean: 0, seed: 0, sigma: 20}\n        current_type: random&kistler\n        target: traub19\n        comps: [soma]\n  - input:\n      spec:\n        current_params: {duration: 2000, mean: 0, seed: 0, sigma: 20}\n        current_type: random&kistler\n        target: traub19\n        comps: [c07]\n        stim: c07\n    model:\n      replace_targets: [c07]\n  - input:\n      spec:\n        current_params: {duration: 2000, mean: 0, seed: 0, sigma: 20}\n        current_type: random&kistler\n        target: traub19\n        comps: [c09]\n        stim: c09\n    model:\n      replace_targets: [c09]\n  - input:\n      spec:\n        current_params: {duration: 2000, mean: 0, seed: 0, sigma: 20}\n        current_type: random&kistler\n        target: traub19\n        comps: [c07, soma]\n    model:\n      replace_targets: [c07, soma]\n  - input:\n      spec:\n        current_params: {duration: 2000, mean: 0, seed: 0, sigma: 20}\n        current_type: random&kistler\n        target: traub19\n        comps: [soma, c09]\n    model:\n      replace_targets: [soma, c09]\n  - input:\n      spec:\n        current_params: {duration: 2000, mean: 0, seed: 0, sigma: 20}\n        current_type: random&kistler\n        target: traub19\n        comps: [c05, c06, c07, soma, c09, c10, c11]\n    model:\n      replace_targets: [c05, c07, soma, c09, c11]\n  - input:\n      spec:\n        target: traub19\n        current_type: random&kistler\n        current_params: {duration: 2000, mean: 0, seed: 0, sigma: 20}\n    model:\n      replace_targets: [c05, c07, soma, c09, c11]\n"
-    },
-    {
-      "id": "hn-train-19comp-soma",
-      "description": "hn-limits-by-net と同じ細胞の形と電流で、h+n の PCA と SINDy の代理モデルの学習データだけを変える。学習電流を 19 区画の soma に入れ、区画間の電流が入った soma の軌道で学習する（hn-limits-by-net は soma の単一区画で学習する）。区画をつないだときに来る膜電位で学習すれば、つないだ形でも発火を保つかを見る。",
-      "groupings": [
-        "h+n"
-      ],
-      "methods": [
-        "pca-sindy"
-      ],
-      "models": [
         {
           "name": "pca-sindy.h+n",
           "config": {
@@ -3964,8 +3650,40 @@
       },
       "pairs": [
         {
+          "model": "kam.h+n",
+          "series": "fit.traub19-train-in.soma-sub.soma"
+        },
+        {
           "model": "pca-sindy.h+n",
           "series": "fit.traub19-train-in.soma-sub.soma"
+        },
+        {
+          "model": "kam.h+n",
+          "series": "traub19.soma-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma"
+        },
+        {
+          "model": "kam.h+n",
+          "series": "traub19.c07-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.c07-sub.c07"
+        },
+        {
+          "model": "kam.h+n",
+          "series": "traub19.c09-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.c09-sub.c09"
+        },
+        {
+          "model": "kam.h+n",
+          "series": "traub19.c07+soma-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.c07+soma"
+        },
+        {
+          "model": "kam.h+n",
+          "series": "traub19.soma+c09-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma+c09"
+        },
+        {
+          "model": "kam.h+n",
+          "series": "traub19.c05+c06+c07+soma+c09+c10+c11-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.c05+c07+soma+c09+c11"
+        },
+        {
+          "model": "kam.h+n",
+          "series": "traub19-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.c05+c07+soma+c09+c11"
         },
         {
           "model": "pca-sindy.h+n",
@@ -3997,11 +3715,293 @@
         }
       ],
       "benches": [],
-      "declared": "models:\n  - parts:\n      group: {compressor: pca}\n      train_comp: soma\nsim.fit:\n  input:\n    spec: {target: traub19}\ngroupings: [h+n]\nsim:\n  - input:\n      spec:\n        current_params: {duration: 2000, mean: 0, seed: 0, sigma: 20}\n        current_type: random&kistler\n        target: traub19\n        comps: [soma]\n  - input:\n      spec:\n        current_params: {duration: 2000, mean: 0, seed: 0, sigma: 20}\n        current_type: random&kistler\n        target: traub19\n        comps: [c07]\n        stim: c07\n    model:\n      replace_targets: [c07]\n  - input:\n      spec:\n        current_params: {duration: 2000, mean: 0, seed: 0, sigma: 20}\n        current_type: random&kistler\n        target: traub19\n        comps: [c09]\n        stim: c09\n    model:\n      replace_targets: [c09]\n  - input:\n      spec:\n        current_params: {duration: 2000, mean: 0, seed: 0, sigma: 20}\n        current_type: random&kistler\n        target: traub19\n        comps: [c07, soma]\n    model:\n      replace_targets: [c07, soma]\n  - input:\n      spec:\n        current_params: {duration: 2000, mean: 0, seed: 0, sigma: 20}\n        current_type: random&kistler\n        target: traub19\n        comps: [soma, c09]\n    model:\n      replace_targets: [soma, c09]\n  - input:\n      spec:\n        current_params: {duration: 2000, mean: 0, seed: 0, sigma: 20}\n        current_type: random&kistler\n        target: traub19\n        comps: [c05, c06, c07, soma, c09, c10, c11]\n    model:\n      replace_targets: [c05, c07, soma, c09, c11]\n  - input:\n      spec:\n        target: traub19\n        current_type: random&kistler\n        current_params: {duration: 2000, mean: 0, seed: 0, sigma: 20}\n    model:\n      replace_targets: [c05, c07, soma, c09, c11]\n"
+      "declared": "models:\n  - parts:\n      group:\n        compressor: kam\n        rhs: kam\n        rhs_params: {library_specs: null}\n  - parts:\n      group: {compressor: pca}\ngroupings: [h+n]\nsim:\n  - input:\n      spec:\n        current_params: {duration: 2000, mean: 0, seed: 0, sigma: 20}\n        current_type: random&kistler\n        target: traub19\n        comps: [soma]\n  - input:\n      spec:\n        current_params: {duration: 2000, mean: 0, seed: 0, sigma: 20}\n        current_type: random&kistler\n        target: traub19\n        comps: [c07]\n        stim: c07\n    model:\n      replace_targets: [c07]\n  - input:\n      spec:\n        current_params: {duration: 2000, mean: 0, seed: 0, sigma: 20}\n        current_type: random&kistler\n        target: traub19\n        comps: [c09]\n        stim: c09\n    model:\n      replace_targets: [c09]\n  - input:\n      spec:\n        current_params: {duration: 2000, mean: 0, seed: 0, sigma: 20}\n        current_type: random&kistler\n        target: traub19\n        comps: [c07, soma]\n    model:\n      replace_targets: [c07, soma]\n  - input:\n      spec:\n        current_params: {duration: 2000, mean: 0, seed: 0, sigma: 20}\n        current_type: random&kistler\n        target: traub19\n        comps: [soma, c09]\n    model:\n      replace_targets: [soma, c09]\n  - input:\n      spec:\n        current_params: {duration: 2000, mean: 0, seed: 0, sigma: 20}\n        current_type: random&kistler\n        target: traub19\n        comps: [c05, c06, c07, soma, c09, c10, c11]\n    model:\n      replace_targets: [c05, c07, soma, c09, c11]\n  - input:\n      spec:\n        target: traub19\n        current_type: random&kistler\n        current_params: {duration: 2000, mean: 0, seed: 0, sigma: 20}\n    model:\n      replace_targets: [c05, c07, soma, c09, c11]\n"
+    },
+    {
+      "id": "hn-train-1comp",
+      "description": "hn-limits-by-net と同じ細胞の形と電流で、h+n の PCA と SINDy の代理モデルを、学習電流を soma の単一区画に入れた軌道で学習する（学習データの基準は 19 区画の soma）。区画間の電流が入らない軌道で学習したときと比べる。",
+      "groupings": [
+        "h+n"
+      ],
+      "methods": [
+        "pca-sindy"
+      ],
+      "models": [
+        {
+          "name": "pca-sindy.h+n",
+          "config": {
+            "cell": "Traub",
+            "form": "hybrid",
+            "data": {
+              "target": "traub1",
+              "current_type": "train",
+              "dt": 0.01,
+              "current_params": {
+                "duration": 9000
+              }
+            },
+            "groups": [
+              {
+                "gates": [
+                  "H",
+                  "N"
+                ],
+                "compressor": "pca",
+                "d": 1,
+                "rhs": "sindy",
+                "compressor_params": {},
+                "rhs_params": {
+                  "library_specs": [
+                    {
+                      "type": "traub_gate_forward"
+                    },
+                    {
+                      "type": "traub_gate_backward"
+                    },
+                    {
+                      "type": "traub_gate_forward_product"
+                    },
+                    {
+                      "type": "traub_gate_backward_product"
+                    },
+                    {
+                      "type": "basis"
+                    }
+                  ]
+                }
+              }
+            ],
+            "train_comp": "soma"
+          },
+          "method": "pca-sindy",
+          "grouping": "h+n"
+        }
+      ],
+      "series": {
+        "fit.traub1-train-in.soma-sub.soma": {
+          "spec": {
+            "target": "traub1",
+            "current_type": "train",
+            "dt": 0.01,
+            "current_params": {
+              "duration": 9000
+            }
+          },
+          "sweep": null,
+          "replace_targets": [
+            "soma"
+          ]
+        },
+        "traub19.soma-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma": {
+          "spec": {
+            "target": "traub19",
+            "current_type": "random&kistler",
+            "dt": 0.01,
+            "current_params": {
+              "silence_duration": 10,
+              "duration": 2000,
+              "mean": 0,
+              "seed": 0,
+              "sigma": 20
+            },
+            "stim": "soma",
+            "comps": [
+              "soma"
+            ]
+          },
+          "sweep": null,
+          "replace_targets": [
+            "soma"
+          ]
+        },
+        "traub19.c07-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.c07-sub.c07": {
+          "spec": {
+            "target": "traub19",
+            "current_type": "random&kistler",
+            "dt": 0.01,
+            "current_params": {
+              "silence_duration": 10,
+              "duration": 2000,
+              "mean": 0,
+              "seed": 0,
+              "sigma": 20
+            },
+            "stim": "c07",
+            "comps": [
+              "c07"
+            ]
+          },
+          "sweep": null,
+          "replace_targets": [
+            "c07"
+          ]
+        },
+        "traub19.c09-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.c09-sub.c09": {
+          "spec": {
+            "target": "traub19",
+            "current_type": "random&kistler",
+            "dt": 0.01,
+            "current_params": {
+              "silence_duration": 10,
+              "duration": 2000,
+              "mean": 0,
+              "seed": 0,
+              "sigma": 20
+            },
+            "stim": "c09",
+            "comps": [
+              "c09"
+            ]
+          },
+          "sweep": null,
+          "replace_targets": [
+            "c09"
+          ]
+        },
+        "traub19.c07+soma-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.c07+soma": {
+          "spec": {
+            "target": "traub19",
+            "current_type": "random&kistler",
+            "dt": 0.01,
+            "current_params": {
+              "silence_duration": 10,
+              "duration": 2000,
+              "mean": 0,
+              "seed": 0,
+              "sigma": 20
+            },
+            "stim": "soma",
+            "comps": [
+              "c07",
+              "soma"
+            ]
+          },
+          "sweep": null,
+          "replace_targets": [
+            "c07",
+            "soma"
+          ]
+        },
+        "traub19.soma+c09-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma+c09": {
+          "spec": {
+            "target": "traub19",
+            "current_type": "random&kistler",
+            "dt": 0.01,
+            "current_params": {
+              "silence_duration": 10,
+              "duration": 2000,
+              "mean": 0,
+              "seed": 0,
+              "sigma": 20
+            },
+            "stim": "soma",
+            "comps": [
+              "soma",
+              "c09"
+            ]
+          },
+          "sweep": null,
+          "replace_targets": [
+            "soma",
+            "c09"
+          ]
+        },
+        "traub19.c05+c06+c07+soma+c09+c10+c11-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.c05+c07+soma+c09+c11": {
+          "spec": {
+            "target": "traub19",
+            "current_type": "random&kistler",
+            "dt": 0.01,
+            "current_params": {
+              "silence_duration": 10,
+              "duration": 2000,
+              "mean": 0,
+              "seed": 0,
+              "sigma": 20
+            },
+            "stim": "soma",
+            "comps": [
+              "c05",
+              "c06",
+              "c07",
+              "soma",
+              "c09",
+              "c10",
+              "c11"
+            ]
+          },
+          "sweep": null,
+          "replace_targets": [
+            "c05",
+            "c07",
+            "soma",
+            "c09",
+            "c11"
+          ]
+        },
+        "traub19-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.c05+c07+soma+c09+c11": {
+          "spec": {
+            "target": "traub19",
+            "current_type": "random&kistler",
+            "dt": 0.01,
+            "current_params": {
+              "silence_duration": 10,
+              "duration": 2000,
+              "mean": 0,
+              "seed": 0,
+              "sigma": 20
+            },
+            "stim": "soma"
+          },
+          "sweep": null,
+          "replace_targets": [
+            "c05",
+            "c07",
+            "soma",
+            "c09",
+            "c11"
+          ]
+        }
+      },
+      "pairs": [
+        {
+          "model": "pca-sindy.h+n",
+          "series": "fit.traub1-train-in.soma-sub.soma"
+        },
+        {
+          "model": "pca-sindy.h+n",
+          "series": "traub19.soma-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma"
+        },
+        {
+          "model": "pca-sindy.h+n",
+          "series": "traub19.c07-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.c07-sub.c07"
+        },
+        {
+          "model": "pca-sindy.h+n",
+          "series": "traub19.c09-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.c09-sub.c09"
+        },
+        {
+          "model": "pca-sindy.h+n",
+          "series": "traub19.c07+soma-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.c07+soma"
+        },
+        {
+          "model": "pca-sindy.h+n",
+          "series": "traub19.soma+c09-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.soma+c09"
+        },
+        {
+          "model": "pca-sindy.h+n",
+          "series": "traub19.c05+c06+c07+soma+c09+c10+c11-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.c05+c07+soma+c09+c11"
+        },
+        {
+          "model": "pca-sindy.h+n",
+          "series": "traub19-kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10-in.soma-sub.c05+c07+soma+c09+c11"
+        }
+      ],
+      "benches": [],
+      "declared": "models:\n  - parts:\n      group: {compressor: pca}\nsim.fit:\n  input:\n    spec: {target: traub1}\ngroupings: [h+n]\nsim:\n  - input:\n      spec:\n        current_params: {duration: 2000, mean: 0, seed: 0, sigma: 20}\n        current_type: random&kistler\n        target: traub19\n        comps: [soma]\n  - input:\n      spec:\n        current_params: {duration: 2000, mean: 0, seed: 0, sigma: 20}\n        current_type: random&kistler\n        target: traub19\n        comps: [c07]\n        stim: c07\n    model:\n      replace_targets: [c07]\n  - input:\n      spec:\n        current_params: {duration: 2000, mean: 0, seed: 0, sigma: 20}\n        current_type: random&kistler\n        target: traub19\n        comps: [c09]\n        stim: c09\n    model:\n      replace_targets: [c09]\n  - input:\n      spec:\n        current_params: {duration: 2000, mean: 0, seed: 0, sigma: 20}\n        current_type: random&kistler\n        target: traub19\n        comps: [c07, soma]\n    model:\n      replace_targets: [c07, soma]\n  - input:\n      spec:\n        current_params: {duration: 2000, mean: 0, seed: 0, sigma: 20}\n        current_type: random&kistler\n        target: traub19\n        comps: [soma, c09]\n    model:\n      replace_targets: [soma, c09]\n  - input:\n      spec:\n        current_params: {duration: 2000, mean: 0, seed: 0, sigma: 20}\n        current_type: random&kistler\n        target: traub19\n        comps: [c05, c06, c07, soma, c09, c10, c11]\n    model:\n      replace_targets: [c05, c07, soma, c09, c11]\n  - input:\n      spec:\n        target: traub19\n        current_type: random&kistler\n        current_params: {duration: 2000, mean: 0, seed: 0, sigma: 20}\n    model:\n      replace_targets: [c05, c07, soma, c09, c11]\n"
     },
     {
       "id": "hn-train-19comp-c07",
-      "description": "hn-train-19comp-soma と同じ学習電流（19 区画の soma に入れる）で、soma の隣の樹状突起 c07 の軌道で h+n の PCA と SINDy の代理モデルを学習し、同じ細胞の形と電流で評価する。樹状突起で学習したものが soma でも効くかを見て、区画ごとに代理モデルを作る必要があるかを確かめる。",
+      "description": "学習データの基準と同じ学習電流（19 区画の soma に入れる）で、soma の隣の樹状突起 c07 の軌道で h+n の PCA と SINDy の代理モデルを学習し、同じ細胞の形と電流で評価する。樹状突起で学習したものが soma でも効くかを見て、区画ごとに代理モデルを作る必要があるかを確かめる。",
       "groupings": [
         "h+n"
       ],
@@ -4298,7 +4298,7 @@
             "cell": "Traub",
             "form": "hybrid",
             "data": {
-              "target": "traub1",
+              "target": "traub19",
               "current_type": "train",
               "dt": 0.01,
               "current_params": {
@@ -4318,7 +4318,7 @@
                 "rhs_params": {}
               }
             ],
-            "train_comp": null
+            "train_comp": "soma"
           },
           "method": "kam",
           "grouping": "h+n"
@@ -4329,7 +4329,7 @@
             "cell": "Traub",
             "form": "hybrid",
             "data": {
-              "target": "traub1",
+              "target": "traub19",
               "current_type": "train",
               "dt": 0.01,
               "current_params": {
@@ -4367,16 +4367,16 @@
                 }
               }
             ],
-            "train_comp": null
+            "train_comp": "soma"
           },
           "method": "pca-sindy",
           "grouping": "h+n"
         }
       ],
       "series": {
-        "fit.traub1-train-in.soma-sub.soma": {
+        "fit.traub19-train-in.soma-sub.soma": {
           "spec": {
-            "target": "traub1",
+            "target": "traub19",
             "current_type": "train",
             "dt": 0.01,
             "current_params": {
@@ -4412,11 +4412,11 @@
       "pairs": [
         {
           "model": "kam.h+n",
-          "series": "fit.traub1-train-in.soma-sub.soma"
+          "series": "fit.traub19-train-in.soma-sub.soma"
         },
         {
           "model": "pca-sindy.h+n",
-          "series": "fit.traub1-train-in.soma-sub.soma"
+          "series": "fit.traub19-train-in.soma-sub.soma"
         },
         {
           "model": "kam.h+n",
@@ -4522,7 +4522,7 @@
                 }
               }
             ],
-            "train_comp": null
+            "train_comp": "soma"
           },
           "method": "ae-sindy-d5",
           "grouping": "m+h+n+a+b+c"
@@ -4600,7 +4600,7 @@
             "cell": "Traub",
             "form": "hybrid",
             "data": {
-              "target": "traub1",
+              "target": "traub19",
               "current_type": "train",
               "dt": 0.01,
               "current_params": {
@@ -4631,7 +4631,7 @@
                 "rhs_params": {}
               }
             ],
-            "train_comp": null
+            "train_comp": "soma"
           },
           "method": "kam",
           "grouping": "h+n_a+c"
@@ -4642,7 +4642,7 @@
             "cell": "Traub",
             "form": "hybrid",
             "data": {
-              "target": "traub1",
+              "target": "traub19",
               "current_type": "train",
               "dt": 0.01,
               "current_params": {
@@ -4709,7 +4709,7 @@
                 }
               }
             ],
-            "train_comp": null
+            "train_comp": "soma"
           },
           "method": "pca-sindy",
           "grouping": "h+n_a+c"
@@ -4720,7 +4720,7 @@
             "cell": "Traub",
             "form": "hybrid",
             "data": {
-              "target": "traub1",
+              "target": "traub19",
               "current_type": "train",
               "dt": 0.01,
               "current_params": {
@@ -4787,16 +4787,16 @@
                 }
               }
             ],
-            "train_comp": null
+            "train_comp": "soma"
           },
           "method": "ae-sindy",
           "grouping": "h+n_a+c"
         }
       ],
       "series": {
-        "fit.traub1-train.duration=1000-in.soma-sub.soma": {
+        "fit.traub19-train.duration=1000-in.soma-sub.soma": {
           "spec": {
-            "target": "traub1",
+            "target": "traub19",
             "current_type": "train",
             "dt": 0.01,
             "current_params": {
@@ -4834,15 +4834,15 @@
       "pairs": [
         {
           "model": "kam.h+n_a+c",
-          "series": "fit.traub1-train.duration=1000-in.soma-sub.soma"
+          "series": "fit.traub19-train.duration=1000-in.soma-sub.soma"
         },
         {
           "model": "pca-sindy.h+n_a+c",
-          "series": "fit.traub1-train.duration=1000-in.soma-sub.soma"
+          "series": "fit.traub19-train.duration=1000-in.soma-sub.soma"
         },
         {
           "model": "ae-sindy.h+n_a+c",
-          "series": "fit.traub1-train.duration=1000-in.soma-sub.soma"
+          "series": "fit.traub19-train.duration=1000-in.soma-sub.soma"
         },
         {
           "model": "kam.h+n_a+c",
@@ -4878,7 +4878,7 @@
             "cell": "Traub",
             "form": "hybrid",
             "data": {
-              "target": "traub1",
+              "target": "traub19",
               "current_type": "train",
               "dt": 0.01,
               "current_params": {
@@ -4898,7 +4898,7 @@
                 "rhs_params": {}
               }
             ],
-            "train_comp": null
+            "train_comp": "soma"
           },
           "method": "kam",
           "grouping": "h+n"
@@ -4909,7 +4909,7 @@
             "cell": "Traub",
             "form": "hybrid",
             "data": {
-              "target": "traub1",
+              "target": "traub19",
               "current_type": "train",
               "dt": 0.01,
               "current_params": {
@@ -4947,7 +4947,7 @@
                 }
               }
             ],
-            "train_comp": null
+            "train_comp": "soma"
           },
           "method": "pca-sindy",
           "grouping": "h+n"
@@ -4958,7 +4958,7 @@
             "cell": "Traub",
             "form": "hybrid",
             "data": {
-              "target": "traub1",
+              "target": "traub19",
               "current_type": "train",
               "dt": 0.01,
               "current_params": {
@@ -4996,16 +4996,16 @@
                 }
               }
             ],
-            "train_comp": null
+            "train_comp": "soma"
           },
           "method": "ae-sindy",
           "grouping": "h+n"
         }
       ],
       "series": {
-        "fit.traub1-train.duration=1000-in.soma-sub.soma": {
+        "fit.traub19-train.duration=1000-in.soma-sub.soma": {
           "spec": {
-            "target": "traub1",
+            "target": "traub19",
             "current_type": "train",
             "dt": 0.01,
             "current_params": {
@@ -5110,15 +5110,15 @@
       "pairs": [
         {
           "model": "kam.h+n",
-          "series": "fit.traub1-train.duration=1000-in.soma-sub.soma"
+          "series": "fit.traub19-train.duration=1000-in.soma-sub.soma"
         },
         {
           "model": "pca-sindy.h+n",
-          "series": "fit.traub1-train.duration=1000-in.soma-sub.soma"
+          "series": "fit.traub19-train.duration=1000-in.soma-sub.soma"
         },
         {
           "model": "ae-sindy.h+n",
-          "series": "fit.traub1-train.duration=1000-in.soma-sub.soma"
+          "series": "fit.traub19-train.duration=1000-in.soma-sub.soma"
         },
         {
           "model": "kam.h+n",
@@ -5188,7 +5188,7 @@
             "cell": "Traub",
             "form": "hybrid",
             "data": {
-              "target": "traub1",
+              "target": "traub19",
               "current_type": "train",
               "dt": 0.01,
               "current_params": {
@@ -5208,16 +5208,16 @@
                 "rhs_params": {}
               }
             ],
-            "train_comp": null
+            "train_comp": "soma"
           },
           "method": "kam",
           "grouping": "h+n"
         }
       ],
       "series": {
-        "fit.traub1-train.duration=1000-in.soma-sub.soma": {
+        "fit.traub19-train.duration=1000-in.soma-sub.soma": {
           "spec": {
-            "target": "traub1",
+            "target": "traub19",
             "current_type": "train",
             "dt": 0.01,
             "current_params": {
@@ -5255,7 +5255,7 @@
       "pairs": [
         {
           "model": "kam.h+n",
-          "series": "fit.traub1-train.duration=1000-in.soma-sub.soma"
+          "series": "fit.traub19-train.duration=1000-in.soma-sub.soma"
         },
         {
           "model": "kam.h+n",

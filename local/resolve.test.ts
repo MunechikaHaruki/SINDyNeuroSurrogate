@@ -122,10 +122,10 @@ test('a GPU bench assigns the points of its series to the cells in the declared 
 
 test('a series with a point equal to a training input is refused', () => {
   const plan = EXPERIMENTS.find(e => e.id === 'test-1comp')!;
-  const train = plan.series['fit.traub1-train.duration=1000-in.soma-sub.soma'];
-  const { 'fit.traub1-train.duration=1000-in.soma-sub.soma': _, ...declared } = plan.series;
+  const train = plan.series['fit.traub19-train.duration=1000-in.soma-sub.soma'];
+  const { 'fit.traub19-train.duration=1000-in.soma-sub.soma': _, ...declared } = plan.series;
   const clash = { ...train, spec: { ...train.spec, current_params: {} }, sweep: { param: 'duration', values: [1000] } };
-  const pairs = plan.pairs.filter(p => p.series !== 'fit.traub1-train.duration=1000-in.soma-sub.soma');
+  const pairs = plan.pairs.filter(p => p.series !== 'fit.traub19-train.duration=1000-in.soma-sub.soma');
   expect(() => withTraining({ ...plan, series: { ...declared, clash }, pairs })).toThrow(/学習の入力と同じ/);
 });
 
@@ -190,7 +190,7 @@ test('a series is named from what it holds: net with its compartment count, curr
   );
   // 学習の系列は fit. を頭に付け、学習器の基準の電流から変えた値を持つ
   const plan = EXPERIMENTS.find(e => e.id === 'all-groupings-1comp')!;
-  expect(Object.keys(plan.series)[0]).toBe('fit.traub1-train-in.soma-sub.soma');
+  expect(Object.keys(plan.series)[0]).toBe('fit.traub19-train-in.soma-sub.soma');
 });
 
 test('resolved/ holds exactly the spec.json files the declarations send, so a change to them shows in the diff', () => {

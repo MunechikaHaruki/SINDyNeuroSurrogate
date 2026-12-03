@@ -40,14 +40,14 @@ experiments:
       - { input: { spec: { <<: *kistler-20, comps: [soma, c09] } }, model: { replace_targets: [soma, c09] } }
       - { input: { spec: { <<: *kistler-20, comps: [c05, c06, c07, soma, c09, c10, c11] } }, model: { replace_targets: [c05, c07, soma, c09, c11] } }
       - { input: { spec: *kistler-20 }, model: { replace_targets: [c05, c07, soma, c09, c11] } }
-  hn-train-19comp-soma:
-    description: "hn-limits-by-net と同じ細胞の形と電流で、h+n の PCA と SINDy の代理モデルの学習データだけを変える。学習電流を 19 区画の soma に入れ、区画間の電流が入った soma の軌道で学習する（hn-limits-by-net は soma の単一区画で学習する）。区画をつないだときに来る膜電位で学習すれば、つないだ形でも発火を保つかを見る。"
-    models: [{ parts: { group: { compressor: pca }, train_comp: soma } }]
-    sim.fit: { input: { spec: { target: traub19 } } }
+  hn-train-1comp:
+    description: "hn-limits-by-net と同じ細胞の形と電流で、h+n の PCA と SINDy の代理モデルを、学習電流を soma の単一区画に入れた軌道で学習する（学習データの基準は 19 区画の soma）。区画間の電流が入らない軌道で学習したときと比べる。"
+    models: [*pca]
+    sim.fit: { input: { spec: { target: traub1 } } }
     groupings: [h+n]
     sim: *by-net
   hn-train-19comp-c07:
-    description: "hn-train-19comp-soma と同じ学習電流（19 区画の soma に入れる）で、soma の隣の樹状突起 c07 の軌道で h+n の PCA と SINDy の代理モデルを学習し、同じ細胞の形と電流で評価する。樹状突起で学習したものが soma でも効くかを見て、区画ごとに代理モデルを作る必要があるかを確かめる。"
+    description: "学習データの基準と同じ学習電流（19 区画の soma に入れる）で、soma の隣の樹状突起 c07 の軌道で h+n の PCA と SINDy の代理モデルを学習し、同じ細胞の形と電流で評価する。樹状突起で学習したものが soma でも効くかを見て、区画ごとに代理モデルを作る必要があるかを確かめる。"
     models: [{ parts: { group: { compressor: pca }, train_comp: c07 } }]
     sim.fit: { input: { spec: { target: traub19 } } }
     groupings: [h+n]
