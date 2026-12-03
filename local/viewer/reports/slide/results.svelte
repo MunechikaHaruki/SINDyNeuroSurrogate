@@ -1,6 +1,6 @@
 <!--
   研究報告のスライド（../slide.svx）の結果の図。API（limits-by-current の h+n+c）から読んで、ビューアと同じ計算でスライド向けに描く。
-  name で図を選ぶ：vram（gpu-memory の並列数ごとの 1 細胞あたりの VRAM）、if（定常電流の i-f カーブ）、coef（学習した係数の表）、space（ゲート空間の 3D）、field（(V, z) 平面の dz/dt の左右）。
+  name で図を選ぶ：vram（gpu-memory の並列数ごとの 1 細胞あたりの VRAM）、if（定常電流の i-f カーブと、電流 1 点の膜電位と発火の時刻）、coef（学習した係数の表）、space（ゲート空間の 3D）、field（(V, z) 平面の dz/dt の左右）。
   図は小さい幅で描いて SVG ごと引き伸ばすので、文字もスライドの幅に合わせて大きくなる。
 -->
 <script lang="ts">
@@ -10,7 +10,7 @@
   import type { InputsReply } from '../../../../shared/api/inputs.ts';
   import type { GateSpace, ModelReply, RhsField } from '../../../../shared/api/model.ts';
   import { ask } from '../../lib/app/api.ts';
-  import { lineChart } from '../../lib/draw/charts.ts';
+  import { lineChart, responseChart, spikeRowChart, type SpikeMark } from '../../lib/draw/charts.ts';
   import { PALETTE, SERIES } from '../../lib/draw/palette.ts';
   import { axis, PLOT_BASE, type Size } from '../../lib/draw/plot.ts';
   import { math } from '../../lib/draw/tex.ts';
@@ -26,6 +26,8 @@
   const EXPERIMENT = 'limits-by-current';
   const MODEL = 'pca-sindy.h+n+c';
   const STEADY = 'traub19.soma-steady-in.soma-sub.soma';
+  /** 膜電位を重ねて見せる、定常電流の掃引の点の値 [μA/cm²]。 */
+  const SHOWN_CURRENT = 7.5;
   /** 列の名前 → スライドでの呼び名。 */
   const LABELS: Record<string, string> = { 'kam.h+n+c': 'KAM', 'pca-sindy.h+n+c': 'PCA + SINDy' };
 
@@ -42,7 +44,7 @@
         e => (bench = String(e)),
       );
     } else if (name === 'if') {
-      ask('inputs', { experiment: EXPERIMENT, input: STEADY, models: Object.keys(LABELS), waves: false }).then(
+      ask('inputs', { experiment: EXPERIMENT, input: STEADY, models: Object.keys(LABELS) }).then(
         r => (inputs = r),
         e => (inputs = String(e)),
       );
@@ -95,6 +97,22 @@
       yLabel: '発火率 (Hz)',
       legend: false,
     });
+  }
+
+  /** 掃引の点 SHOWN_CURRENT の、元のモデルと列の膜電位を重ねた線（元は実線、列は破線。色は i-f カーブと同じ順）。 */
+  function voltageChart(size: Size, r: InputsReply, k: number, labels: string[]): Element {
+    const traces = [];
+    for (const v of r.points[k].voltages) traces.push({ label: v.model ?? '元のモデル', points: v.points, dashed: v.model !== null });
+    return responseChart(size, { traces, labels, xDomain: [0, r.input.duration], xLabel: '時間 (ms)', yLabel: 'V (mV)' });
+  }
+
+  /** 掃引の点 k の、元のモデルと列の発火の時刻の帯。 */
+  function spikeChart(size: Size, r: InputsReply, k: number, labels: string[]): Element {
+    const spikes: SpikeMark[] = [];
+    const trains = [{ label: '元のモデル', times: r.spikes.original[k].times }];
+    for (const c of r.columns) trains.push({ label: c.model, times: r.spikes.columns[c.model]?.[k]?.times ?? [] });
+    for (const t of trains) for (let i = 0; i < t.times.length; i++) spikes.push({ label: t.label, index: i, t: t.times[i] });
+    return spikeRowChart(size, { spikes, labels, xDomain: [0, r.input.duration] });
   }
 
   /** 棒の下に置く、モデルの短い呼び名。 */
@@ -212,15 +230,25 @@
     <p>（図を読めない：{inputs}）</p>
   {:else if inputs}
     {@const r = inputs}
+    {@const k = r.input.values.indexOf(SHOWN_CURRENT)}
+    {@const labels = ['元のモデル', ...r.columns.map(c => c.model)]}
     <div style="display: flex; gap: 2cqw; justify-content: center; font-size: 1.6cqw;">
-      {#each rateCurves(r) as curve, i (curve.label)}
+      {#each labels as label, i (label)}
         <span style="display: inline-flex; align-items: center; gap: 0.5cqw;">
           <svg width="28" height="10" viewBox="0 0 28 10"><line x1="0" y1="5" x2="28" y2="5" stroke={SERIES[i % SERIES.length]} stroke-width="3" stroke-dasharray={i > 0 ? '6 4' : undefined} /></svg>
-          {LABELS[curve.label] ?? curve.label}
+          {LABELS[label] ?? label}
         </span>
       {/each}
     </div>
-    <div {@attach fitted(size => rateChart(size, r), 380, 240)}></div>
+    <!-- 左の膜電位と右の i-f カーブを同じ縮尺で描くため、列の幅を描く幅に比例させる -->
+    <div style="display: grid; grid-template-columns: 420fr 320fr; gap: 2cqw; font-size: 1.6cqw; text-align: center; align-items: start;">
+      <div>
+        <div {@attach fitted(size => spikeChart(size, r, k, labels), 420, 34)}></div>
+        <div {@attach fitted(size => voltageChart(size, r, k, labels), 420, 140)}></div>
+        {SHOWN_CURRENT} {r.input.unit} の発火の時刻と膜電位
+      </div>
+      <div><div {@attach fitted(size => rateChart(size, r), 320, 170)}></div>定常電流の強さと発火の頻度（soma だけの 1 区画）</div>
+    </div>
   {:else}
     <p>（図を読んでいる）</p>
   {/if}

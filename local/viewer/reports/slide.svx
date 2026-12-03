@@ -152,23 +152,10 @@ $$
 
 ## 精度と妥当性
 
-<div class="cols" style="grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 3cqw; align-items: center;">
-<div>
-
 <Results name="if" />
 
-</div>
-<div>
-
-- 定常電流の強さと発火の頻度
-- PCA + SINDy は元のモデルにほぼ重なる
-- KAM は強い電流で発火が多すぎる
-- 時刻は少しずつ流れる（Γ ≈ 0.4）
-
-<p style="font-size: 0.8em;">soma だけの 1 区画、電流 5 点</p>
-
-</div>
-</div>
+- 頻度：PCA + SINDy は元のモデルにほぼ重なり、KAM は強い電流で多すぎる
+- 時刻：どちらも 1 発ごとに少しずつずれて流れる
 
 ---
 
