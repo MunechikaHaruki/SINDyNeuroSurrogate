@@ -8,16 +8,16 @@
   import type { Attachment } from 'svelte/attachments';
   import type { BenchReply } from '../../../../shared/api/bench.ts';
   import type { InputsReply } from '../../../../shared/api/inputs.ts';
-  import type { ModelReply } from '../../../../shared/api/model.ts';
+  import type { GateSpace, ModelReply, RhsField } from '../../../../shared/api/model.ts';
   import { ask } from '../../lib/app/api.ts';
   import { lineChart } from '../../lib/draw/charts.ts';
-  import { SERIES } from '../../lib/draw/palette.ts';
+  import { PALETTE, SERIES } from '../../lib/draw/palette.ts';
   import { axis, PLOT_BASE, type Size } from '../../lib/draw/plot.ts';
   import { math } from '../../lib/draw/tex.ts';
   import { summaryValue } from '../../lib/draw/text.ts';
   import { rateCurves } from '../../runs/inputs/rate.ts';
-  import { coefficientColor, fieldChart } from '../../runs/model/learned.svelte';
-  import { coefficientTables } from '../../runs/model/learned.ts';
+  import { coefficientColor } from '../../runs/model/learned.svelte';
+  import { coefficientTables, flatRows, gridEdges, symmetricLimit } from '../../runs/model/learned.ts';
   import Space3d from '../../runs/model/space3d.svelte';
 
   let { name }: { name: 'vram' | 'if' | 'coef' | 'space' | 'field' } = $props();
@@ -137,6 +137,46 @@
       ],
     });
   }
+
+  /** スライドでは潜在を z とだけ呼ぶ（潜在が 1 本なので）。ゲート空間の軸の名前を z に替える。 */
+  function simpleSpace(space: GateSpace): GateSpace {
+    const axes = [];
+    for (const axis of space.axes) axes.push({ ...axis, latent: 'z' });
+    return { ...space, axes };
+  }
+
+  /** (V, z) 平面の dz/dt の色の幅。左右とも学習器の値で決める（ビューアの図と同じ）。 */
+  function fieldLimit(entry: RhsField['latents'][number]): number {
+    return symmetricLimit(flatRows(entry.learned), 0.95);
+  }
+
+  /** (V, z) 平面の dz/dt を塗り、その 0 の線を黒い実線で引く。スライド用に凡例を外し、縦軸は z とだけ書く。 */
+  function fieldPanel({ width, height }: Size, v: number[], entry: RhsField['latents'][number], source: 'learned' | 'original'): Element {
+    const [x1, x2] = gridEdges(v);
+    const [y1, y2] = gridEdges(entry.z);
+    const shown = flatRows(source === 'learned' ? entry.learned : entry.original);
+    const limit = fieldLimit(entry);
+    const grid = { x1, x2, y1, y2, width: v.length, height: entry.z.length };
+    return Plot.plot({
+      ...PLOT_BASE,
+      width,
+      height,
+      marginTop: 10,
+      x: { domain: [v[0], v[v.length - 1]], ...axis('膜電位 V (mV)') },
+      y: { domain: [entry.z[0], entry.z[entry.z.length - 1]], ...axis('z') },
+      color: { type: 'linear', scheme: 'rdbu', domain: [-limit, limit], clamp: true },
+      marks: [
+        Plot.raster(shown, { ...grid, fill: Plot.identity, imageRendering: 'pixelated' }),
+        Plot.contour(shown, { ...grid, thresholds: [0], stroke: PALETTE.ink, strokeWidth: 2, fill: 'none', clip: true }),
+      ],
+    });
+  }
+
+  /** 左右で共有する色の凡例を 1 つ。 */
+  function fieldLegend(entry: RhsField['latents'][number]): Element {
+    const limit = fieldLimit(entry);
+    return Plot.legend({ color: { type: 'linear', scheme: 'rdbu', domain: [-limit, limit] }, label: 'dz/dt', width: 240, style: { background: 'transparent' } }) as Element;
+  }
 </script>
 
 {#if name === 'vram'}
@@ -189,7 +229,7 @@
         <thead>
           <tr>
             <th></th>
-            {#each table.columns as column (column)}<th style="padding: 0.4cqw 1cqw; font-weight: normal;">{@html math(column)}</th>{/each}
+            {#each table.columns as column (column)}<th style="padding: 0.4cqw 1cqw; font-weight: normal;">{@html math(column.replaceAll('z_{1}', 'z'))}</th>{/each}
           </tr>
         </thead>
         <tbody>
@@ -205,13 +245,14 @@
       </table>
     {/each}
   {:else if name === 'space'}
-    <Space3d space={r.space} labels={r.gates.map(g => g.toLowerCase())} box="h-[30cqw]" small="text-[1.1cqw]" large="text-[1.3cqw]" />
+    <Space3d space={simpleSpace(r.space)} labels={r.gates.map(g => g.toLowerCase())} box="h-[30cqw]" small="text-[1.1cqw]" large="text-[1.3cqw]" />
   {:else if name === 'field' && r.field}
     {@const field = r.field}
     {#each field.latents as entry (entry.latent)}
+      <div style="width: 30%; margin: 0 auto;" {@attach fitted(() => fieldLegend(entry), 240, 0)}></div>
       <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 4cqw; width: 80%; margin: 0 auto; font-size: 1.6cqw; text-align: center;">
-        <div><div {@attach fitted(size => fieldChart(size, field.V, entry, 'learned'), 300, 170)}></div>SINDy が当てた {@html math('dz/dt')}</div>
-        <div><div {@attach fitted(size => fieldChart(size, field.V, entry, 'original'), 300, 170)}></div>元のゲートの式を軸へ射影した {@html math('dz/dt')}</div>
+        <div><div {@attach fitted(size => fieldPanel(size, field.V, entry, 'learned'), 300, 150)}></div>SINDy が当てた {@html math('dz/dt')}</div>
+        <div><div {@attach fitted(size => fieldPanel(size, field.V, entry, 'original'), 300, 150)}></div>元のゲートの式を軸へ射影した {@html math('dz/dt')}</div>
       </div>
     {/each}
   {/if}

@@ -111,7 +111,7 @@
 
   /**
    * (V, z) 平面の流れ。地の色は学習器の右辺 dz/dt（赤は z が下がる、青は上がる。色の範囲は絶対値の 95% 分位で切る）、
-   * 実線は学習器の z の nullcline（dz/dt = 0）、破線は元のモデルの nullcline。
+   * 黒い線はその図の色が 0 になる線（左は学習器の z の nullcline dz/dt = 0、右は元のモデルの nullcline）。
    */
   export function fieldChart({ width, height }: Size, v: number[], entry: RhsField['latents'][number], source: 'learned' | 'original' = 'learned'): Element {
     const [x1, x2] = gridEdges(v);
@@ -133,8 +133,8 @@
       color: { type: 'linear', scheme: 'rdbu', domain: [-limit, limit], clamp: true, legend: true, label },
       marks: [
         Plot.raster(shown, { ...grid, fill: Plot.identity, imageRendering: 'pixelated' }),
-        // それぞれの図に、自分の色が 0 になる線だけを引く（学習器は実線、元のモデルは破線）
-        Plot.contour(shown, { ...grid, thresholds: [0], stroke: PALETTE.ink, strokeWidth: 2, strokeDasharray: source === 'learned' ? undefined : '6 4', fill: 'none', clip: true }),
+        // それぞれの図に、自分の色が 0 になる線だけを引く
+        Plot.contour(shown, { ...grid, thresholds: [0], stroke: PALETTE.ink, strokeWidth: 2, fill: 'none', clip: true }),
       ],
     });
   }
@@ -475,10 +475,10 @@
 
   {#if r.field}
     {@const field = r.field}
-    <Card kicker="右辺" title="(V, z) 平面の流れ" subtitle="左は学習器の dz/dt、右は元のゲートの式から作った dz/dt。実線と破線はそれぞれの 0 の線（nullcline）">
+    <Card kicker="右辺" title="(V, z) 平面の流れ" subtitle="左は学習器の dz/dt、右は元のゲートの式から作った dz/dt。黒い線はそれぞれの 0 の線（nullcline）">
       {#each field.latents as entry (entry.latent)}
         <figure>
-          <figcaption>膜電位と {entry.latent} <small>左は学習器の d{entry.latent}/dt、右は元のゲートの式から作った d{entry.latent}/dt（色の範囲は同じ）。実線は左の色、破線は右の色が 0 になる線</small></figcaption>
+          <figcaption>膜電位と {entry.latent} <small>左は学習器の d{entry.latent}/dt、右は元のゲートの式から作った d{entry.latent}/dt（色の範囲は同じ）。黒い線はそれぞれの色が 0 になる線</small></figcaption>
           <div class="grid gap-4 md:grid-cols-2">
             <div style:--plot-height="320" {@attach plot(size => fieldChart(size, field.V, entry, 'learned'))}></div>
             <div style:--plot-height="320" {@attach plot(size => fieldChart(size, field.V, entry, 'original'))}></div>
@@ -486,9 +486,9 @@
         </figure>
       {/each}
       {#snippet info()}
-        <p>横に膜電位、縦に潜在を取った平面で、学習した右辺の向きを色で塗る。青い所では z が上がり、赤い所では下がる。実線（dz/dt = 0）の上下で向きが変わるので、z はいつもこの線へ引かれる。この線が上の定常値の曲線そのもの。</p>
-        <p>右の図は、元のモデルが z をどう動かすはずかを同じ平面に塗ったもの。元のモデルには z が無いので、各点の z を decoder でゲートに戻し、元のゲートの式で出したゲートの速度ベクトルを PCA の軸に射影して、z の速さとみなす。破線はこの右の色が 0 になる線。左の実線と右の破線が同じ形なら、学習器は元のモデルと同じ所へ z を引いている。</p>
-        <p>破線は元のゲートの式の nullcline（上と同じく decoder の曲線の上で求めたもの）。実線と破線がずれる所では、学習器は z を元と違う所へ引く。軌道から遠い所は学習していないので、そこでの食い違いは置換系が軌道の外へ出たときにだけ効く。学習データと入力の軌道を重ねた (V, z) 平面は、入力のページにある。</p>
+        <p>横に膜電位、縦に潜在を取った平面で、学習した右辺の向きを色で塗る。青い所では z が上がり、赤い所では下がる。黒い線（dz/dt = 0）の上下で向きが変わるので、z はいつもこの線へ引かれる。この線が上の定常値の曲線そのもの。</p>
+        <p>右の図は、元のモデルが z をどう動かすはずかを同じ平面に塗ったもの。元のモデルには z が無いので、各点の z を decoder でゲートに戻し、元のゲートの式で出したゲートの速度ベクトルを PCA の軸に射影して、z の速さとみなす。右の黒い線はこの色が 0 になる線。左右の線が同じ形なら、学習器は元のモデルと同じ所へ z を引いている。</p>
+        <p>右の線は元のゲートの式の nullcline（上と同じく decoder の曲線の上で求めたもの）。左右の線がずれる所では、学習器は z を元と違う所へ引く。軌道から遠い所は学習していないので、そこでの食い違いは置換系が軌道の外へ出たときにだけ効く。学習データと入力の軌道を重ねた (V, z) 平面は、入力のページにある。</p>
       {/snippet}
     </Card>
   {/if}
