@@ -40,9 +40,9 @@ Biophysical ニューロンモデルに対する代理モデル
 </div>
 </div>
 
-GPUで脳シミュレーションを行う場合、ゲート変数によってVRAMが不足
+GPU で脳シミュレーションを行うと、ゲート変数が VRAM を圧迫する
 
-目的:ニューロンの膜電位応答をより少ないメモリで再現できる代理モデルの作成
+目的：膜電位応答を、より少ないメモリで再現する代理モデルを作る
 
 ---
 
@@ -107,7 +107,7 @@ $$
 
 ## 学習方法
 
-元のモデルを回したデータから、$z$ の ODE を当てはめる
+元のモデルを回したデータから、$\textcolor{#1f6fd1}{z}$ の ODE を当てはめる
 
 <div style="width: 76%; margin: 0 auto;">
 
@@ -141,7 +141,7 @@ $$
 
 ---
 
-## モデルの実態
+## 学習したモデル
 
 <div class="cols" style="grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 3cqw; align-items: center;">
 <div>
@@ -166,7 +166,7 @@ $$
 
 <div style="position: absolute; top: 2.5cqw; right: 5cqw; width: 30cqw; font-size: 0.6em; text-align: center;">
 <Cell used={['soma']} replaced={['soma']} />
-<span style="white-space: nowrap;">Traub 19 区画から soma だけ抜き出して置き換え</span>
+<span style="white-space: nowrap;">soma だけを取り出して置き換え</span>
 </div>
 
 <Results name="tests" />
@@ -177,12 +177,13 @@ $$
 
 <div style="position: absolute; top: 2.5cqw; right: 5cqw; width: 30cqw; font-size: 0.6em; text-align: center;">
 <Cell used={['soma']} replaced={['soma']} />
-<span style="white-space: nowrap;">Traub 19 区画から soma だけ抜き出して置き換え</span>
+<span style="white-space: nowrap;">soma だけを取り出して置き換え</span>
 </div>
 
 <Results name="if">
 
-立ち上がりはどちらも合うが、その後 PCA + SINDy は少しずつ遅れ、KAM は余分に発火する
+立ち上がりは若干KAMが良い
+ PCA + SINDyは周期が近い
 
 </Results>
 
@@ -198,7 +199,7 @@ $$
 
 <div style="position: absolute; top: 2.5cqw; right: 5cqw; width: 30cqw; font-size: 0.6em; text-align: center;">
 <Cell replaced={['c05', 'c07', 'soma', 'c09', 'c11']} />
-<span style="white-space: nowrap;">19 区画のまま Na・DR を持つ 5 区画を置き換え</span>
+<span style="white-space: nowrap;">19 区画のうち 5 区画を置き換え</span>
 </div>
 
 <div class="cols" style="grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 3cqw; align-items: center;">
@@ -209,33 +210,32 @@ $$
 </div>
 <div>
 
-- 19 区画の Traub を並べ、Nsight Compute で測る
-- 1 細胞あたり = 持ち越す状態 + カーネル ÷ 細胞の数
-- 持ち越す状態は 972 → 892 B（−8 %）
-- 細胞を増やすと、**モデルそのもののコストは無視できる**
+- GPU に細胞を並べて測る
+- 1 細胞あたりの VRAM<br />＝ (状態＋カーネル)÷細胞数
+- 状態：972 → 892 B（−8 %）
+- 細胞が多いと<br />**状態の削減だけが残る**
 
 </div>
 </div>
 
 ---
 
-## どうしてこうなったか
+## SINDyの学習結果の妥当性
 
 <Results name="field" />
 
-- 右は $z$ 1 本で望める最良の動き。SINDy（左）はほぼ同じ → ずれは圧縮によると考えている
+- 右は $\textcolor{#1f6fd1}{z}$ 1 本で望める最良の動きで、左の SINDy とほぼ同じ
 
 ---
 
 ## まとめと今後
 
-- ゲート $h, n, c$ を、PCA の 1 本の $z$ と SINDy の式で置き換えた
-- 発火の頻度は KAM より元のモデルに近いが、時刻は少しずつ流れる
-- SINDy の式は z 1 本で望める最良の動きに近い。ずれは圧縮によると考えている
-- 細胞を増やせば、モデルそのもののコストは無視できる
+- 手法：ゲート $\textcolor{#1f6fd1}{h, n, c}$ を PCA で $\textcolor{#1f6fd1}{z}$ 1 本にまとめ、$dz/dt$ を SINDy で同定
+- 精度：soma だけなら KAM と同程度か上回るが、Multi-Compにすると崩れる
+- 原因：SINDyは十分に隠れたダイナミクスを表現できているため、潜在表現の取り方に問題があるかも
+- メモリ：細胞が多いと、状態の削減（−8 %）がそのまま効く
 
 ### 今後
 
-- 学習電流を Kistler の電流にして、精度が上がるかを見る
-- 区画を増やした形でも、頻度が保たれるかを確かめる
-- KAM では再現できない入力を、データ駆動の縮約が再現できるかを調べる
+- 区画を増やしても崩れない学習の仕方を探す(学習電流をKistlerのノイズ電流にするなど)
+- KAMのような解析ベースでのモデルでは再現できない入出力パターンの探索
