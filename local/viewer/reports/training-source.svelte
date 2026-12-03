@@ -61,6 +61,10 @@
   /** マスの値。キーは `${列の位置}|${入力}`。 */
   type Cell = { gamma: number | null; count: [number, number]; diverged: boolean };
   let cells = $state.raw<Record<string, Cell | string>>({});
+  /** 入力ごとの、置き換えた区画と比べた区画（どのマスの答えでも同じなので、最初に届いたものを使う）。 */
+  type Where = { targets: string[]; comp: string };
+  let wheres = $state.raw<Record<string, Where>>({});
+  const whereStore: Record<string, Where> = {};
 
   /** 読んだマスと、読みに出したマス（画面の状態でない控え）。回り終えた組の値は変わらないので、一度読めば読み直さない。 */
   const store: Record<string, Cell | string> = {};
@@ -69,6 +73,7 @@
   /** 控えを画面に写す。 */
   function publish(): void {
     cells = { ...store };
+    wheres = { ...whereStore };
   }
 
   $effect(() => {
@@ -90,6 +95,7 @@
         ask('inputs', { experiment: view.id, input, models: [column.model], waves: false })
           .then(r => {
             const x = r.crossings[column.model]?.[0];
+            whereStore[input] = { targets: r.input.replaceTargets, comp: r.comp };
             store[key] = x ? { gamma: x.gamma?.value ?? null, count: x.count, diverged: x.diverged } : '—';
           })
           .catch(e => {
@@ -132,13 +138,15 @@
   <table>
     <thead
       ><tr
-        ><th>細胞の形</th>{#each COLUMNS as column, c (c)}<th>{column.label}</th>{/each}</tr
+        ><th>細胞の形</th><th>置き換えた区画</th><th>比べた区画</th>{#each COLUMNS as column, c (c)}<th>{column.label}</th>{/each}</tr
       ></thead
     >
     <tbody>
       {#each rows as input (input)}
         <tr>
           <td>{SHAPES[shapeOf(input)] ?? shapeOf(input)}</td>
+          <td class="font-mono">{wheres[input]?.targets.join(' + ') ?? '…'}</td>
+          <td class="font-mono">{wheres[input]?.comp ?? '…'}</td>
           {#each COLUMNS.keys() as c (c)}
             <td class="font-mono"><button type="button" class="underline decoration-dotted" onclick={() => (picked = { column: c, input })}>{shown(cells[`${c}|${input}`])}</button></td>
           {/each}
@@ -146,6 +154,8 @@
       {/each}
       <tr>
         <td>自分の学習データの上</td>
+        <td>—</td>
+        <td>—</td>
         {#each COLUMNS as column, c (c)}
           {@const train = trainOf(column)}
           <td class="font-mono"
