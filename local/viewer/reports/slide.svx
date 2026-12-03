@@ -7,6 +7,7 @@ slides: true
   import Figures from './slide/figures.svelte';
   import Diagram from '../lib/diagrams/diagram.svelte';
   import Results from './slide/results.svelte';
+  import Cell from './slide/cell.svelte';
 </script>
 
 # 研究進捗報告
@@ -152,6 +153,11 @@ $$
 
 ## 精度と妥当性
 
+<div style="position: absolute; top: 2.5cqw; right: 5cqw; width: 30cqw; font-size: 0.6em; text-align: center;">
+<Cell used={['soma']} replaced={['soma']} />
+<span style="white-space: nowrap;">Traub 19 区画から soma だけ抜き出して置き換え</span>
+</div>
+
 <Results name="if" />
 
 - 頻度：PCA + SINDy は元のモデルにほぼ重なり、KAM は強い電流で多すぎる
@@ -160,6 +166,11 @@ $$
 ---
 
 ## GPU のメモリ
+
+<div style="position: absolute; top: 2.5cqw; right: 5cqw; width: 30cqw; font-size: 0.6em; text-align: center;">
+<Cell replaced={['c05', 'c07', 'soma', 'c09', 'c11']} />
+<span style="white-space: nowrap;">19 区画のまま Na・DR を持つ 5 区画を置き換え</span>
+</div>
 
 <div class="cols" style="grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 3cqw; align-items: center;">
 <div>

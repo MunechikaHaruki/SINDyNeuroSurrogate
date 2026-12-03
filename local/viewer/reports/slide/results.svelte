@@ -247,7 +247,7 @@
         <div {@attach fitted(size => voltageChart(size, r, k, labels), 420, 140)}></div>
         {SHOWN_CURRENT} {r.input.unit} の発火の時刻と膜電位
       </div>
-      <div><div {@attach fitted(size => rateChart(size, r), 320, 170)}></div>定常電流の強さと発火の頻度（soma だけの 1 区画）</div>
+      <div><div {@attach fitted(size => rateChart(size, r), 320, 170)}></div>定常電流の強さと発火の頻度</div>
     </div>
   {:else}
     <p>（図を読んでいる）</p>
