@@ -175,6 +175,13 @@
       SETTLE,
     );
   });
+  /** 入力と応答のカードで隠している線（元のモデルとモデルの名前）。手元で隠すだけで頼み直さない。入力か重ねるモデルを替えたら全部出す。 */
+  let hidden = $state<string[]>([]);
+  $effect.pre(() => {
+    void input;
+    void overlay;
+    hidden = [];
+  });
   /** 1 組の枠の直前の高さ [px]。読んでいる間はこの高さを残す。 */
   let pairHeight = $state(0);
   /** 1 組の列のモデル。学習器（宣言の名前）と、学習した入力（学習の系列）を持つ。 */
@@ -426,12 +433,20 @@
             {#each r.input.comps as name (name)}<option value={name}>{name}</option>{/each}
           </select></label
         >
+        {#if labels.length > 1}
+          <fieldset class="control">
+            <legend>出す線</legend>
+            {#each labels as label (label)}
+              <label><input type="checkbox" checked={!hidden.includes(label)} onchange={e => (hidden = toggleAll(hidden, [label], !e.currentTarget.checked))} />{label}</label>
+            {/each}
+          </fieldset>
+        {/if}
       {/snippet}
       {#if labels.length > 1}<div {@attach plot(() => seriesLegend(labels))}></div>{/if}
       <div {@attach plot(size => stimulusChart(size, { traces: [currents[k]], xDomain: shown, yDomain: valueExtent(currents), yLabel: r.input.unit ? `I (${r.input.unit})` : 'I', guides }))}></div>
-      <div {@attach plot(size => responseChart({ width: size.width, height: VOLTAGE_HEIGHT }, { traces: voltages[k], labels, xDomain: shown, yDomain: valueExtent(voltages.filter((_, p) => !r.points[p].lost).flat()), xLabel: '時間 (ms)', yLabel: 'V (mV)', guides }))}></div>
+      <div {@attach plot(size => responseChart({ width: size.width, height: VOLTAGE_HEIGHT }, { traces: voltages[k].filter(t => !hidden.includes(t.label)), labels, xDomain: shown, yDomain: valueExtent(voltages.filter((_, p) => !r.points[p].lost).flat()), xLabel: '時間 (ms)', yLabel: 'V (mV)', guides }))}></div>
       {@const trains = trainsAt(r, k)}
-      {@const marks = trains.flatMap(t => t.train.times.map((time, index) => ({ label: t.label, index, t: time })))}
+      {@const marks = trains.filter(t => !hidden.includes(t.label)).flatMap(t => t.train.times.map((time, index) => ({ label: t.label, index, t: time })))}
       <div class="relative" bind:clientWidth={rowWidth}>
         <div {@attach plot(size => spikeRowChart(size, { spikes: marks, labels, xDomain: shown, onPick: p => (picked = p) }))}></div>
         {#if picked}
@@ -471,7 +486,7 @@
         </thead>
         <tbody>
           <tr><td>元のモデル</td><td class="font-mono">{r.points[k].lost ? '発散' : (originalCount ?? counted.find(c => c.row)?.row?.count[0] ?? '—')}</td><td></td><td></td><td></td><td></td></tr>
-          {#each counted as { model, row } (model)}
+          {#each counted.filter(c => !hidden.includes(c.model)) as { model, row } (model)}
             {@const g = row?.gamma}
             <tr
               ><td class="font-mono">{model}</td>{#if !row}<td colspan="5">—</td>{:else if row.diverged}<td colspan="5">発散</td>{:else}<td class="font-mono">{row.count[1]}</td><td class="font-mono">{g ? g.matched : '—'}</td><td class="font-mono">{g ? g.expected.toFixed(2) : '—'}</td><td class="font-mono">{g ? g.normalization.toFixed(3) : '—'}</td><td class="font-mono">{g ? g.value.toFixed(2) : '—'}</td>{/if}</tr

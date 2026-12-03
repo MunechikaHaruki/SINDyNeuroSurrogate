@@ -134,6 +134,8 @@
   });
 </script>
 
+<p>区画ごとに分ける必要は見えない。ただし、学習する区画は選ぶ必要がある。</p>
+
 <Card kicker="Γ" title="細胞の形と学習データ" subtitle={`電流は Kistler の揺らぐ電流（σ = 20）。Γ は Δ = ${measures.coincidenceWindow} ms で、soma（単一区画は その区画）の発火を比べる。マスを選ぶと膜電位を描く。`}>
   <table>
     <thead
