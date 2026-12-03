@@ -73,6 +73,7 @@
     <sindy>,
     stroke: 1pt + red,
   ),
+  node((2, 1.55), text(fill: red, size: 13pt)[候補の項の線形和を回帰で当てる]),
   // soma の軌道から下ろし、h, n, c は左の PCA へ、V はそのまま下の SINDy へ分ける
   edge(<traces>, (2, 0.5), "-"),
   node((2, 0.5), none, shape: circle, radius: 2pt, fill: black, stroke: none),

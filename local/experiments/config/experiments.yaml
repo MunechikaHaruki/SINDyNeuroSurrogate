@@ -23,7 +23,7 @@ experiments:
     sim:
       - &steady { input: { spec: { target: traub19, comps: [soma] } }, sweep: &values { value: [0, 2.5, 5, 7.5, 10] } }
       - input: { spec: { target: traub19, comps: [soma], current_type: random&kistler, current_params: { duration: 2000, mean: 0, seed: 0 } } }
-        sweep: { sigma: [10, 15, 20, 30] }
+        sweep: { sigma: [10, 15, 20] }
       - input: { spec: { target: traub19, comps: [soma], current_type: release, current_params: { duration: 60, value: -3.33, hold: 12 } } }
       - input: { spec: { target: traub19, comps: [soma], current_type: switch, current_params: { duration: 70, before: -6.67, after: 5, hold: 10 } } }
       - input: { spec: { target: traub19, comps: [soma], current_type: periodic&quasi, current_params: { duration: 520, mean: 5, amplitude: 5, period: 80 } } }
