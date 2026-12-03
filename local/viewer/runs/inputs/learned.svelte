@@ -9,13 +9,11 @@
   import { plot, type Size } from '../../lib/draw/plot.ts';
   import Card from '../../lib/draw/Card.svelte';
   import { summaryValue } from '../../lib/draw/text.ts';
-  import Zoom from './zoom.svelte';
 
   let {
     pair,
     scope,
-    duration,
-    onZoom,
+    domain,
     comp,
     targets,
     train,
@@ -24,9 +22,8 @@
     pair: LearnedPair;
     /** 見出しの、モデル・区画・掃引の点。 */
     scope: string;
-    /** 入力の長さ [ms]。 */
-    duration: number;
-    onZoom: (zoom: Window) => void;
+    /** 図の時間の範囲（タブの範囲。../inputs.svelte が持つ）。 */
+    domain: Window;
     /** 比べる区画と、置き換えた区画。 */
     comp: string;
     targets: string[];
@@ -64,13 +61,10 @@
 </script>
 
 <Card kicker="1 組" title="置き換えた区画は、どこで元からずれるか" subtitle={`${scope}。${onTrain ? '学習データの上' : '学習に無い入力の上'}。潜在ごとに z と、その直下に学習した式の傾き。下に圧縮`}>
-  {#snippet controls()}
-    <Zoom zoom={pair.zoom} {duration} {onZoom} />
-  {/snippet}
   {#if Object.keys(pair.latents).length === 0}
     <p class="note">{comp} は置き換えていないので、潜在は無い。上のカードの「区画」で置き換えた区画（{targets.join('・')}）を選ぶ。</p>
   {:else}
-    {@const z = pair.zoom}
+    {@const z = domain}
     {@const slopes = pair.slopes}
     {#each Object.keys(pair.latents) as name (name)}
       {@const lines = slopes?.lines[name]}

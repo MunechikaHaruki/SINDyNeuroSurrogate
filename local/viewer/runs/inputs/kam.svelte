@@ -10,22 +10,19 @@
   import { plot, type Size } from '../../lib/draw/plot.ts';
   import Card from '../../lib/draw/Card.svelte';
   import { summaryValue } from '../../lib/draw/text.ts';
-  import Zoom from './zoom.svelte';
 
   let {
     pair,
     scope,
-    duration,
-    onZoom,
+    domain,
     comp,
     targets,
   }: {
     pair: KamPair;
     /** 見出しの、モデル・区画・掃引の点。 */
     scope: string;
-    /** 入力の長さ [ms]。 */
-    duration: number;
-    onZoom: (zoom: Window) => void;
+    /** 図の時間の範囲（タブの範囲。../inputs.svelte が持つ）。 */
+    domain: Window;
     /** 比べる区画と、置き換えた区画。 */
     comp: string;
     targets: string[];
@@ -38,7 +35,7 @@
       traces.push({ label: `v_${g.gate.toLowerCase()}`, points: g.potential, color: gateColor(g.gate, pair.order, SERIES) ?? PALETTE.ink });
     }
     if (group.psi) traces.push({ label: '置換系の ψ（破線）', points: group.psi, color: PALETTE.ink, dashed: true });
-    return lineChart(size, { traces, xDomain: pair.zoom, xLabel: '時間 (ms)', yLabel: '電位 (mV)' });
+    return lineChart(size, { traces, xDomain: domain, xLabel: '時間 (ms)', yLabel: '電位 (mV)' });
   }
 
   /** 群 1 つの (V, 電位) の平面（原典の図 4 の形）：元のゲートの (V, v_i)（ゲートの色）、置換系の (V, ψ)（黒）、ψ̇ = 0 の線 ψ = V（灰の破線）。縦横は同じ縮尺。 */
@@ -62,9 +59,6 @@
 </script>
 
 <Card kicker="1 組" title="等価電位" subtitle={scope}>
-  {#snippet controls()}
-    <Zoom zoom={pair.zoom} {duration} {onZoom} />
-  {/snippet}
   {#if pair.groups.length === 0}
     <p class="note">{comp} は置き換えていないので、群は無い。上のカードの「区画」で置き換えた区画（{targets.join('・')}）を選ぶ。</p>
   {:else}

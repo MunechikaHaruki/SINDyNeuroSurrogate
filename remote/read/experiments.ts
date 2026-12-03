@@ -107,7 +107,7 @@ export function experiment(runs: string, id: string): ExperimentView {
     inputs: Object.keys(plan.series),
     models: plan.models.map(m => {
       const built = found.models.find(f => f.model === m.name)!;
-      return { name: m.name, train: built.train?.name ?? null, parts: built.parts.map(p => p.name) };
+      return { name: m.name, train: built.train?.name ?? null, parts: built.parts.map(p => p.name), groups: m.config.groups.map(g => g.gates) };
     }),
     parts: learnedOf(plan, found),
     pairs,

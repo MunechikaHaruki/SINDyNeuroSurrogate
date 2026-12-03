@@ -9,9 +9,12 @@
 <script lang="ts">
   import type { ExperimentView, Experiments } from '../../../shared/api/experiments.ts';
   import type { InputsReply, SpikeTrain } from '../../../shared/api/inputs.ts';
+  import type { Window } from '../../../shared/api/common.ts';
   import { gammaCurves, keepsGamma, type GammaPoint } from './inputs.ts';
   import KamPair from './inputs/kam.svelte';
   import LearnedPair from './inputs/learned.svelte';
+  import GroupGates from './inputs/groups.svelte';
+  import Zoom from './inputs/zoom.svelte';
   import * as Plot from '@observablehq/plot';
   import { axis, plot, PLOT_BASE, type Size } from '../lib/draw/plot.ts';
   import { PALETTE } from '../lib/draw/palette.ts';
@@ -48,7 +51,7 @@
   let viewId = $derived(view.id);
   let reply = $state.raw<InputsReply | string>();
   $effect(() => {
-    const request = { experiment: viewId, input, comp: selection.comp, models: [...overlay] };
+    const request = { experiment: viewId, input, comp: selection.comp, models: [...overlay], window: fetched };
     void version;
     return later(
       () => ask('inputs', request),
@@ -134,12 +137,14 @@
   $effect(() => {
     focused = pairModel;
   });
-  /** 再構成の図の範囲。選ぶ前（undefined）は計算する機械の既定（最初の発火の少し前から 50 ms）。点か列を替えたら既定に戻す。 */
-  let zoom = $state<[number, number] | undefined>();
+  /** タブの図の時間の範囲。選ぶ前（undefined）は入力の全体。どの図も、届いた線をこの範囲で手元で広げるだけ。入力を替えたら全体に戻す。 */
+  let range = $state<Window | undefined>();
+  /** 計算する機械に線を間引かせた範囲（window と 1 組の zoom）。undefined は入力の全体。「この範囲で間引き直す」でだけ range に合わせる。 */
+  let fetched = $state<Window | undefined>();
   $effect.pre(() => {
-    void selection.point;
-    void pairModel;
-    zoom = undefined;
+    void input;
+    range = undefined;
+    fetched = undefined;
   });
   /** 元のモデルの波形に出す区画。選ぶ前（undefined）は、注入する区画と置き換える区画。 */
   let compsPicked = $state<string[] | undefined>();
@@ -159,7 +164,8 @@
       comp: selection.comp,
       models: pairModel ? [pairModel] : [],
       waves: false,
-      pair: pairModel ? { model: pairModel, point: selection.point, zoom } : undefined,
+      window: fetched,
+      pair: pairModel ? { model: pairModel, point: selection.point, zoom: fetched ?? [0, reply.input.duration] } : undefined,
       whole: comps.length > 0 ? { point: selection.point, comps: [...comps] } : undefined,
     };
     void version;
@@ -284,6 +290,7 @@
   <p class="note">読み込み中</p>
 {:else}
   {@const r = reply}
+  {@const shown = range ?? ([0, r.input.duration] as Window)}
   {@const k = Math.max(0, Math.min(selection.point, r.points.length - 1))}
   {@const labels = ['元のモデル', ...r.columns.map(c => c.model)]}
   {@const guides = [{ label: '刺激', tone: 'muted' as const, x: r.input.stimulus }]}
@@ -392,6 +399,17 @@
     {/snippet}
   </Card>
 
+  <div class="not-prose sticky top-0 z-10 flex flex-wrap items-end gap-x-6 gap-y-2 rounded-md border border-line bg-paper px-3 py-2">
+    <Zoom zoom={shown} duration={r.input.duration} onZoom={w => (range = w)} whole />
+    <button
+      type="button"
+      class="rounded-md border border-line px-3 py-1 text-sm disabled:opacity-40"
+      disabled={(fetched ?? [0, r.input.duration]).every((v, i) => Math.abs(v - shown[i]!) < 1e-6)}
+      onclick={() => (fetched = [...shown] as Window)}>この範囲で間引き直す</button
+    >
+    <p class="note !m-0">下の図はみなこの範囲を描く。線は{fetched ? `${fetched[0].toFixed(1)}〜${fetched[1].toFixed(1)} ms` : '全体'}を間引いたもの。</p>
+  </div>
+
   <div id="input-response" class="scroll-mt-4">
     <Card kicker="入力と応答" title="注入電流と膜電位" subtitle={`${r.comp}。上から電流、膜電位とその発火（縦線にマウスを置くと特徴量）、選んだ点の発火の数と Γ の各項。膜電位の縦軸は掃引の全点で揃える（元のモデルが発散した点は外す）`}>
       {#snippet controls()}
@@ -408,12 +426,12 @@
         >
       {/snippet}
       {#if labels.length > 1}<div {@attach plot(() => seriesLegend(labels))}></div>{/if}
-      <div {@attach plot(size => stimulusChart(size, { traces: [currents[k]], xDomain: [0, r.input.duration], yDomain: valueExtent(currents), yLabel: r.input.unit ? `I (${r.input.unit})` : 'I', guides }))}></div>
-      <div {@attach plot(size => responseChart({ width: size.width, height: VOLTAGE_HEIGHT }, { traces: voltages[k], labels, xDomain: [0, r.input.duration], yDomain: valueExtent(voltages.filter((_, p) => !r.points[p].lost).flat()), xLabel: '時間 (ms)', yLabel: 'V (mV)', guides }))}></div>
+      <div {@attach plot(size => stimulusChart(size, { traces: [currents[k]], xDomain: shown, yDomain: valueExtent(currents), yLabel: r.input.unit ? `I (${r.input.unit})` : 'I', guides }))}></div>
+      <div {@attach plot(size => responseChart({ width: size.width, height: VOLTAGE_HEIGHT }, { traces: voltages[k], labels, xDomain: shown, yDomain: valueExtent(voltages.filter((_, p) => !r.points[p].lost).flat()), xLabel: '時間 (ms)', yLabel: 'V (mV)', guides }))}></div>
       {@const trains = trainsAt(r, k)}
       {@const marks = trains.flatMap(t => t.train.times.map((time, index) => ({ label: t.label, index, t: time })))}
       <div class="relative" bind:clientWidth={rowWidth}>
-        <div {@attach plot(size => spikeRowChart(size, { spikes: marks, labels, xDomain: [0, r.input.duration], onPick: p => (picked = p) }))}></div>
+        <div {@attach plot(size => spikeRowChart(size, { spikes: marks, labels, xDomain: shown, onPick: p => (picked = p) }))}></div>
         {#if picked}
           {@const p = picked}
           <div class="not-prose pointer-events-none absolute bottom-full z-10 rounded-md border border-line bg-paper px-2 py-1 text-[11px] whitespace-nowrap shadow-md" style:left={`${p.x}px`} style:transform={p.x > rowWidth / 2 ? 'translateX(-100%)' : 'none'}>
@@ -486,7 +504,7 @@
     {/snippet}
     <figure>
       <figcaption>注入電流 <small>{r.input.spec.stim ?? 'soma'} に注入</small></figcaption>
-      <div {@attach plot(size => lineChart(size, { traces: [currents[k]], xDomain: [0, r.input.duration], xLabel: '時間 (ms)', yLabel: r.input.unit ? `I (${r.input.unit})` : 'I' }))}></div>
+      <div {@attach plot(size => lineChart(size, { traces: [currents[k]], xDomain: shown, xLabel: '時間 (ms)', yLabel: r.input.unit ? `I (${r.input.unit})` : 'I' }))}></div>
     </figure>
     {@const w = typeof detail === 'object' ? detail.whole : null}
     {#if comps.length === 0}
@@ -496,24 +514,28 @@
     {:else}
       <figure>
         <figcaption>膜電位 V <small>{r.input.points[k]}</small></figcaption>
-        <div {@attach plot(size => lineChart(size, { traces: w.voltage, xDomain: [0, r.input.duration], xLabel: '時間 (ms)', yLabel: '膜電位 (mV)' }))}></div>
+        <div {@attach plot(size => lineChart(size, { traces: w.voltage, xDomain: shown, xLabel: '時間 (ms)', yLabel: '膜電位 (mV)' }))}></div>
       </figure>
       {#if w.internal.length > 0}
         <figure>
           <figcaption>内部電流 I_internal <small>隣の区画との結合電流。刺激した区画は注入電流も含む</small></figcaption>
-          <div {@attach plot(size => lineChart(size, { traces: w.internal, xDomain: [0, r.input.duration], xLabel: '時間 (ms)', yLabel: 'I_internal (µA/cm²)' }))}></div>
+          <div {@attach plot(size => lineChart(size, { traces: w.internal, xDomain: shown, xLabel: '時間 (ms)', yLabel: 'I_internal (µA/cm²)' }))}></div>
         </figure>
       {/if}
       <figure>
         <figcaption>ゲート <small>開いている割合（0〜1）</small></figcaption>
-        <div {@attach plot(size => lineChart(size, { traces: w.gates, xDomain: [0, r.input.duration], xLabel: '時間 (ms)', yLabel: 'ゲート' }))}></div>
+        <div {@attach plot(size => lineChart(size, { traces: w.gates, xDomain: shown, xLabel: '時間 (ms)', yLabel: 'ゲート' }))}></div>
       </figure>
       {#each w.states as state (state.label)}
         <figure>
           <figcaption>{state.label} <small>ゲートでない状態（Traub の XI は Ca 濃度）</small></figcaption>
-          <div {@attach plot(size => lineChart(size, { traces: [state], xDomain: [0, r.input.duration], xLabel: '時間 (ms)', yLabel: state.label }))}></div>
+          <div {@attach plot(size => lineChart(size, { traces: [state], xDomain: shown, xLabel: '時間 (ms)', yLabel: state.label }))}></div>
         </figure>
       {/each}
+      {@const groups = view.models.find(m => m.name === pairModel)?.groups ?? []}
+      {#if groups.length > 0}
+        <GroupGates model={pairModel} {groups} gates={w.gates} domain={shown} />
+      {/if}
     {/if}
     {#snippet info()}
       <p>置き換える前の元の式のまま回した run の、区画ごとの値をそのまま描く。上の「入力と応答」の元のモデルの線と同じ run。学習の系列（fit. で始まる入力）では、これが学習器の学習データそのもので、学習した区画の群のゲートの軌道と膜電位が学習に使われる。</p>
@@ -536,9 +558,9 @@
     {:else if !ready}
       <p class="note">1 組を読んでいる。</p>
     {:else if ready.family === 'kam'}
-      <KamPair pair={ready} {scope} duration={r.input.duration} onZoom={w => (zoom = w)} comp={r.comp} targets={r.input.replaceTargets} />
+      <KamPair pair={ready} {scope} domain={shown} comp={r.comp} targets={r.input.replaceTargets} />
     {:else}
-      <LearnedPair pair={ready} {scope} duration={r.input.duration} onZoom={w => (zoom = w)} comp={r.comp} targets={r.input.replaceTargets} train={pairEntry?.train ?? null} {onTrain} />
+      <LearnedPair pair={ready} {scope} domain={shown} comp={r.comp} targets={r.input.replaceTargets} train={pairEntry?.train ?? null} {onTrain} />
     {/if}
   {/if}
 

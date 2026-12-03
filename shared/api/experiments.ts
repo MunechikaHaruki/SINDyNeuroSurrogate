@@ -25,13 +25,13 @@ export type Experiments = {
   measures: { coincidenceWindow: number; gammaLine: number };
 };
 
-/** 実験 1 つ。並びは宣言の順。models はモデルごとに学習した入力（学習の系列。系列の一つ。学習しない KAM のモデルは null）と組んだ学習器の名前、pairs は入力 × モデルの評価、benches は GPU の実測。 */
+/** 実験 1 つ。並びは宣言の順。models はモデルごとに学習した入力（学習の系列。系列の一つ。学習しない KAM のモデルは null）と組んだ学習器の名前と、群ごとのゲート（状態の名前の並び）、pairs は入力 × モデルの評価、benches は GPU の実測。 */
 export type ExperimentView = {
   id: string;
   description: string;
   declared: string;
   inputs: string[];
-  models: { name: string; train: string | null; parts: string[] }[];
+  models: { name: string; train: string | null; parts: string[]; groups: string[][] }[];
   parts: NamedRun[];
   pairs: { input: string; model: string; state: State }[];
   benches: NamedRun[];
