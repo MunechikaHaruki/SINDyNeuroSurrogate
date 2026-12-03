@@ -29,11 +29,10 @@ experiments:
       - input: { spec: { target: traub19, comps: [soma], current_type: periodic&quasi, current_params: { duration: 520, mean: 5, amplitude: 5, period: 80 } } }
       - input: { spec: { target: traub19, comps: [soma], current_type: train, current_params: { silence_duration: null, duration: 2000, seed: 1 } } }
   hn-limits-by-net:
-    description: "h+n の KAM と、PCA と SINDy の代理モデルの限界を、細胞の形を変えて見る。電流は Kistler 1997 の揺らぐ電流 1 本で固定し、19 区画から soma だけ、soma の隣の樹状突起（c07 か c09）だけ、soma とその隣の 2 区画、Na と DR を持つ区画を含む 7 区画（c05 から c11）を抜き出したものと、19 区画全部で、h+n が効く区画を全部置き換える。代理モデルの学習データは、基準（19 区画の soma に学習電流を入れ、その soma の軌道で学習）に加えて、soma の単一区画に入れた軌道と、19 区画の樹状突起 c07 の軌道でも学習し、区画間の電流が入った軌道で学習することと、学習した区画と違う区画に当てることが効くかを見る。"
+    description: "h+n の KAM と、PCA と SINDy の代理モデルの限界を、細胞の形を変えて見る。電流は Kistler 1997 の揺らぐ電流 1 本で固定し、19 区画から soma だけ、soma の隣の樹状突起（c07 か c09）だけ、soma とその隣の 2 区画、Na と DR を持つ区画を含む 7 区画（c05 から c11）を抜き出したものと、19 区画全部で、h+n が効く区画を全部置き換える。"
     models: [*kam, *pca]
-    fits: [{}, { sim.fit: { input: { spec: { target: traub1 } } } }, { train_comp: c07 }]
     groupings: [h+n]
-    sim:
+    sim: &by-net
       - input: { spec: { <<: &kistler-20 { target: traub19, current_type: random&kistler, current_params: { duration: 2000, mean: 0, seed: 0, sigma: 20 } }, comps: [soma] } }
       - { input: { spec: { <<: *kistler-20, comps: [c07], stim: c07 } }, model: { replace_targets: [c07] } }
       - { input: { spec: { <<: *kistler-20, comps: [c09], stim: c09 } }, model: { replace_targets: [c09] } }
@@ -41,6 +40,12 @@ experiments:
       - { input: { spec: { <<: *kistler-20, comps: [soma, c09] } }, model: { replace_targets: [soma, c09] } }
       - { input: { spec: { <<: *kistler-20, comps: [c05, c06, c07, soma, c09, c10, c11] } }, model: { replace_targets: [c05, c07, soma, c09, c11] } }
       - { input: { spec: *kistler-20 }, model: { replace_targets: [c05, c07, soma, c09, c11] } }
+  hn-limits-by-fit:
+    description: "h+n の PCA と SINDy の代理モデルの教師（学習データ）だけを変え、テストは hn-limits-by-net と同じ細胞の形と電流で見る。教師は、基準（学習電流を 19 区画の soma に入れ、その soma の軌道で学習）と、学習電流を soma の単一区画に入れた軌道と、19 区画の樹状突起 c07 の軌道。区画間の電流が入った軌道で学習することと、学習した区画と違う区画に当てることが効くかを見る。KAM は学習しないので基準として 1 つだけ並べる。"
+    models: [*kam, *pca]
+    fits: [{}, { sim.fit: { input: { spec: { target: traub1 } } } }, { train_comp: c07 }]
+    groupings: [h+n]
+    sim: *by-net
   gpu-memory:
     description: "19 区画の Traub を、元のモデルと、h+n が効く区画（Na と DR を持つ 5 区画）を全部 h+n の KAM、または h+n の PCA と SINDy のサロゲートに置き換えたモデルで、細胞を並べて GPU で回す。1 スレッドが 1 区画を持ち、どのモデルも区画ごとに膜電位に効かない状態（その区画に無いチャネルのゲート）は持ち越さない。見るのは性能でなく ncu の値だけ（1 刻みに VRAM へ書く量、レジスタから溢れた量、カーネルのコードと定数の大きさ）なので、入力は短い定常電流 1 本で足りる。"
     models: [*kam, *pca]
