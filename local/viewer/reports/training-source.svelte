@@ -1,12 +1,12 @@
 <!-- report。h+n の PCA と SINDy の代理モデルを、どの区画のどんな軌道で学習したかだけを変えて、同じ細胞の形と電流（Kistler の揺らぐ電流）で比べる。
-  実験 hn-limits-by-fit の教師の軸 fits の 3 つ：soma の単一区画、19 区画の中の soma（学習データの基準）、19 区画の中の樹状突起 c07。
+  実験 limits-by-fit の教師の軸 fits の 3 つ：soma の単一区画、19 区画の中の soma（学習データの基準）、19 区画の中の樹状突起 c07。
   KAM は学習しないので 1 列だけ添える。表は細胞の形 × 学習データの Γ、マスを選ぶとその組の膜電位（原系と置換系）を描く。 -->
 <script lang="ts" module>
   import type { Report } from '../lib/app/report.ts';
 
   export const report: Report = {
     description: '代理モデルの学習データ（どの区画で学習したか）を変えて、細胞の形ごとに比べる',
-    experiments: ['hn-limits-by-fit'],
+    experiments: ['limits-by-fit'],
   };
 </script>
 

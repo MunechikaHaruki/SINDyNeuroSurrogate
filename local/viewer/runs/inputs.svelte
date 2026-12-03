@@ -175,6 +175,8 @@
       SETTLE,
     );
   });
+  /** 1 組の枠の直前の高さ [px]。読んでいる間はこの高さを残す。 */
+  let pairHeight = $state(0);
   /** 1 組の列のモデル。学習器（宣言の名前）と、学習した入力（学習の系列）を持つ。 */
   const pairEntry = $derived(view.models.find(m => m.name === pairModel));
 
@@ -551,17 +553,20 @@
     {@const ready = pair && pair.model === pairModel && !lost ? pair : null}
     {@const scope = `${pairModel}、${r.comp}、${r.input.points[k]}`}
     {@const onTrain = pairEntry ? r.input.trained.includes(pairEntry.name) : false}
-    {#if typeof detail === 'string'}
-      <p class="note">1 組を読めなかった：{detail}</p>
-    {:else if lost}
-      <p class="note">この点（{r.input.points[k]}）では元のモデル自身が発散しているので、1 組は比べない。上のカードで別の点を選ぶ。</p>
-    {:else if !ready}
-      <p class="note">1 組を読んでいる。</p>
-    {:else if ready.family === 'kam'}
-      <KamPair pair={ready} {scope} domain={shown} comp={r.comp} targets={r.input.replaceTargets} />
-    {:else}
-      <LearnedPair pair={ready} {scope} domain={shown} comp={r.comp} targets={r.input.replaceTargets} train={pairEntry?.train ?? null} {onTrain} />
-    {/if}
+    <!-- 読んでいる間は直前の高さを残す。1 組が 1 行に縮むとページが短くなり、上で選んでいる最中に表示位置が動くため。 -->
+    <div bind:clientHeight={pairHeight} style:min-height={ready || typeof detail === 'string' || lost ? undefined : `${pairHeight}px`}>
+      {#if typeof detail === 'string'}
+        <p class="note">1 組を読めなかった：{detail}</p>
+      {:else if lost}
+        <p class="note">この点（{r.input.points[k]}）では元のモデル自身が発散しているので、1 組は比べない。上のカードで別の点を選ぶ。</p>
+      {:else if !ready}
+        <p class="note">1 組を読んでいる。</p>
+      {:else if ready.family === 'kam'}
+        <KamPair pair={ready} {scope} domain={shown} comp={r.comp} targets={r.input.replaceTargets} />
+      {:else}
+        <LearnedPair pair={ready} {scope} domain={shown} comp={r.comp} targets={r.input.replaceTargets} train={pairEntry?.train ?? null} {onTrain} />
+      {/if}
+    </div>
   {/if}
 
   <details>
