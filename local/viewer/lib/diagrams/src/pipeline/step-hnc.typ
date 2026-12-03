@@ -1,4 +1,4 @@
-// 代理モデルの 1 刻み（スライド用）。h, n, c を PCA で 1 本の z にまとめ、dz/dt は SINDy（データから学習した式）、h, n, c は decoder（PCA）で戻す。
+// 代理モデルの 1 刻み（スライド用）。h, n, c を PCA で 1 本の z にまとめ、dz/dt は SINDy（ODE そのものを学習）、h, n, c は PCA の逆向き（復元）で戻す。
 // V と残りの状態 x は Traub の式のまま。step.typ（NEURO2026 の AE 版）を、今の h+n+c・PCA の形に直したもの。
 #import "@preview/fletcher:0.5.8" as fletcher: diagram, edge, node
 #import "../parts/style.typ": style
@@ -38,7 +38,7 @@
     name: <xin>,
   ),
 
-  node((5, -0.75), text(fill: red, size: 13pt)[データから学習した式]),
+  node((5, -0.75), text(fill: red, size: 13pt)[ODE そのものを学習（SINDy）]),
   block(
     (5, 0),
     $display((d z) / (d t) = sum_k xi_k thin theta_k (V, z))$,
@@ -47,7 +47,7 @@
   ),
   block(
     (3, 3),
-    [decoder],
+    [復元（PCA） \ #text(size: 12pt)[$z -> h, n, c$]],
     <dec>,
     stroke: 1pt + red,
     shape: fletcher.shapes.trapezium.with(dir: left, angle: 25deg),
@@ -68,7 +68,7 @@
   edge(<zin>, <dz>, "-|>"),
   dot((1, 0)),
   edge((1, 0), (1, 3), <dec>, "-|>"),
-  edge(<vin>, <dv>, "-|>", crossing: true),
+  edge(<vin>, <dv>, "-|>", crossing: true, crossing-thickness: 16),
   dot((4, 2)),
   edge((4, 2), (4, 0.3), (4.6, 0.3), "-|>"),
   edge(
