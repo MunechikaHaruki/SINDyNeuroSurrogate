@@ -2,8 +2,8 @@
 description: 実験の宣言。実験ごとの説明と、学習器・群分け・系列。実験を足す・直すときに開く
 ---
 # 実験 → 欄。description は何を回して何を見るかの一文（測った数値は書かない）。欄の形は ../schema/schema.ts、名前の決まり方は AGENTS.md。
-# 欄の名前は上書きする基準のファイルの名前で、中身はその JSON への差分：models は models.json（その parts は parts.json）、sim は sim.json、sim.fit は sim.fit.json。
-# 基準に無いのは groupings（群分け。parts の group.gates を埋める）と、sim の各行の sweep（掃引）と bench（GPU の実測）だけ。回す組は models × groupings × sim。
+# 欄の名前は上書きする基準のファイルの名前で、中身はその JSON への差分：models は models.json（その parts は parts.json）、sim は sim.json。
+# 基準に無いのは groupings（群分け。parts の group.gates を埋める）と、fits（学習データ。各要素の sim.fit は sim.fit.json への差分、train_comp は学習する区画）と、sim の各行の sweep（掃引）と bench（GPU の実測）だけ。回す組は models × fits × groupings × sim（KAM は学習しないので fits によらず 1 つ）。
 # モデルと系列の名前は中身から付き（AGENTS.md）、bench の series は系列の名前で指す。同じものは YAML のアンカー（&名前・*名前・<<:）で使い回す。
 experiments:
   all-groupings-1comp:
@@ -29,10 +29,11 @@ experiments:
       - input: { spec: { target: traub19, comps: [soma], current_type: periodic&quasi, current_params: { duration: 520, mean: 5, amplitude: 5, period: 80 } } }
       - input: { spec: { target: traub19, comps: [soma], current_type: train, current_params: { silence_duration: null, duration: 2000, seed: 1 } } }
   hn-limits-by-net:
-    description: "h+n の KAM と、PCA と SINDy の代理モデルの限界を、細胞の形を変えて見る。電流は Kistler 1997 の揺らぐ電流 1 本で固定し、19 区画から soma だけ、soma の隣の樹状突起（c07 か c09）だけ、soma とその隣の 2 区画、Na と DR を持つ区画を含む 7 区画（c05 から c11）を抜き出したものと、19 区画全部で、h+n が効く区画を全部置き換える。"
+    description: "h+n の KAM と、PCA と SINDy の代理モデルの限界を、細胞の形を変えて見る。電流は Kistler 1997 の揺らぐ電流 1 本で固定し、19 区画から soma だけ、soma の隣の樹状突起（c07 か c09）だけ、soma とその隣の 2 区画、Na と DR を持つ区画を含む 7 区画（c05 から c11）を抜き出したものと、19 区画全部で、h+n が効く区画を全部置き換える。代理モデルの学習データは、基準（19 区画の soma に学習電流を入れ、その soma の軌道で学習）に加えて、soma の単一区画に入れた軌道と、19 区画の樹状突起 c07 の軌道でも学習し、区画間の電流が入った軌道で学習することと、学習した区画と違う区画に当てることが効くかを見る。"
     models: [*kam, *pca]
+    fits: [{}, { sim.fit: { input: { spec: { target: traub1 } } } }, { train_comp: c07 }]
     groupings: [h+n]
-    sim: &by-net
+    sim:
       - input: { spec: { <<: &kistler-20 { target: traub19, current_type: random&kistler, current_params: { duration: 2000, mean: 0, seed: 0, sigma: 20 } }, comps: [soma] } }
       - { input: { spec: { <<: *kistler-20, comps: [c07], stim: c07 } }, model: { replace_targets: [c07] } }
       - { input: { spec: { <<: *kistler-20, comps: [c09], stim: c09 } }, model: { replace_targets: [c09] } }
@@ -40,18 +41,6 @@ experiments:
       - { input: { spec: { <<: *kistler-20, comps: [soma, c09] } }, model: { replace_targets: [soma, c09] } }
       - { input: { spec: { <<: *kistler-20, comps: [c05, c06, c07, soma, c09, c10, c11] } }, model: { replace_targets: [c05, c07, soma, c09, c11] } }
       - { input: { spec: *kistler-20 }, model: { replace_targets: [c05, c07, soma, c09, c11] } }
-  hn-train-1comp:
-    description: "hn-limits-by-net と同じ細胞の形と電流で、h+n の PCA と SINDy の代理モデルを、学習電流を soma の単一区画に入れた軌道で学習する（学習データの基準は 19 区画の soma）。区画間の電流が入らない軌道で学習したときと比べる。"
-    models: [*pca]
-    sim.fit: { input: { spec: { target: traub1 } } }
-    groupings: [h+n]
-    sim: *by-net
-  hn-train-19comp-c07:
-    description: "学習データの基準と同じ学習電流（19 区画の soma に入れる）で、soma の隣の樹状突起 c07 の軌道で h+n の PCA と SINDy の代理モデルを学習し、同じ細胞の形と電流で評価する。樹状突起で学習したものが soma でも効くかを見て、区画ごとに代理モデルを作る必要があるかを確かめる。"
-    models: [{ parts: { group: { compressor: pca }, train_comp: c07 } }]
-    sim.fit: { input: { spec: { target: traub19 } } }
-    groupings: [h+n]
-    sim: *by-net
   gpu-memory:
     description: "19 区画の Traub を、元のモデルと、h+n が効く区画（Na と DR を持つ 5 区画）を全部 h+n の KAM、または h+n の PCA と SINDy のサロゲートに置き換えたモデルで、細胞を並べて GPU で回す。1 スレッドが 1 区画を持ち、どのモデルも区画ごとに膜電位に効かない状態（その区画に無いチャネルのゲート）は持ち越さない。見るのは性能でなく ncu の値だけ（1 刻みに VRAM へ書く量、レジスタから溢れた量、カーネルのコードと定数の大きさ）なので、入力は短い定常電流 1 本で足りる。"
     models: [*kam, *pca]
@@ -75,20 +64,20 @@ experiments:
   neuro2026-rerun:
     description: "NEURO2026 で発表した形（6 ゲートを 1 つの AutoEncoder で潜在 5 本へ縮め、右辺を SINDy で同定する。19 区画の軌道で学習する）を今の研究コードで回し直し、19 区画の soma を置き換えて発表時の結果と比べる。"
     models: [{ parts: { group: { compressor: ae, d: 5 } } }]
-    sim.fit: { input: { spec: { target: traub19, current_params: { duration: 1000 } } } }
+    fits: [{ sim.fit: { input: { spec: { target: traub19, current_params: { duration: 1000 } } } } }]
     groupings: [m+h+n+a+b+c]
     sim: [{ input: { spec: { target: traub19 } }, sweep: *values }]
   test-1comp:
     description: "テスト用。形式やコードを変えたらまず回す。KAM・PCA・AE を短い学習データで 2 つの学習器を持つ h+n_a+c に縮約し、短い定常電流の 2 点で回す。"
     models: &three [*kam, *pca, *ae]
-    sim.fit: &short-fit { input: { spec: { current_params: { duration: 1000 } } } }
+    fits: &short-fit [{ sim.fit: { input: { spec: { current_params: { duration: 1000 } } } } }]
     groupings: [h+n_a+c]
     sim:
       - &steady-test { input: { spec: { current_params: { duration: 100.0 } } }, sweep: { value: [0, 10] } }
   test-19comp:
     description: "テスト用。形式やコードを変えたらまず回す。h+n の KAM・PCA・AE を短い学習データで学習し、19 区画の soma を置き換えて短い定常電流の 2 点で回し、学習の電流の乱数だけを変えた 2 本では soma だけ、Na と DR を持つ 5 区画、樹状突起の c05 だけを置き換えて回す。"
     models: *three
-    sim.fit: *short-fit
+    fits: *short-fit
     groupings: [h+n]
     sim:
       - { input: { spec: { target: traub19, current_params: { duration: 100.0 } } }, sweep: { value: [0, 10] } }
@@ -100,7 +89,7 @@ experiments:
   test-gpu:
     description: "テスト用。形式やコードを変えたらまず回す。h+n の KAM を短い学習データで学習し、単一区画の短い定常電流で元のモデルと並べて 1024 細胞を GPU で測る（ncu も）。"
     models: [*kam]
-    sim.fit: *short-fit
+    fits: *short-fit
     groupings: [h+n]
     sim: [*steady-test]
     bench: { series: [traub1-steady.duration=100-in.soma-sub.soma], cells: [1024], ncu: true }

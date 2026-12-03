@@ -1,5 +1,5 @@
 // 実験の宣言（config/experiments.yaml）。frontmatter（description）の文書と、実験の並び experiments の文書の二つ。
-// 実験は欄を全部自分で書く。欄の名前は上書きする基準のファイルの名前（models・sim・sim.fit）で、中身はその基準への差分。基準に無いのは群分け groupings と掃引 sweep と GPU の実測 bench だけ。モデルと系列の名前は中身から付く（learnerName・seriesName）。実験どうしで同じものは YAML のアンカー（&名前・*名前・<<:）で使い回し、ここは上書きの規則を持たない。
+// 実験は欄を全部自分で書く。欄の名前は上書きする基準のファイルの名前（models・sim）で、中身はその基準への差分。基準に無いのは群分け groupings、学習データ fits、掃引 sweep、GPU の実測 bench だけ。モデルと系列の名前は中身から付く（learnerName・seriesName）。実験どうしで同じものは YAML のアンカー（&名前・*名前・<<:）で使い回し、ここは上書きの規則を持たない。
 // 書ける欄はここの Setting、差分に書ける欄は送る形（base.ts の型）が決める。実験ごとに、何を回して何を見るかの一文 description を書く（測った数値は書かない）。
 // 返すのはモデルと系列を値で持つ解決済みの実験（Plan）だけで、resolve.ts と画面は宣言の形を知らない。
 import { Document as YamlDocument, isScalar, visit } from 'yaml';
@@ -15,6 +15,7 @@ import {
   modelFrom,
   parsed,
   type ModelDecl,
+  type Part,
   type Series,
 } from './base.ts';
 
@@ -24,8 +25,13 @@ const Cells = z.array(z.number().int().positive().multipleOf(128)).nonempty();
 /** 測った数値の書き方。説明には書かず、結果はビューアが runs から出す。 */
 const MEASURED = /\d\s*(mV|ms|µA|%|回|分|秒)/;
 
+/** 学習データ 1 つ。sim.fit は学習の系列の基準への差分、train_comp は学習する区画。どちらも省けば基準のまま。 */
+const Fit = z.strictObject({ 'sim.fit': Patch.optional(), train_comp: z.string().optional() });
+type Fit = z.infer<typeof Fit>;
+
 /** 実験の欄。description は何を回して何を見るかの一文、models はモデルの基準（config/models.json）への差分の並びで、その parts は学習器の基準（config/parts.json）への差分。
- * sim.fit は学習の系列の基準（config/sim.fit.json）への差分で、実験のどのモデルも同じ学習の入力を使う。
+ * fits は学習データの並びで、各要素は学習の系列の基準（config/sim.fit.json）への差分 sim.fit と学習する区画 train_comp（parts.json の train_comp を上書き）。書かなければ基準の 1 つ。
+ * 学習する縮約は fits の要素ごとに 1 つずつの学習器になり、KAM は学習しないので最初の要素の 1 つだけ。
  * groupings は群分けの名前の並びか `{ all: ゲート }`（その全部の群分け）、sim は評価の系列の基準（config/sim.json）への差分（電流 input.spec、置き換える区画 model.replace_targets）に掃引 sweep を添えたもの。
  * bench の series は系列の名前（中身から付いたもの）。
  * bench は GPU の実測で、系列 series ごとに元のモデルと全部のモデルを細胞の数 cells で測る（ncu なら Nsight Compute で 1 刻みのカーネルも）。 */
@@ -35,7 +41,7 @@ const Setting = z.strictObject({
     .min(1)
     .refine(d => !MEASURED.test(d), '説明に測った数値がある（結果はビューアが出す）'),
   models: z.array(ModelPatch).nonempty(),
-  'sim.fit': Patch.optional(),
+  fits: z.array(Fit).nonempty().optional(),
   groupings: z.union([
     z.array(z.string()).nonempty(),
     z.strictObject({ all: z.array(z.string().length(1)).nonempty() }),
@@ -75,9 +81,21 @@ const Document = z.tuple([
   }),
 ]);
 
-/** 解決済みの実験を組む。回す組は 学習器 × 群分け × 系列 の直積。 */
+/** 学習器の学習データ（学習の電流と学習する区画）が、そのモデルの上書きを基準の学習データで解いたものと同じか。書き方でなく中身で比べる。 */
+function isBase(entry: ModelPatch, part: Part, where: string): boolean {
+  const base = learnerOf(entry, [], `${where}：`);
+  return JSON.stringify([base.data, base.train_comp]) === JSON.stringify([part.data, part.train_comp]);
+}
+
+/** モデルの上書きに、学習データの学習する区画を重ねる。 */
+function withFit(entry: ModelPatch, fit: Fit): ModelPatch {
+  if (fit.train_comp === undefined) return entry;
+  return { ...entry, parts: { ...(entry.parts ?? {}), train_comp: fit.train_comp } };
+}
+
+/** 解決済みの実験を組む。回す組は 学習器（仕方 × 学習データ）× 群分け × 系列 の直積。 */
 export function build(where: string, id: string, setting: Setting): Plan {
-  const { description, models: entries, 'sim.fit': fit, groupings: grouping, sim, bench } = setting;
+  const { description, models: entries, fits = [{}], groupings: grouping, sim, bench } = setting;
   const groupingList = Array.isArray(grouping) ? grouping : groupings(grouping.all);
   const series: Record<string, Series> = {};
   for (const ref of sim) {
@@ -89,12 +107,16 @@ export function build(where: string, id: string, setting: Setting): Plan {
   const models: Model[] = [];
   const methods: string[] = [];
   for (const entry of entries) {
-    const part = learnerOf(entry, fit ? [fit] : [], `${where}：`);
-    const method = learnerName(part);
-    if (methods.includes(method))
-      throw new Error(`${where}：学習器 ${method} が二つある（名前は圧縮器・右辺・潜在の次元・吸収から付く）`);
-    methods.push(method);
-    for (const g of groupingList) models.push({ ...modelFrom(`${method}.${g}`, part, g), method, grouping: g });
+    for (const fit of fits) {
+      const part = learnerOf(withFit(entry, fit), fit['sim.fit'] ? [fit['sim.fit']] : [], `${where}：`);
+      const kam = part.group.compressor === 'kam';
+      if (kam && fit !== fits[0]) continue;
+      const method = fits.length > 1 && !kam && !isBase(entry, part, where) ? `${learnerName(part)}-fit-${part.data.target}-${part.train_comp ?? 'all'}` : learnerName(part);
+      if (methods.includes(method))
+        throw new Error(`${where}：学習器 ${method} が二つある（名前は圧縮器・右辺・潜在の次元・吸収と、fits が二つ以上なら基準と違う学習データから付く）`);
+      methods.push(method);
+      for (const g of groupingList) models.push({ ...modelFrom(`${method}.${g}`, part, g), method, grouping: g });
+    }
   }
   if (new Set(models.map(m => m.name)).size !== models.length) throw new Error(`${where}：モデルの名前が重なる`);
   const pairs = models.flatMap(m => Object.keys(series).map(s => ({ model: m.name, series: s })));

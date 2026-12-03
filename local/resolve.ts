@@ -76,10 +76,11 @@ export function modelSpec(model: ModelDecl): Spec {
   return { ...base, parts: groups.map(group => hashOf(partSpec(model, group))) };
 }
 
-/** 学習器のファイルの名前。中身から決める：圧縮器と右辺（同じなら 1 つ）、潜在の次元（1 でなければ）、群の状態を小文字で + につないだもの（pca-sindy.h+n、kam.h+n、ae-sindy-d5.m+h+n+a+b+c）。 */
-export function partName(group: Group): string {
+/** 学習器のファイルの名前。中身から決める：圧縮器と右辺（同じなら 1 つ）、潜在の次元（1 でなければ）、基準と違う学習データ（モデルの仕方の名前の -fit-<ネット>-<区画>。fits が二つ以上の実験だけ）、群の状態を小文字で + につないだもの（pca-sindy.h+n、kam.h+n、ae-sindy-d5.m+h+n+a+b+c、pca-sindy-fit-traub1-soma.h+n）。 */
+export function partName(group: Group, method = ''): string {
   const kind = group.compressor === group.rhs ? group.compressor : `${group.compressor}-${group.rhs}`;
-  return `${kind}${group.d === 1 ? '' : `-d${group.d}`}.${group.gates.map(gate => gate.toLowerCase()).join('+')}`;
+  const fit = /-fit-.*$/.exec(method)?.[0] ?? '';
+  return `${kind}${group.d === 1 ? '' : `-d${group.d}`}${fit}.${group.gates.map(gate => gate.toLowerCase()).join('+')}`;
 }
 
 /** 入力 1 本をモデル（ハッシュ）で区画 targets を置き換えて回す spec。surrogate が null なら元のモデル。1 細胞を順に進めるので CPU（GPU は 1 刻みの命令の往復で遅い）。 */
@@ -117,7 +118,7 @@ export function resolved(plan: Plan): Record<string, Spec> {
     return hashOf(modelSpec(model));
   };
   for (const m of plan.models) {
-    for (const group of m.config.groups) put(`${plan.id}/parts/${partName(group)}.json`, partSpec(m, group));
+    for (const group of m.config.groups) put(`${plan.id}/parts/${partName(group, m.method)}.json`, partSpec(m, group));
     put(`${plan.id}/models/${m.name}.json`, modelSpec(m));
   }
   for (const [name, s] of Object.entries(plan.series))

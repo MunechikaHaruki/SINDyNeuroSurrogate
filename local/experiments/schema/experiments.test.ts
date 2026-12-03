@@ -50,11 +50,11 @@ test('a diff is a JSON merge patch: objects merge field by field, null removes a
   expect(ude.group.rhs_params).toEqual({ epochs: 3 });
 });
 
-test("the experiment's sim.fit is laid over every learner's training current", () => {
+test("the experiment's fit is laid over every learner's training current", () => {
   const plan = build('test', 't', {
     description: 'd',
     models: [KAM, PCA],
-    'sim.fit': { input: { spec: { target: 'traub19', current_params: { duration: 1000, seed: 2 } } } },
+    fits: [{ 'sim.fit': { input: { spec: { target: 'traub19', current_params: { duration: 1000, seed: 2 } } } } }],
     groupings: ['h+n'],
     sim: [STEADY],
   });
@@ -140,4 +140,20 @@ test('a bench measures the original and every model on each of its series', () =
   expect(() =>
     build('test', 't', { description: 'd', models: [KAM], groupings: ['h+n'], sim: [STEADY], bench: missing }),
   ).toThrow();
+});
+
+test('each fit makes its own learned learner, named by its net and compartment unless it is the base, while KAM stays one', () => {
+  const plan = build('test', 't', {
+    description: 'd',
+    models: [KAM, PCA],
+    fits: [{}, { 'sim.fit': { input: { spec: { target: 'traub1' } } } }, { train_comp: 'c07' }],
+    groupings: ['h+n'],
+    sim: [STEADY],
+  });
+  expect(plan.methods).toEqual(['kam', 'pca-sindy', 'pca-sindy-fit-traub1-soma', 'pca-sindy-fit-traub19-c07']);
+  const c07 = plan.models.find(m => m.method === 'pca-sindy-fit-traub19-c07')!;
+  expect(c07.config.train_comp).toBe('c07');
+  expect(() =>
+    build('test', 't', { description: 'd', models: [PCA], fits: [{}, { train_comp: 'soma' }], groupings: ['h+n'], sim: [STEADY] }),
+  ).toThrow(/二つ/);
 });
