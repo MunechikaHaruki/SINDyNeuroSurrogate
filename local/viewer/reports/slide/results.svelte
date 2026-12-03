@@ -1,16 +1,18 @@
 <!--
   研究報告のスライド（../slide.svx）の結果の図。API（limits-by-current の h+n+c）から読んで、ビューアと同じ計算でスライド向けに描く。
-  name で図を選ぶ：vram（gpu-memory の並列数ごとの 1 細胞あたりの VRAM）、if（定常電流の i-f カーブと、電流 1 点の膜電位と発火の時刻）、coef（学習した係数の表）、space（ゲート空間の 3D）、field（(V, z) 平面の dz/dt の左右）。
+  name で図を選ぶ：vram（gpu-memory の並列数ごとの 1 細胞あたりの VRAM）、if（定常電流の i-f カーブと、電流 1 点の膜電位と発火の時刻と、過分極から脱分極への切り替え）、
+  tests（テスト電流の Kistler の揺らぐ電流と準周期の電流への応答）、net（limits-by-net の細胞の形を変えた応答）、coef（学習した係数の表）、space（ゲート空間の 3D）、field（(V, z) 平面の dz/dt の左右）。
   図は小さい幅で描いて SVG ごと引き伸ばすので、文字もスライドの幅に合わせて大きくなる。
 -->
 <script lang="ts">
   import * as Plot from '@observablehq/plot';
+  import type { Snippet } from 'svelte';
   import type { Attachment } from 'svelte/attachments';
   import type { BenchReply } from '../../../../shared/api/bench.ts';
   import type { InputsReply } from '../../../../shared/api/inputs.ts';
   import type { GateSpace, ModelReply, RhsField } from '../../../../shared/api/model.ts';
   import { ask } from '../../lib/app/api.ts';
-  import { lineChart, responseChart, spikeRowChart, type SpikeMark } from '../../lib/draw/charts.ts';
+  import { lineChart, responseChart, spikeRowChart, stimulusChart, type SpikeMark } from '../../lib/draw/charts.ts';
   import { PALETTE, SERIES } from '../../lib/draw/palette.ts';
   import { axis, PLOT_BASE, type Size } from '../../lib/draw/plot.ts';
   import { math } from '../../lib/draw/tex.ts';
@@ -19,8 +21,10 @@
   import { coefficientColor } from '../../runs/model/learned.svelte';
   import { coefficientTables, flatRows, gridEdges, symmetricLimit } from '../../runs/model/learned.ts';
   import Space3d from '../../runs/model/space3d.svelte';
+  import Cell from './cell.svelte';
 
-  let { name }: { name: 'vram' | 'if' | 'coef' | 'space' | 'field' } = $props();
+  /** children は図に添える文（if だけが i-f カーブの下に置く）。 */
+  let { name, children }: { name: 'vram' | 'if' | 'tests' | 'net' | 'coef' | 'space' | 'field'; children?: Snippet } = $props();
 
   /** 図にする実験とモデルと入力。 */
   const EXPERIMENT = 'limits-by-current';
@@ -31,11 +35,32 @@
   /** 列の名前 → スライドでの呼び名。 */
   const LABELS: Record<string, string> = { 'kam.h+n+c': 'KAM', 'pca-sindy.h+n+c': 'PCA + SINDy' };
 
+  /** 定常電流のページに添える、Kepler 1992 の図5 の過分極から脱分極への切り替え。 */
+  const SWITCH = 'traub19.soma-switch.after=5.before=-6.67.duration=70.hold=10.silence_duration=10-in.soma-sub.soma';
+  /** テスト電流：Kistler 1997 の揺らぐ電流（σ の掃引の点 KISTLER_SIGMA）と、Kepler 1992 の図8 の準周期の電流。 */
+  const KISTLER = 'traub19.soma-kistler.duration=2000.mean=0.seed=0.silence_duration=10-in.soma-sub.soma';
+  const KISTLER_SIGMA = 20;
+  const QUASI = 'traub19.soma-quasi.amplitude=5.duration=520.mean=5.period=80.silence_duration=10-in.soma-sub.soma';
+  /** 2000 ms の揺らぐ電流のうち、膜電位を描く範囲 [ms]（Γ は全区間の値）。 */
+  const KISTLER_WINDOW: [number, number] = [0, 520];
+
+  /** 細胞の形を変える実験と、見せる 4 つの形（入力、使った区画、置き換えた区画、呼び名）。電流はどれも Kistler の σ=20。 */
+  const NET = 'limits-by-net';
+  const NET_KISTLER = 'kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10';
+  const NA_DR = ['c05', 'c07', 'soma', 'c09', 'c11'];
+  const SHAPES = [
+    { input: `traub19.soma-${NET_KISTLER}-in.soma-sub.soma`, used: ['soma'], replaced: ['soma'], title: 'soma だけ' },
+    { input: `traub19.c07-${NET_KISTLER}-in.c07-sub.c07`, used: ['c07'], replaced: ['c07'], title: '樹状突起 c07 だけ' },
+    { input: `traub19.c05+c06+c07+soma+c09+c10+c11-${NET_KISTLER}-in.soma-sub.c05+c07+soma+c09+c11`, used: ['c05', 'c06', 'c07', 'soma', 'c09', 'c10', 'c11'], replaced: NA_DR, title: 'soma を挟む 7 区画' },
+    { input: `traub19-${NET_KISTLER}-in.soma-sub.c05+c07+soma+c09+c11`, used: undefined, replaced: NA_DR, title: '19 区画全部' },
+  ];
+
   /** GPU の実測の実験。 */
   const GPU = 'gpu-memory';
 
   let bench = $state.raw<BenchReply | string>();
-  let inputs = $state.raw<InputsReply | string>();
+  /** name の図が読む入力の答え（頼んだ順）。 */
+  let inputs = $state.raw<InputsReply[] | string>();
   let model = $state.raw<ModelReply | string>();
   $effect(() => {
     if (name === 'vram') {
@@ -43,8 +68,8 @@
         r => (bench = r),
         e => (bench = String(e)),
       );
-    } else if (name === 'if') {
-      ask('inputs', { experiment: EXPERIMENT, input: STEADY, models: Object.keys(LABELS) }).then(
+    } else if (name === 'if' || name === 'tests' || name === 'net') {
+      Promise.all(inputRequests(name)).then(
         r => (inputs = r),
         e => (inputs = String(e)),
       );
@@ -55,6 +80,43 @@
       );
     }
   });
+
+  /** 図 name が読む入力を頼む（答えは頼んだ順に並ぶ）。 */
+  function inputRequests(name: 'if' | 'tests' | 'net'): Promise<InputsReply>[] {
+    const models = Object.keys(LABELS);
+    const out = [];
+    if (name === 'if') {
+      out.push(ask('inputs', { experiment: EXPERIMENT, input: STEADY, models }));
+      out.push(ask('inputs', { experiment: EXPERIMENT, input: SWITCH, models }));
+    } else if (name === 'tests') {
+      out.push(ask('inputs', { experiment: EXPERIMENT, input: KISTLER, models, window: KISTLER_WINDOW }));
+      out.push(ask('inputs', { experiment: EXPERIMENT, input: QUASI, models }));
+    } else {
+      for (const shape of SHAPES) out.push(ask('inputs', { experiment: NET, input: shape.input, models, window: KISTLER_WINDOW }));
+    }
+    return out;
+  }
+
+  /** 線を描く時間の範囲：頼んだ範囲があればそれ、無ければ全区間。 */
+  function shownWindow(r: InputsReply, window?: [number, number]): [number, number] {
+    return window ?? [0, r.input.duration];
+  }
+
+  /** 掃引の点 k の注入電流（上段。横軸は下段の膜電位と揃える）。 */
+  function currentChart(size: Size, r: InputsReply, k: number, window?: [number, number]): Element {
+    const traces = [{ label: '注入電流', points: r.points[k].current }];
+    return stimulusChart(size, { traces, xDomain: shownWindow(r, window), yLabel: 'I (μA/cm²)', height: size.height });
+  }
+
+  /** 掃引の点 k の、列ごとの Γ をキャプション用に並べる（Γ が出ない列は —）。 */
+  function gammaText(r: InputsReply, k: number): string {
+    const parts = [];
+    for (const c of r.columns) {
+      const gamma = r.crossings[c.model]?.[k]?.gamma;
+      parts.push(`${LABELS[c.model] ?? c.model} ${gamma ? gamma.value.toFixed(2) : '—'}`);
+    }
+    return `Γ：${parts.join('、')}`;
+  }
 
   /** 図を幅 width・高さ height で描き、SVG を引き伸ばして置く（文字も同じ比で大きくなる）。 */
   function fitted(make: (size: Size) => Element, width: number, height: number): Attachment<HTMLElement> {
@@ -100,10 +162,10 @@
   }
 
   /** 掃引の点 SHOWN_CURRENT の、元のモデルと列の膜電位を重ねた線（元は実線、列は破線。色は i-f カーブと同じ順）。 */
-  function voltageChart(size: Size, r: InputsReply, k: number, labels: string[]): Element {
+  function voltageChart(size: Size, r: InputsReply, k: number, labels: string[], window?: [number, number]): Element {
     const traces = [];
     for (const v of r.points[k].voltages) traces.push({ label: v.model ?? '元のモデル', points: v.points, dashed: v.model !== null });
-    return responseChart(size, { traces, labels, xDomain: [0, r.input.duration], xLabel: '時間 (ms)', yLabel: 'V (mV)' });
+    return responseChart(size, { traces, labels, xDomain: shownWindow(r, window), xLabel: '時間 (ms)', yLabel: 'V (mV)' });
   }
 
   /** 掃引の点 k の、元のモデルと列の発火の時刻の帯。 */
@@ -225,13 +287,11 @@
   {:else}
     <p>（図を読んでいる）</p>
   {/if}
-{:else if name === 'if'}
+{:else if name === 'if' || name === 'tests' || name === 'net'}
   {#if typeof inputs === 'string'}
     <p>（図を読めない：{inputs}）</p>
   {:else if inputs}
-    {@const r = inputs}
-    {@const k = r.input.values.indexOf(SHOWN_CURRENT)}
-    {@const labels = ['元のモデル', ...r.columns.map(c => c.model)]}
+    {@const labels = ['元のモデル', ...inputs[0].columns.map(c => c.model)]}
     <div style="display: flex; gap: 2cqw; justify-content: center; font-size: 1.6cqw;">
       {#each labels as label, i (label)}
         <span style="display: inline-flex; align-items: center; gap: 0.5cqw;">
@@ -240,15 +300,59 @@
         </span>
       {/each}
     </div>
-    <!-- 左の膜電位と右の i-f カーブを同じ縮尺で描くため、列の幅を描く幅に比例させる -->
-    <div style="display: grid; grid-template-columns: 420fr 320fr; gap: 2cqw; font-size: 1.6cqw; text-align: center; align-items: start;">
-      <div>
-        <div {@attach fitted(size => spikeChart(size, r, k, labels), 420, 34)}></div>
-        <div {@attach fitted(size => voltageChart(size, r, k, labels), 420, 140)}></div>
-        {SHOWN_CURRENT} {r.input.unit} の発火の時刻と膜電位
+    {#if name === 'if'}
+      {@const r = inputs[0]}
+      {@const s = inputs[1]}
+      {@const k = r.input.values.indexOf(SHOWN_CURRENT)}
+      <!-- 左の膜電位と右の図を同じ縮尺で描くため、列の幅を描く幅に比例させる -->
+      <div style="display: grid; grid-template-columns: 420fr 320fr; gap: 2cqw; font-size: 1.6cqw; text-align: center; align-items: start;">
+        <div>
+          <div {@attach fitted(size => spikeChart(size, r, k, labels), 420, 34)}></div>
+          <div {@attach fitted(size => voltageChart(size, r, k, labels), 420, 110)}></div>
+          {SHOWN_CURRENT} μA/cm² の発火の時刻と膜電位
+          <div {@attach fitted(size => currentChart(size, s, 0), 420, 50)}></div>
+          <div {@attach fitted(size => voltageChart(size, s, 0, labels), 420, 80)}></div>
+          過分極から脱分極への切り替え
+        </div>
+        <div>
+          <div {@attach fitted(size => rateChart(size, r), 320, 190)}></div>
+          定常電流の強さと発火の頻度
+          <div style="text-align: left; font-size: 1.15em;">{@render children?.()}</div>
+        </div>
       </div>
-      <div><div {@attach fitted(size => rateChart(size, r), 320, 170)}></div>定常電流の強さと発火の頻度</div>
-    </div>
+    {:else if name === 'tests'}
+      {@const shown = [
+        { r: inputs[0], k: inputs[0].input.values.indexOf(KISTLER_SIGMA), window: KISTLER_WINDOW, title: `Kistler の揺らぐ電流（σ = ${KISTLER_SIGMA}、最初の ${KISTLER_WINDOW[1]} ms）` },
+        { r: inputs[1], k: 0, window: undefined, title: '準周期の電流' },
+      ]}
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2cqw; font-size: 1.6cqw; text-align: center; align-items: start;">
+        {#each shown as c (c.title)}
+          <div>
+            <div {@attach fitted(size => currentChart(size, c.r, c.k, c.window), 360, 60)}></div>
+            <div {@attach fitted(size => voltageChart(size, c.r, c.k, labels, c.window), 360, 170)}></div>
+            {c.title}<br />{gammaText(c.r, c.k)}{c.window ? '（2000 ms 全体）' : ''}
+          </div>
+        {/each}
+      </div>
+    {:else}
+      {@const first = inputs[0]}
+      <div style="width: 50%; margin: 0 auto; font-size: 1.4cqw; text-align: center;">
+        <div {@attach fitted(size => currentChart(size, first, 0, KISTLER_WINDOW), 360, 50)}></div>
+        どの形にも入れる電流（Kistler の揺らぐ電流 σ = 20、最初の {KISTLER_WINDOW[1]} ms）
+      </div>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; column-gap: 3cqw; row-gap: 1cqw; font-size: 1.4cqw; text-align: center; align-items: start;">
+        {#each SHAPES as shape, i (shape.input)}
+          {@const r = inputs[i]}
+          <div>
+            <div {@attach fitted(size => voltageChart(size, r, 0, labels, KISTLER_WINDOW), 360, 75)}></div>
+            <div style="display: flex; align-items: center; justify-content: center; gap: 1cqw;">
+              <div style="flex: none; width: 16cqw;"><Cell used={shape.used} replaced={shape.replaced} /></div>
+              <span style="text-align: left;">{shape.title}<br />{gammaText(r, 0)}</span>
+            </div>
+          </div>
+        {/each}
+      </div>
+    {/if}
   {:else}
     <p>（図を読んでいる）</p>
   {/if}

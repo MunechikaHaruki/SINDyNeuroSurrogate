@@ -151,17 +151,36 @@ $$
 
 ---
 
-## 精度と妥当性
+## テスト電流を与えた場合
 
 <div style="position: absolute; top: 2.5cqw; right: 5cqw; width: 30cqw; font-size: 0.6em; text-align: center;">
 <Cell used={['soma']} replaced={['soma']} />
 <span style="white-space: nowrap;">Traub 19 区画から soma だけ抜き出して置き換え</span>
 </div>
 
-<Results name="if" />
+<Results name="tests" />
+
+---
+
+## 定常電流を与えた場合
+
+<div style="position: absolute; top: 2.5cqw; right: 5cqw; width: 30cqw; font-size: 0.6em; text-align: center;">
+<Cell used={['soma']} replaced={['soma']} />
+<span style="white-space: nowrap;">Traub 19 区画から soma だけ抜き出して置き換え</span>
+</div>
+
+<Results name="if">
 
 - 頻度：PCA + SINDy は元のモデルにほぼ重なり、KAM は強い電流で多すぎる
 - 時刻：どちらも 1 発ごとに少しずつずれて流れる
+
+</Results>
+
+---
+
+## 細胞の形を変えた場合
+
+<Results name="net" />
 
 ---
 
