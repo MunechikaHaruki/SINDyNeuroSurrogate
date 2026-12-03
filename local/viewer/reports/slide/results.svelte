@@ -1,6 +1,6 @@
 <!--
   研究報告のスライド（../slide.svx）の結果の図。API（limits-by-current の h+n+c）から読んで、ビューアと同じ計算でスライド向けに描く。
-  name で図を選ぶ：vram（gpu-memory の並列数ごとの 1 細胞あたりの VRAM）、if（定常電流の i-f カーブと、電流 1 点の膜電位と発火の時刻と、過分極から脱分極への切り替え）、
+  name で図を選ぶ：vram（gpu-memory の並列数ごとの 1 細胞あたりの VRAM）、if（過分極から脱分極への切り替えと、定常電流の電流 1 点の膜電位と i-f カーブ）、
   tests（テスト電流の Kistler の揺らぐ電流と準周期の電流への応答）、net（limits-by-net の細胞の形を変えた応答）、coef（学習した係数の表）、space（ゲート空間の 3D）、field（(V, z) 平面の dz/dt の左右）。
   図は小さい幅で描いて SVG ごと引き伸ばすので、文字もスライドの幅に合わせて大きくなる。
 -->
@@ -12,7 +12,7 @@
   import type { InputsReply } from '../../../../shared/api/inputs.ts';
   import type { GateSpace, ModelReply, RhsField } from '../../../../shared/api/model.ts';
   import { ask } from '../../lib/app/api.ts';
-  import { lineChart, responseChart, spikeRowChart, stimulusChart, type SpikeMark } from '../../lib/draw/charts.ts';
+  import { lineChart, responseChart, stimulusChart } from '../../lib/draw/charts.ts';
   import { PALETTE, SERIES } from '../../lib/draw/palette.ts';
   import { axis, PLOT_BASE, type Size } from '../../lib/draw/plot.ts';
   import { math } from '../../lib/draw/tex.ts';
@@ -23,7 +23,7 @@
   import Space3d from '../../runs/model/space3d.svelte';
   import Cell from './cell.svelte';
 
-  /** children は図に添える文（if だけが i-f カーブの下に置く）。 */
+  /** children は図に添える文（if だけが切り替えの図の下に置く）。 */
   let { name, children }: { name: 'vram' | 'if' | 'tests' | 'net' | 'coef' | 'space' | 'field'; children?: Snippet } = $props();
 
   /** 図にする実験とモデルと入力。 */
@@ -35,8 +35,11 @@
   /** 列の名前 → スライドでの呼び名。 */
   const LABELS: Record<string, string> = { 'kam.h+n+c': 'KAM', 'pca-sindy.h+n+c': 'PCA + SINDy' };
 
-  /** 定常電流のページに添える、Kepler 1992 の図5 の過分極から脱分極への切り替え。 */
+  /** 定常電流の膜電位を描く範囲 [ms]（1 発ごとのずれが見えればよい）。 */
+  const STEADY_WINDOW: [number, number] = [0, 100];
+  /** 定常電流のページに添える、Kepler 1992 の図5 の過分極から脱分極への切り替えと、描く範囲 [ms]。 */
   const SWITCH = 'traub19.soma-switch.after=5.before=-6.67.duration=70.hold=10.silence_duration=10-in.soma-sub.soma';
+  const SWITCH_WINDOW: [number, number] = [10, 45];
   /** テスト電流：Kistler 1997 の揺らぐ電流（σ の掃引の点 KISTLER_SIGMA）と、Kepler 1992 の図8 の準周期の電流。 */
   const KISTLER = 'traub19.soma-kistler.duration=2000.mean=0.seed=0.silence_duration=10-in.soma-sub.soma';
   const KISTLER_SIGMA = 20;
@@ -87,7 +90,7 @@
     const out = [];
     if (name === 'if') {
       out.push(ask('inputs', { experiment: EXPERIMENT, input: STEADY, models }));
-      out.push(ask('inputs', { experiment: EXPERIMENT, input: SWITCH, models }));
+      out.push(ask('inputs', { experiment: EXPERIMENT, input: SWITCH, models, window: SWITCH_WINDOW }));
     } else if (name === 'tests') {
       out.push(ask('inputs', { experiment: EXPERIMENT, input: KISTLER, models, window: KISTLER_WINDOW }));
       out.push(ask('inputs', { experiment: EXPERIMENT, input: QUASI, models }));
@@ -166,15 +169,6 @@
     const traces = [];
     for (const v of r.points[k].voltages) traces.push({ label: v.model ?? '元のモデル', points: v.points, dashed: v.model !== null });
     return responseChart(size, { traces, labels, xDomain: shownWindow(r, window), xLabel: '時間 (ms)', yLabel: 'V (mV)' });
-  }
-
-  /** 掃引の点 k の、元のモデルと列の発火の時刻の帯。 */
-  function spikeChart(size: Size, r: InputsReply, k: number, labels: string[]): Element {
-    const spikes: SpikeMark[] = [];
-    const trains = [{ label: '元のモデル', times: r.spikes.original[k].times }];
-    for (const c of r.columns) trains.push({ label: c.model, times: r.spikes.columns[c.model]?.[k]?.times ?? [] });
-    for (const t of trains) for (let i = 0; i < t.times.length; i++) spikes.push({ label: t.label, index: i, t: t.times[i] });
-    return spikeRowChart(size, { spikes, labels, xDomain: [0, r.input.duration] });
   }
 
   /** 棒の下に置く、モデルの短い呼び名。 */
@@ -304,20 +298,19 @@
       {@const r = inputs[0]}
       {@const s = inputs[1]}
       {@const k = r.input.values.indexOf(SHOWN_CURRENT)}
-      <!-- 左の膜電位と右の図を同じ縮尺で描くため、列の幅を描く幅に比例させる -->
-      <div style="display: grid; grid-template-columns: 420fr 320fr; gap: 2cqw; font-size: 1.6cqw; text-align: center; align-items: start;">
+      <!-- 左は切り替えの立ち上がり、右は定常電流の続く発火。左右とも同じ幅で描き、同じ縮尺にする -->
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 3cqw; font-size: 1.6cqw; text-align: center; align-items: start;">
         <div>
-          <div {@attach fitted(size => spikeChart(size, r, k, labels), 420, 34)}></div>
-          <div {@attach fitted(size => voltageChart(size, r, k, labels), 420, 110)}></div>
-          {SHOWN_CURRENT} μA/cm² の発火の時刻と膜電位
-          <div {@attach fitted(size => currentChart(size, s, 0), 420, 50)}></div>
-          <div {@attach fitted(size => voltageChart(size, s, 0, labels), 420, 80)}></div>
+          <div {@attach fitted(size => currentChart(size, s, 0, SWITCH_WINDOW), 360, 65)}></div>
+          <div {@attach fitted(size => voltageChart(size, s, 0, labels, SWITCH_WINDOW), 360, 165)}></div>
           過分極から脱分極への切り替え
+          <div style="text-align: left; font-size: 1.15em;">{@render children?.()}</div>
         </div>
         <div>
-          <div {@attach fitted(size => rateChart(size, r), 320, 190)}></div>
+          <div {@attach fitted(size => voltageChart(size, r, k, labels, STEADY_WINDOW), 360, 110)}></div>
+          {SHOWN_CURRENT} μA/cm² の定常電流での膜電位
+          <div {@attach fitted(size => rateChart(size, r), 360, 140)}></div>
           定常電流の強さと発火の頻度
-          <div style="text-align: left; font-size: 1.15em;">{@render children?.()}</div>
         </div>
       </div>
     {:else if name === 'tests'}
