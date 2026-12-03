@@ -6,6 +6,7 @@
 <script lang="ts">
   import * as Plot from '@observablehq/plot';
   import { GATES, LENGTH, response, type ResponseSample } from './response.ts';
+  import { rates } from '../materials/prior-work/traub.ts';
   /** ref/ の図のファイル名 → URL（無いファイルは載らない）。 */
   const files = import.meta.glob('./ref/*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 
@@ -20,6 +21,7 @@
     ],
     neuron: [{ file: 'pyramidal.png', caption: 'モルモットの CA3 錐体細胞（NeuroMorpho.Org）', height: 15 }],
     compartments: [{ file: 'traub_comp.png', caption: '19 区画のモデル（Traub et al. 1991）', height: 9 }],
+    rate: [],
   };
 
   let { name }: { name: keyof typeof FIGURES } = $props();
@@ -74,6 +76,45 @@
       node.append(svg);
     });
   }
+
+  /** レート関数の図の電位の範囲 [mV] と刻み。 */
+  const RATE_DOMAIN: [number, number] = [-80, 40];
+  const RATE_STEP = 0.5;
+
+  /** h の開くレート α_h(V) と閉じるレート β_h(V)（Traub et al. 1991。研究コードの traub.json の値）を電位に対して描く小さい図。 */
+  function rateFigure(node: HTMLElement): void {
+    const samples: { v: number; alpha: number; beta: number }[] = [];
+    for (let v = RATE_DOMAIN[0]; v <= RATE_DOMAIN[1]; v += RATE_STEP) {
+      const h = rates(v).h;
+      samples.push({ v, alpha: h.alpha, beta: h.beta });
+    }
+    const last = samples[samples.length - 1]!;
+    const first = samples[0]!;
+    const svg = Plot.plot({
+      width: PLOT_WIDTH,
+      height: 270,
+      marginLeft: 90,
+      marginRight: 60,
+      marginTop: 20,
+      marginBottom: 80,
+      style: { fontSize: `${FONT}px`, background: 'transparent' },
+      x: { domain: RATE_DOMAIN, label: 'V (mV)', labelAnchor: 'center', labelArrow: 'none', labelOffset: 68, ticks: [-60, 0], tickSize: 0, tickPadding: 12 },
+      y: { domain: [0, 4.2], label: 'ms⁻¹', labelAnchor: 'center', labelArrow: 'none', ticks: [0, 2, 4], tickFormat: 'd', tickSize: 0, tickPadding: 12 },
+      marks: [
+        Plot.line(samples, { x: 'v', y: 'alpha', stroke: 'black', strokeWidth: 2.5 }),
+        Plot.line(samples, { x: 'v', y: 'beta', stroke: 'black', strokeWidth: 2.5, strokeDasharray: '8 6' }),
+        Plot.text([first], { x: 'v', y: 'alpha', text: () => 'α', dx: 0, dy: -24, textAnchor: 'start' }),
+        Plot.text([last], { x: 'v', y: 'beta', text: () => 'β', dx: 14, textAnchor: 'start' }),
+      ],
+    });
+    svg.setAttribute('viewBox', `0 0 ${svg.getAttribute('width')} ${svg.getAttribute('height')}`);
+    svg.removeAttribute('width');
+    svg.removeAttribute('height');
+    svg.style.width = '100%';
+    svg.style.height = 'auto';
+    svg.style.display = 'block';
+    node.append(svg);
+  }
 </script>
 
 <div style="display: flex; justify-content: center; align-items: center; gap: 4cqw;">
@@ -95,5 +136,8 @@
       <div style="width: 34cqw;" {@attach traubResponse}></div>
       <figcaption style="font-size: 1.6cqw; text-align: center;">左のニューロンのシミュレーション</figcaption>
     </figure>
+  {/if}
+  {#if name === 'rate'}
+    <div style="width: 19cqw;" {@attach rateFigure}></div>
   {/if}
 </div>

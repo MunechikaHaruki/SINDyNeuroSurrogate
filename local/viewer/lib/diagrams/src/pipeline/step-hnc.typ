@@ -1,4 +1,4 @@
-// 代理モデルの 1 刻み（スライド用）。色は 黒＝Traub の式のまま、青＝圧縮した変数 z、赤＝学習するモデル（SINDy と PCA）。h, n, c を PCA で 1 本の z にまとめ、dz/dt は SINDy（ODE そのものを学習）、h, n, c は PCA の逆向き（復元）で戻す。
+// 代理モデルの 1 刻み（スライド用）。色は 黒＝Traub の式のまま、青＝圧縮するゲート h, n, c とまとめた z、赤＝学習するモデル（SINDy と PCA）。h, n, c を PCA で 1 本の z にまとめ、dz/dt は SINDy（ODE そのものを学習）、h, n, c は PCA の逆向き（復元）で戻す。
 // V と残りの状態 x は Traub の式のまま。step.typ（NEURO2026 の AE 版）を、今の h+n+c・PCA の形に直したもの。
 #import "@preview/fletcher:0.5.8" as fletcher: diagram, edge, node
 #import "../parts/style.typ": style
@@ -7,6 +7,8 @@
 
 #let red = rgb("#d62728")
 #let blue = rgb("#1f6fd1")
+// 圧縮するゲート h, n, c（青。z と同じ色で、まとめる前と後をつなぐ）
+#let hnc = text(fill: blue, $h, n, c$)
 
 #let block(pos, body, name, ..args) = node(
   pos,
@@ -48,13 +50,13 @@
   ),
   block(
     (3, 3),
-    [復元（PCA） \ #text(size: 12pt)[$z -> h, n, c$]],
+    [復元（PCA） \ #text(size: 12pt)[$z -> #hnc$]],
     <dec>,
     stroke: 1pt + red,
     shape: fletcher.shapes.trapezium.with(dir: left, angle: 25deg),
     height: 14mm,
   ),
-  block((5, 2), $display(C (d V) / (d t) = -I_"ion" (V, h, n, c, x) + I_"inj")$, <dv>),
+  block((5, 2), $display(C (d V) / (d t) = -I_"ion" (V, #hnc, x) + I_"inj")$, <dv>),
   block((5, 4), $display((d x) / (d t) = alpha_x (V)(1 - x) - beta_x (V) x)$, <dx>),
   block(
     (7, 2),
@@ -77,7 +79,7 @@
     (5, 3),
     <dv>,
     "-|>",
-    label: $h, n, c$,
+    label: hnc,
     label-side: right,
     label-pos: 0.3,
   ),
@@ -90,5 +92,5 @@
   edge((7, 2), <vout>, "-|>", snap-to: (<ode>, auto)),
   edge((7, 4), <xout>, "-|>", snap-to: (<ode>, auto)),
   ),
-  text(size: 13pt)[黒：Traub の式のまま　#text(fill: blue)[青：圧縮した変数]　#text(fill: red)[赤：学習するモデル]],
+  text(size: 13pt)[黒：Traub の式のまま　#text(fill: blue)[青：圧縮するゲート $h, n, c$ と、まとめた $z$]　#text(fill: red)[赤：学習するモデル]],
 ))
