@@ -162,20 +162,32 @@
       width,
       height,
       marginTop: 10,
-      x: { domain: [v[0], v[v.length - 1]], ...axis('膜電位 V (mV)') },
-      y: { domain: [entry.z[0], entry.z[entry.z.length - 1]], ...axis('z') },
+      // 等高線は 0 の領域を閉じた多角形で描くので、格子の外枠に沿った辺も引く。表示を 1 マス内側に絞り、その辺を枠の外へ出す
+      x: { domain: [v[1], v[v.length - 2]], ...axis('膜電位 V (mV)') },
+      y: { domain: [entry.z[1], entry.z[entry.z.length - 2]], ...axis('z') },
       color: { type: 'linear', scheme: 'rdbu', domain: [-limit, limit], clamp: true },
       marks: [
-        Plot.raster(shown, { ...grid, fill: Plot.identity, imageRendering: 'pixelated' }),
+        Plot.raster(shown, { ...grid, fill: Plot.identity, imageRendering: 'pixelated', clip: true }),
         Plot.contour(shown, { ...grid, thresholds: [0], stroke: PALETTE.ink, strokeWidth: 2, fill: 'none', clip: true }),
       ],
     });
   }
 
-  /** 左右で共有する色の凡例を 1 つ。 */
-  function fieldLegend(entry: RhsField['latents'][number]): Element {
+  /** 左右で共有する色の凡例を 1 つ、図の右に縦に置く（高さと上下の余白はヒートマップと同じ）。 */
+  function fieldLegend({ width, height }: Size, entry: RhsField['latents'][number]): Element {
     const limit = fieldLimit(entry);
-    return Plot.legend({ color: { type: 'linear', scheme: 'rdbu', domain: [-limit, limit] }, label: 'dz/dt', width: 240, style: { background: 'transparent' } }) as Element;
+    return Plot.plot({
+      ...PLOT_BASE,
+      width,
+      height,
+      marginTop: 10,
+      marginLeft: 0,
+      marginRight: 40,
+      x: { axis: null, domain: [0, 1] },
+      y: { domain: [-limit, limit], axis: 'right', label: 'dz/dt', labelAnchor: 'center', labelArrow: 'none' },
+      color: { type: 'linear', scheme: 'rdbu', domain: [-limit, limit] },
+      marks: [Plot.raster({ x1: 0, x2: 1, y1: -limit, y2: limit, width: 1, height: 100, fill: (_x: number, y: number) => y })],
+    });
   }
 </script>
 
@@ -249,10 +261,10 @@
   {:else if name === 'field' && r.field}
     {@const field = r.field}
     {#each field.latents as entry (entry.latent)}
-      <div style="width: 30%; margin: 0 auto;" {@attach fitted(() => fieldLegend(entry), 240, 0)}></div>
-      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 4cqw; width: 80%; margin: 0 auto; font-size: 1.6cqw; text-align: center;">
-        <div><div {@attach fitted(size => fieldPanel(size, field.V, entry, 'learned'), 300, 150)}></div>SINDy が当てた {@html math('dz/dt')}</div>
-        <div><div {@attach fitted(size => fieldPanel(size, field.V, entry, 'original'), 300, 150)}></div>元のゲートの式を軸へ射影した {@html math('dz/dt')}</div>
+      <div style="display: grid; grid-template-columns: 250fr 250fr 45fr; gap: 1.5cqw; width: 100%; margin: 0 auto; font-size: 1.9cqw; text-align: center; align-items: start;">
+        <div><div {@attach fitted(size => fieldPanel(size, field.V, entry, 'learned'), 250, 190)}></div>SINDy が当てた {@html math('dz/dt')}</div>
+        <div><div {@attach fitted(size => fieldPanel(size, field.V, entry, 'original'), 250, 190)}></div>元のゲートの式を軸へ射影した {@html math('dz/dt')}</div>
+        <div {@attach fitted(size => fieldLegend(size, entry), 45, 190)}></div>
       </div>
     {/each}
   {/if}

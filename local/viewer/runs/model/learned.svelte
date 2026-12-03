@@ -128,11 +128,12 @@
       width: Math.max(280, width),
       height,
       ariaLabel: `膜電位と ${entry.latent} の平面の${source === 'learned' ? '学習器の' : '元のモデルの'}右辺`,
-      x: { domain: [v[0], v[v.length - 1]], ...axis('膜電位 V (mV)') },
-      y: { domain: [entry.z[0], entry.z[entry.z.length - 1]], label: entry.latent, labelArrow: 'none' },
+      // 等高線は 0 の領域を閉じた多角形で描くので、格子の外枠に沿った辺も引く。表示を 1 マス内側に絞り、その辺を枠の外へ出す
+      x: { domain: [v[1], v[v.length - 2]], ...axis('膜電位 V (mV)') },
+      y: { domain: [entry.z[1], entry.z[entry.z.length - 2]], label: entry.latent, labelArrow: 'none' },
       color: { type: 'linear', scheme: 'rdbu', domain: [-limit, limit], clamp: true, legend: true, label },
       marks: [
-        Plot.raster(shown, { ...grid, fill: Plot.identity, imageRendering: 'pixelated' }),
+        Plot.raster(shown, { ...grid, fill: Plot.identity, imageRendering: 'pixelated', clip: true }),
         // それぞれの図に、自分の色が 0 になる線だけを引く
         Plot.contour(shown, { ...grid, thresholds: [0], stroke: PALETTE.ink, strokeWidth: 2, fill: 'none', clip: true }),
       ],
