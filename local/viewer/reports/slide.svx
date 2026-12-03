@@ -224,7 +224,8 @@ $$
 
 <Results name="field" />
 
-- 右は $\textcolor{#1f6fd1}{z}$ 1 本で望める最良の動きで、左の SINDy とほぼ同じ
+右図の(V,z)の値は、zを復号し、ゲートのODEを計算することで得られた速度ベクトル(m',h',c')を再びPCAで圧縮したもの
+(Galerkin射影)
 
 ---
 

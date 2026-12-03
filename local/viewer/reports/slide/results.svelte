@@ -407,8 +407,8 @@
     {@const field = r.field}
     {#each field.latents as entry (entry.latent)}
       <div style="display: grid; grid-template-columns: 250fr 250fr 45fr; gap: 1.5cqw; width: 100%; margin: 0 auto; font-size: 1.9cqw; text-align: center; align-items: start;">
-        <div><div {@attach fitted(size => fieldPanel(size, field.V, entry, 'learned'), 250, 190)}></div>SINDy が当てた {@html math('dz/dt')}</div>
-        <div><div {@attach fitted(size => fieldPanel(size, field.V, entry, 'original'), 250, 190)}></div>元のゲートの式を軸へ射影した {@html math('dz/dt')}</div>
+        <div><div {@attach fitted(size => fieldPanel(size, field.V, entry, 'learned'), 250, 190)}></div>学習した {@html math('dz/dt')}</div>
+        <div><div {@attach fitted(size => fieldPanel(size, field.V, entry, 'original'), 250, 190)}></div>元の式から出した {@html math('dz/dt')}</div>
         <div {@attach fitted(size => fieldLegend(size, entry), 45, 190)}></div>
       </div>
     {/each}
