@@ -38,7 +38,7 @@
     name: <xin>,
   ),
 
-  node((5, -0.75), text(fill: red, size: 13pt)[ODE そのものを学習（SINDy）]),
+  node((5, 0.8), text(fill: red, size: 13pt)[ODE そのものを学習（SINDy）]),
   block(
     (5, 0),
     $display((d z) / (d t) = sum_k xi_k thin theta_k (V, z))$,
