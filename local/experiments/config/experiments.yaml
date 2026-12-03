@@ -31,7 +31,7 @@ experiments:
   limits-by-net:
     description: "h+n+c の KAM と、PCA と SINDy の代理モデルの限界を、細胞の形を変えて見る。電流は Kistler 1997 の揺らぐ電流 1 本で固定し、19 区画から soma だけ、soma の隣の樹状突起（c07 か c09）だけ、soma とその隣の 2 区画、Na と DR を持つ区画を含む 7 区画（c05 から c11）を抜き出したものと、19 区画全部で、Na と DR を持つ区画を全部置き換える。"
     models: [*kam, *pca]
-    groupings: [h+n+c]
+    groupings: [h+n+c, h+n]
     sim: &by-net
       - input: { spec: { <<: &kistler-20 { target: traub19, current_type: random&kistler, current_params: { duration: 2000, mean: 0, seed: 0, sigma: 20 } }, comps: [soma] } }
       - { input: { spec: { <<: *kistler-20, comps: [c07], stim: c07 } }, model: { replace_targets: [c07] } }

@@ -329,19 +329,18 @@
       </div>
     {:else}
       {@const first = inputs[0]}
-      <div style="width: 50%; margin: 0 auto; font-size: 1.4cqw; text-align: center;">
-        <div {@attach fitted(size => currentChart(size, first, 0, KISTLER_WINDOW), 360, 50)}></div>
-        どの形にも入れる電流（Kistler の揺らぐ電流 σ = 20、最初の {KISTLER_WINDOW[1]} ms）
+      <!-- どの形にも同じ電流を入れるので、電流はほかのページの区画の図と同じ右上に 1 本だけ置く -->
+      <div style="position: absolute; top: 1.5cqw; right: 5cqw; width: 30cqw; font-size: 1.1cqw; text-align: center;">
+        <div {@attach fitted(size => currentChart(size, first, 0, KISTLER_WINDOW), 360, 60)}></div>
+        <span style="white-space: nowrap;">どの形にも入れる電流（Kistler σ = 20、最初の {KISTLER_WINDOW[1]} ms）</span>
       </div>
-      <div style="display: grid; grid-template-columns: 1fr 1fr; column-gap: 3cqw; row-gap: 1cqw; font-size: 1.4cqw; text-align: center; align-items: start;">
+      <div style="display: grid; grid-template-columns: 1fr 1fr; column-gap: 3cqw; row-gap: 1.5cqw; font-size: 1.4cqw; text-align: center; align-items: start;">
         {#each SHAPES as shape, i (shape.input)}
           {@const r = inputs[i]}
           <div>
-            <div {@attach fitted(size => voltageChart(size, r, 0, labels, KISTLER_WINDOW), 360, 75)}></div>
-            <div style="display: flex; align-items: center; justify-content: center; gap: 1cqw;">
-              <div style="flex: none; width: 16cqw;"><Cell used={shape.used} replaced={shape.replaced} /></div>
-              <span style="text-align: left;">{shape.title}<br />{gammaText(r, 0)}</span>
-            </div>
+            <div {@attach fitted(size => voltageChart(size, r, 0, labels, KISTLER_WINDOW), 360, 110)}></div>
+            <div style="width: 20cqw; margin: 0.3cqw auto 0;"><Cell used={shape.used} replaced={shape.replaced} /></div>
+            {shape.title}（{gammaText(r, 0)}）
           </div>
         {/each}
       </div>
