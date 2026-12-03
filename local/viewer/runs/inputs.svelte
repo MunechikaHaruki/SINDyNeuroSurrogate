@@ -109,7 +109,11 @@
   /** 出す数のモデル。下で重ねる列と詳しく見る列は、ここからだけ選ぶ。 */
   const pickable = $derived(doneColumns.filter(c => reducedShown === undefined || reducedShown.includes(c.reduced)));
 
-  /** 膜電位に重ねる列（宣言の順）。当てた間引きで残った列からだけ選ぶ。 */
+  /** 比べのヒートマップに出すモデル（undefined は出す数のモデルを全部）。重ねる線とは別で、ヒートマップの行だけを決める。 */
+  let rowsPicked = $state<string[] | undefined>();
+  const heatmapRows = $derived(pickable.map(c => c.model).filter(m => rowsPicked === undefined || rowsPicked.includes(m)));
+
+  /** 膜電位に重ねる列（宣言の順）。出す数のモデルからだけ選ぶ。ヒートマップのマスを押して出し入れする。 */
   const overlay = $derived.by(() => {
     const models = choose(pickable, overlayPicked).models;
     return pickable.map(c => c.model).filter(m => models.includes(m));
@@ -290,7 +294,7 @@
         </div>
       {/if}
       {#if pickable.length > 0}
-        <div class="flex w-full flex-wrap items-start gap-x-6 gap-y-3">{@render picker(choose(pickable, overlayPicked), '下で重ねるモデル', models => (overlayPicked = models))}</div>
+        <div class="flex w-full flex-wrap items-start gap-x-6 gap-y-3">{@render picker(choose(pickable, rowsPicked ?? pickable.map(c => c.model)), 'ヒートマップに出すモデル', models => (rowsPicked = models))}</div>
         <label class="control w-full"
           ><span>下で詳しく見るモデル（1 組・model）</span>
           <select value={pairModel} onchange={e => (chosen = e.currentTarget.value)}>
@@ -306,7 +310,7 @@
     {:else if !scores}
       <p class="note">読み込み中</p>
     {:else}
-      {@const rows = scores.columns.map(c => c.model).filter(m => pickable.some(p => p.model === m))}
+      {@const rows = scores.columns.map(c => c.model).filter(m => heatmapRows.includes(m))}
       <Overview
         {view}
         {version}
@@ -317,6 +321,7 @@
         {overlay}
         focused={pairModel}
         faint={fade}
+        {onSeries}
         onPick={(name, model) => {
           if (name === input) return pickModel(model);
           if (!overlay.includes(model)) overlayPicked = [...overlay, model];
@@ -328,7 +333,7 @@
     {#snippet info()}
       <p>物差しは、発火が一致したとみなす幅 Δ = ±{measures.coincidenceWindow} ms と、発火の時刻まで合うとみなす線 Γ ≥ {measures.gammaLine}。</p>
       <p>行が回し終えたモデル（宣言の順）、列が実験の全部の系列と掃引の点（目盛りは掃引の値、その下に系列の見出し、系列の境目に縦線。選んでいる系列は枠で囲む）で、マスの色と数字が Γ。Γ の上限は 1 で、色は −1〜1 に固定し（青が 1、白が 0 で偶然と同じ、赤が負）、Γ の目安以上の数字を太字にする。決まらないマスは灰色の「—」。モデルを選ぶ操作はこのカードにまとめる。モデルの名前かマスを押すと、そのモデルを下で重ねるモデルに足す（選んでいれば外す）。別の系列のマスを押すと、その系列に移ってそのモデルを重ねる。足したときは下で詳しく見るモデルにもする。名前の頭の ● は重ねているモデル、◉ は詳しく見ているモデル。</p>
-      <p>減らした状態の数のチェックは、その数のモデルだけを行に出す（群ごとのゲートの数から潜在の本数を引いて足し、膜電位へ吸収したゲートの数を加えたもの）。下で重ねるモデルと詳しく見るモデルも、出している行からだけ選ぶ。Γ のスライダーは行を消さず、値より低いマスを薄く描くだけ（左端は薄くしない）。</p>
+      <p>減らした状態の数のチェックは、その数のモデルだけを行に出す（群ごとのゲートの数から潜在の本数を引いて足し、膜電位へ吸収したゲートの数を加えたもの）。「ヒートマップに出すモデル」のチェックは、ヒートマップの行だけを出し入れする（下で重ねる線は変えない）。下で重ねる線はマスを押して選ぶ。Γ のスライダーは行を消さず、値より低いマスを薄く描くだけ（左端は薄くしない）。</p>
     {/snippet}
   </Card>
 

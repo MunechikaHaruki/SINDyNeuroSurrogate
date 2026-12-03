@@ -78,19 +78,6 @@
   </div>
   <!-- inputs は選んだ状態を保つため、ほかのタブを開いている間も消さずに隠す -->
   <div class={['flex flex-col gap-6', tab !== 'inputs' && 'hidden']}>
-    <table class="not-prose text-sm">
-      <thead>
-        <tr><th class="pr-4 text-left font-normal text-muted-foreground">入力</th>{#each table.heads as head (head)}<th class="pr-4 text-left font-normal text-muted-foreground">{head}</th>{/each}</tr>
-      </thead>
-      <tbody>
-        {#each table.rows as row (row.name)}
-          <tr class={['cursor-pointer', row.name === input ? 'bg-green/10 text-green' : 'hover:bg-line/40']} title={row.name} onclick={() => (chosen = row.name)}>
-            <td class="pr-4"><button type="button" class="font-mono" aria-pressed={row.name === input} onclick={() => (chosen = row.name)}>{row.name === input ? '●' : '○'}</button>{#if row.train}<small class="ml-1 text-muted-foreground">学習</small>{/if}</td>
-            {#each row.cells as cell, i (i)}<td class="py-1 pr-4 font-mono">{cell}</td>{/each}
-          </tr>
-        {/each}
-      </tbody>
-    </table>
     {#key input}
       <Inputs {view} {input} {version} {measures} bind:focused bind:overlayPicked onSeries={name => (chosen = name)} />
     {/key}

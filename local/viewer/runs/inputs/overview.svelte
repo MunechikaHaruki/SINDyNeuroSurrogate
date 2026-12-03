@@ -1,6 +1,6 @@
 <!-- 比べのヒートマップ。行はモデル（入力の部品 ../inputs.svelte が出すと決めたものだけ）、列は実験の全部の系列 × 掃引の点、マスは Γ。
   横軸は 2 段で、目盛りは掃引の値だけ、その下に系列ごとの見出しを一つ、系列の境目に縦線。描き方は RdBu・Γ の目安以上を太字・決まらないマスは灰で、
-  Γ が faint より低いマスは薄く描く（行は消さない）。マスか行の名前を押すと onPick に系列とモデルを返す。系列ごとに Γ だけを計算する機械に頼む。 -->
+  Γ が faint より低いマスは薄く描く（行は消さない）。マスか行の名前を押すと onPick に系列とモデルを返し、列の見出し（マスの下の欄）を押すと onSeries に系列だけを返す。系列ごとに Γ だけを計算する機械に頼む。 -->
 <script lang="ts">
   import * as Plot from '@observablehq/plot';
   import type { ExperimentView, Experiments } from '../../../../shared/api/experiments.ts';
@@ -21,6 +21,7 @@
     focused,
     faint,
     onPick,
+    onSeries,
   }: {
     view: ExperimentView;
     version: number;
@@ -38,6 +39,8 @@
     faint: number;
     /** マスか行の名前を押したとき。系列とモデルを返す。 */
     onPick: (input: string, model: string) => void;
+    /** 列の見出し（掃引の値か系列の見出し）を押したとき。系列だけを返す。 */
+    onSeries: (input: string) => void;
   } = $props();
 
   /** 系列の見出し（入力どうしで違う欄だけ）。 */
@@ -202,8 +205,25 @@
         if (model) onPick(input, model);
         return;
       }
+      // 列の見出しの欄（マスの下）を押したら、その列の系列だけを選ぶ
+      // 凡例付きの図は <figure> に凡例と本体の <svg> が並ぶので、本体（最後の svg）を基準に測る
+      const body = chart instanceof SVGSVGElement ? chart : ([...chart.querySelectorAll('svg')].at(-1) ?? chart);
+      const box = body.getBoundingClientRect();
+      const { clientX, clientY } = event as MouseEvent;
+      const y = clientY - box.top;
+      const plotBottom = PLOT_BASE.marginTop + ordered.length * rowHeight;
+      if (y > plotBottom) {
+        const i = Math.floor((clientX - box.left - labelWidth) / columnWidth);
+        const col = columns[i];
+        if (col) onSeries(col.input);
+        return;
+      }
       const picked = (chart as Element & { value?: Cell }).value;
       if (picked?.model) onPick(picked.input, picked.model);
+    });
+    // 列の見出しは押せる
+    chart.querySelectorAll('[aria-label="x-axis tick label"] text, [aria-label="text"] text').forEach(t => {
+      if ((t as SVGElement).getAttribute('transform')?.includes('rotate') || t.closest('[aria-label="x-axis tick label"]')) (t as SVGElement).style.cursor = 'pointer';
     });
     return chart;
   }
