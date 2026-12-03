@@ -2,7 +2,7 @@
   スライドの枠。svx の report のうち frontmatter に slides: true を持つものを、本文の --- （mdsvex が <hr> にする）で区切り、16:9 のスライドを縦に並べて見せる。
   見た目は beamer の既定のテーマに寄せる（構造の色は beamer の structure の青、箇条書きは青い三角）。
   1 枚目が # の題で始まれば表紙（中央寄せ）にする。本文のスライドは ## を左上の見出しにし、右下に番号を置く。飾りは置かない。<div class="cols"> で 2 段組み、<strong> は beamer の alert の赤。
-  F で全画面の発表になり、← → でめくる。URL の #<名前>/<番号>（1 始まり）で何枚目かを指す。印刷では 1 枚 1 ページ（PDF はブラウザの印刷から）。
+  F で全画面の発表になり、← → でめくる。URL の #<名前>/<番号>（1 始まり）で何枚目かを指す。PDF は reports/slide/export.ts がスライドを 1 枚ずつ撮って綴じる。
   区切りの前には空行を置く（--- の直前が文の行だと、Markdown は見出しにしてしまう）。
 -->
 <script lang="ts">
@@ -73,25 +73,11 @@
       { threshold: [0, 0.25, 0.5, 0.75, 1] },
     );
     slides.forEach(s => observer.observe(s));
-    // 印刷のあいだだけ、スライドまでの祖先に印を付け、ほかを組版から外す（白紙のページを出さない）
-    const beforePrint = () => {
-      document.documentElement.classList.add('deck-printing');
-      for (let e = stage.parentElement; e && e !== document.body; e = e.parentElement) e.setAttribute('data-deck-path', '');
-    };
-    const afterPrint = () => {
-      document.documentElement.classList.remove('deck-printing');
-      for (const e of document.querySelectorAll('[data-deck-path]')) e.removeAttribute('data-deck-path');
-    };
-    window.addEventListener('beforeprint', beforePrint);
-    window.addEventListener('afterprint', afterPrint);
     const onFullscreen = () => (presenting = document.fullscreenElement === stage);
     document.addEventListener('fullscreenchange', onFullscreen);
     return () => {
       observer.disconnect();
       document.removeEventListener('fullscreenchange', onFullscreen);
-      window.removeEventListener('beforeprint', beforePrint);
-      window.removeEventListener('afterprint', afterPrint);
-      afterPrint();
     };
   });
 
@@ -116,26 +102,11 @@
 </script>
 
 <svelte:window onkeydown={onKey} />
-<svelte:head>
-  {@html `<style>
-    @media print {
-      @page { size: 254mm 142.875mm; margin: 0; }
-      html { scrollbar-gutter: auto !important; }
-      html, body { background: white !important; margin: 0 !important; padding: 0 !important; }
-      html.deck-printing body *:not([data-deck-path]):not(.deck-stage):not(.deck-stage *) { display: none !important; }
-      html.deck-printing [data-deck-path] { display: block !important; position: static !important; margin: 0 !important; padding: 0 !important; border: 0 !important; box-shadow: none !important; background: none !important; width: auto !important; max-width: none !important; min-height: 0 !important; height: auto !important; overflow: visible !important; }
-      html.deck-printing .deck-stage { display: block !important; }
-      html.deck-printing .deck-stage > section.slide { display: block !important; width: 254mm !important; height: 142.875mm !important; aspect-ratio: auto !important; box-shadow: none !important; break-after: page; break-inside: avoid; }
-      html.deck-printing .deck-stage > section.slide:last-child { break-after: auto; }
-    }
-  </style>`}
-</svelte:head>
 
 <div class="flex flex-col gap-3">
   <div class="deck-controls flex items-center gap-3 text-sm">
     <span class="font-mono text-subtle">{count} 枚</span>
     <button type="button" onclick={present}>発表（F）</button>
-    <button type="button" onclick={() => print()}>PDF（印刷）</button>
   </div>
   <div class="deck-stage" bind:this={stage} style:--deck-ink={PALETTE.ink} style:--deck-accent={BEAMER_STRUCTURE}
     style:--deck-alert={BEAMER_ALERT}></div>

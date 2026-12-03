@@ -6,6 +6,7 @@ slides: true
 <script>
   import Figures from './slide/figures.svelte';
   import Diagram from '../lib/diagrams/diagram.svelte';
+  import Results from './slide/results.svelte';
 </script>
 
 # 研究進捗報告
@@ -126,15 +127,50 @@ $$
 
 ---
 
-<div></div>
+## モデルの実態
+
+<div class="cols" style="grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 3cqw; align-items: start;">
+<div>
+
+圧縮：$h, n, c$ を PCA の 1 本の軸 $z$ へ
+
+<Results name="space" />
+
+<p style="font-size: 0.8em;">分散の 99.0% を z 1 本で説明</p>
+
+</div>
+<div>
+
+学習した $dz/dt$ の係数
+
+<Results name="coef" />
+
+<p style="font-size: 0.8em;">z の項（αz, βz）はどれも負で、元のゲートの式を軸へ射影したときの符号と合う</p>
+
+</div>
+</div>
 
 ---
 
-<div></div>
+## 精度と妥当性
 
----
+<div class="cols" style="grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 3cqw; align-items: center;">
+<div>
 
-<div></div>
+<Results name="if" />
+
+</div>
+<div>
+
+- 定常電流の強さと発火の頻度
+- PCA + SINDy は元のモデルにほぼ重なる
+- KAM は強い電流で発火が多すぎる
+- 時刻は少しずつ流れる（Γ ≈ 0.4）
+
+<p style="font-size: 0.8em;">soma だけの 1 区画、電流 5 点</p>
+
+</div>
+</div>
 
 ---
 
@@ -148,14 +184,24 @@ $$
 
 ---
 
+## どうしてこうなったか
+
+<Results name="field" />
+
+- 右は $z$ 1 本で望める最良の動き（ゲートが PCA の軸の上にいるときの元の式）
+- SINDy（左）はほぼ同じ → 当てはめは良い。ずれは圧縮によると考えている
+
+---
+
 ## まとめと今後
 
-- h+n の縮約では、KAM はどの電流でも発火を保つ
-- PCA + SINDy は、定常・準周期の電流と、区画を増やしたときに崩れる
-- 学習した種類の電流でも、数 ms 早く発火する系統的なずれがある
-- 細胞を増やせば、モデルのコードと定数の分は 1 細胞あたりでは小さい
+- ゲート $h, n, c$ を、PCA の 1 本の $z$ と SINDy の式で置き換えた
+- 発火の頻度は KAM より元のモデルに近いが、時刻は少しずつ流れる
+- SINDy の式は z 1 本で望める最良の動きに近い。ずれは圧縮によると考えている
+- 細胞を増やせば、モデルそのもののコストは無視できる
 
 ### 今後
 
-- 置き換えるゲートを増やした群分けで、状態の減り方と精度を比べる
+- 学習電流を Kistler の電流にして、精度が上がるかを見る
+- 区画を増やした形でも、頻度が保たれるかを確かめる
 - KAM では再現できない入力を、データ駆動の縮約が再現できるかを調べる

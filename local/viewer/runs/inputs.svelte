@@ -15,6 +15,8 @@
   import GroupGates from './inputs/groups.svelte';
   import Zoom from './inputs/zoom.svelte';
   import Overview from './inputs/overview.svelte';
+  import { isSteadySweep, rateCurves } from './inputs/rate.ts';
+  import { SERIES } from '../lib/draw/palette.ts';
   import { plot } from '../lib/draw/plot.ts';
   import { later, Selection, SETTLE } from '../lib/app/selection.svelte.ts';
   import { ask } from '../lib/app/api.ts';
@@ -488,6 +490,18 @@
       <p>内部電流は隣の区画との結合電流（注入した区画では注入電流も含む）。1 区画のネットでは隣が無いので注入電流だけになる。掃引の点は上のカードと共有する。</p>
     {/snippet}
   </Card>
+
+  {#if isSteadySweep(r.input)}
+    {@const curves = rateCurves(r)}
+    <Card kicker="定常電流" title="i-f カーブ" subtitle={`${r.comp}。掃引の点ごとの、刺激の窓（${r.input.stimulus[0]}–${r.input.stimulus[1]} ms）の平均の発火率。線は入力と応答で重ねているモデル`}>
+      {@const top = Math.max(1, ...curves.flatMap(c => c.points.map(p => p.y))) * 1.1}
+      <div {@attach plot(() => seriesLegend(curves.map(c => c.label)))}></div>
+      <div {@attach plot(size => lineChart(size, { traces: curves.flatMap((c, i) => [{ ...c, color: SERIES[i % SERIES.length], dashed: i > 0 }, { ...c, color: SERIES[i % SERIES.length], dots: true }]), xDomain: [r.input.values[0], r.input.values[r.input.values.length - 1]], yDomain: [0, top], xLabel: r.input.unit ? `注入電流 (${r.input.unit})` : '注入電流', yLabel: '発火率 (Hz)', legend: false }))}></div>
+      {#snippet info()}
+        <p>定常電流の大きさを掃引した系列だけに出す。発火率は、刺激の窓の中の発火の数を窓の長さで割った平均で、立ち上がりの発火も数える。元のモデルが発散した点と、列が発散した点は落とす。Γ が発火の時刻まで合うかを見るのに対し、これは発火の頻度だけを見る（位相がずれても頻度が合えば重なる）。</p>
+      {/snippet}
+    </Card>
+  {/if}
 
   {#if done.length > 0 && overlay.length === 0}
     <p class="note">1 組は、入力と応答で重ねている列から選ぶ。{pickable.length === 0 ? '当てた条件で残った列が無いので、上で条件を緩める。' : '上で列を重ねると出る。'}</p>

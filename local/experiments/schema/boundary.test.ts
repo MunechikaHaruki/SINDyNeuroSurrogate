@@ -14,6 +14,7 @@ const ALLOWED: Record<string, string[]> = {
   'local/experiments/schema': LOCAL,
   'local/viewer': LOCAL,
   'local/viewer/runs': LOCAL,
+  'local/viewer/runs/inputs': LOCAL,
   'local/viewer/runs/model': LOCAL,
   'local/viewer/lib/app': LOCAL,
   'local/viewer/lib/draw': LOCAL,

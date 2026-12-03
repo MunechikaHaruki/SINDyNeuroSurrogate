@@ -10,6 +10,8 @@
     "marked": "18.1.1",
     "mermaid": "11.17.2",
     "odex": "3.0.0-rc.4",
+    "pdf-lib": "1.17.1",
+    "playwright-core": "1.65.2",
     "svelte": "5.57.0",
     "three": "0.186.1",
     "yaml": "2.9.1",

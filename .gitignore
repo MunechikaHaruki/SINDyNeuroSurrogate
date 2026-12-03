@@ -22,3 +22,5 @@ node_modules/
 /local/viewer/lib/diagrams/out/
 # 研究報告のスライドの、他人の図（論文・教科書・NeuroMorpho）。公開しないので手元の原本への link だけを置く
 /local/viewer/reports/slide/ref/
+# 研究報告のスライドを画像に撮って綴じた PDF（local/viewer/reports/slide/export.ts が書く）
+/local/viewer/reports/slide/out/

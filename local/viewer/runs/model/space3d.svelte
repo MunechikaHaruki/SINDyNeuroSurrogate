@@ -9,8 +9,14 @@
   import { PALETTE } from '../../lib/draw/palette.ts';
   import { space3d, type Point3 } from './learned.ts';
 
-  /** space は学習器のゲート空間（点はゲート 3 本の組）、labels は群のゲートの名前（点の並びと同じ順）。 */
-  let { space, labels }: { space: GateSpace; labels: string[] } = $props();
+  /** space は学習器のゲート空間（点はゲート 3 本の組）、labels は群のゲートの名前（点の並びと同じ順）、box は枠の高さのクラス、small と large は数字と名前の字の大きさのクラス（スライドはスライドの幅に比例させる）。 */
+  let {
+    space,
+    labels,
+    box = 'h-[28rem]',
+    small = 'text-xs',
+    large = 'text-sm',
+  }: { space: GateSpace; labels: string[]; box?: string; small?: string; large?: string } = $props();
 
   /** 圧縮の軸を目盛りで等分する数（2D の図と同じ）。 */
   const TICKS = 8;
@@ -45,7 +51,7 @@
   const edge = (v: number) => String(Number(v.toPrecision(2)));
 </script>
 
-<div class="h-[28rem] w-full overflow-hidden rounded-md border border-line bg-white">
+<div class="{box} w-full overflow-hidden rounded-md border border-line bg-white">
   <Canvas>
     <T.PerspectiveCamera makeDefault position={[3.3, 2.3, 3.7]} fov={40}>
       <OrbitControls enableDamping target={[0, 0, 0]} />
@@ -62,18 +68,18 @@
           <T.SphereGeometry args={[0.025, 12, 12]} />
           <T.MeshBasicMaterial color={PALETTE.rust} />
         </T.Mesh>
-        {#if i % 2 === 0}<HTML position={[tick.x, tick.y, tick.z]}><span class="pointer-events-none ml-2 text-xs whitespace-nowrap text-rust">{tickLabel(tick.value)}</span></HTML>{/if}
+        {#if i % 2 === 0}<HTML position={[tick.x, tick.y, tick.z]}><span class="pointer-events-none ml-2 {small} whitespace-nowrap text-rust">{tickLabel(tick.value)}</span></HTML>{/if}
       {/each}
       {@const end = axis.points[axis.points.length - 1]}
-      {#if end}<HTML position={[end.x, end.y, end.z]}><span class="pointer-events-none -mt-6 block text-xs font-semibold whitespace-nowrap text-rust">{axis.latent.split('.').pop()} →</span></HTML>{/if}
+      {#if end}<HTML position={[end.x, end.y, end.z]}><span class="pointer-events-none -mt-6 block {small} font-semibold whitespace-nowrap text-rust">{axis.latent.split('.').pop()} →</span></HTML>{/if}
     {/each}
     <!-- 軸の名前と範囲の端：ゲートの 1 本目は手前下の辺、2 本目は左手前の縦の辺、3 本目は右下の辺 -->
-    <HTML position={[0, -1.12, 1.12]}><span class="pointer-events-none text-sm text-ink">{labels[0]}</span></HTML>
-    <HTML position={[-1, -1.12, 1.12]}><span class="pointer-events-none text-xs text-muted-foreground">{edge(view.domain[0])}</span></HTML>
-    <HTML position={[1, -1.12, 1.12]}><span class="pointer-events-none text-xs text-muted-foreground">{edge(view.domain[1])}</span></HTML>
-    <HTML position={[-1.12, 0, 1.12]}><span class="pointer-events-none text-sm text-ink">{labels[1]}</span></HTML>
-    <HTML position={[-1.12, 1, 1.12]}><span class="pointer-events-none text-xs text-muted-foreground">{edge(view.domain[1])}</span></HTML>
-    <HTML position={[1.12, -1.12, 0]}><span class="pointer-events-none text-sm text-ink">{labels[2]}</span></HTML>
-    <HTML position={[1.12, -1.12, -1]}><span class="pointer-events-none text-xs text-muted-foreground">{edge(view.domain[1])}</span></HTML>
+    <HTML position={[0, -1.12, 1.12]}><span class="pointer-events-none {large} text-ink">{labels[0]}</span></HTML>
+    <HTML position={[-1, -1.12, 1.12]}><span class="pointer-events-none {small} text-muted-foreground">{edge(view.domain[0])}</span></HTML>
+    <HTML position={[1, -1.12, 1.12]}><span class="pointer-events-none {small} text-muted-foreground">{edge(view.domain[1])}</span></HTML>
+    <HTML position={[-1.12, 0, 1.12]}><span class="pointer-events-none {large} text-ink">{labels[1]}</span></HTML>
+    <HTML position={[-1.12, 1, 1.12]}><span class="pointer-events-none {small} text-muted-foreground">{edge(view.domain[1])}</span></HTML>
+    <HTML position={[1.12, -1.12, 0]}><span class="pointer-events-none {large} text-ink">{labels[2]}</span></HTML>
+    <HTML position={[1.12, -1.12, -1]}><span class="pointer-events-none {small} text-muted-foreground">{edge(view.domain[1])}</span></HTML>
   </Canvas>
 </div>
