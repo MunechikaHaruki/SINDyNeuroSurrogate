@@ -16,6 +16,7 @@
   import { axis, plot, PLOT_BASE, type Size } from '../../lib/draw/plot.ts';
   import { gateColor, PALETTE, SERIES } from '../../lib/draw/palette.ts';
   import Card from '../../lib/draw/Card.svelte';
+  import Space3d from './space3d.svelte';
   import { summaryValue } from '../../lib/draw/text.ts';
   import { coefficientTables, equationTex, gateDomain, gridEdges, pcaTex, levelsOn, spaceOn, WIDTHS, windowOf, arcTicks, flatRows, symmetricLimit } from './learned.ts';
 
@@ -297,7 +298,7 @@
   <Card kicker="圧縮器" title="ゲート空間のどの向きへ潰すか" subtitle={scope}>
     {#snippet controls()}
       {#if t}{@render trailControls(t)}{/if}
-      {#if gates.length > 2}
+      {#if gates.length > 3}
         <label class="control"
           >横軸 <select bind:value={axisX}>
             {#each gates as g, i (g)}<option value={i}>{g.toLowerCase()}</option>{/each}
@@ -312,7 +313,10 @@
     {/snippet}
     <div class="not-prose">
       <figure>
-        {#if gates.length > 1}
+        {#if gates.length === 3}
+          <figcaption>ゲート空間（3 本） <small>{t ? '青：学習データの軌道、' : ''}赤：圧縮の軸と z の目盛り。ドラッグで回し、ホイールで拡大</small></figcaption>
+          <Space3d {space} labels={gates.map(g => g.toLowerCase())} />
+        {:else if gates.length > 1}
           <figcaption>ゲート空間 <small>{t ? '青：学習データの軌道、' : ''}赤：圧縮の軸（矢印は z が増える向き）{space.levels.length > 0 ? '、赤の破線：同じ目盛りへ寄せられる状態' : ''}</small></figcaption>
           <div {@attach plot(size => gateSpaceChart(size, spaceOn(space, axisX, iy), levelsOn(space, axisX, iy), gates[axisX].toLowerCase(), gates[iy].toLowerCase()))}></div>
         {:else}
@@ -321,7 +325,7 @@
       </figure>
     </div>
     {#snippet info()}
-      <p>左はゲート {gates.map(g => g.toLowerCase()).join('・')} を座標にした空間で、赤い軸が decoder の曲線（z の値ひとつに戻すゲートの組）。発火のたびに状態が青い軌道を回り、圧縮器はその状態を赤い軸の上の目盛り z に置き換え、軸から離れた分を捨てる。{gates.length > 2 ? 'ゲートが 3 本以上あるので、横軸と縦軸の 2 本を選んで写している。' : ''}縦横は同じ縮尺。</p>
+      <p>左はゲート {gates.map(g => g.toLowerCase()).join('・')} を座標にした空間で、赤い軸が decoder の曲線（z の値ひとつに戻すゲートの組）。発火のたびに状態が青い軌道を回り、圧縮器はその状態を赤い軸の上の目盛り z に置き換え、軸から離れた分を捨てる。{gates.length === 3 ? 'ゲートが 3 本なので、3 本とも座標にした立体で描く（AE の encoder の等高線は面になるので描かない）。' : gates.length > 3 ? 'ゲートが 4 本以上あるので、横軸と縦軸の 2 本を選んで写している。' : ''}どの軸も同じ縮尺。</p>
       {#if compressor.kind === 'pca'}<p>PCA の軸はまっすぐで、軌道が最も広がる向き（主成分）を向く。同じ z へ寄せられる状態は、軸に垂直な直線の上に並ぶ。</p>{/if}
       {#if compressor.kind === 'ae'}<p>AE の軸は曲がれる。赤の破線は encoder の等高線で、破線の上の状態はどれも、破線が軸と交わる目盛りの z へ寄せられる。破線が軸に垂直でない所では、軌道から軸へまっすぐ下ろした点とは違う目盛りに読まれる。</p>{/if}
       <p>軸から離れた分をどれだけ捨てるか（z から戻したゲートと元のゲートの隙間）と z の時間変化は、学習した入力のページで、この学習器を使うモデルを列に選んで見る。z の目盛りや向きは圧縮器ごとに任意なので、手法の間で z の値どうしを比べない。</p>

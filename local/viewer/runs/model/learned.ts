@@ -263,3 +263,62 @@ export function coefficientTables(equations: SindyEquation[], order: string[]): 
   }
   return { tables, limit };
 }
+
+/** 3 本のゲートの空間の点。x・y・z は群のゲートの順の 1〜3 本目を、どれも同じ範囲 domain で [-1, 1] に写した座標。 */
+export type Point3 = { x: number; y: number; z: number };
+
+/**
+ * ゲートが 3 本のときの、ゲート空間の 3D の図の中身。3 本とも同じ範囲・同じ縮尺（gateDomain）で [-1, 1] の立方体に写す。
+ * trails は学習データの軌道、axes は圧縮の軸（decoder の曲線）と、軸を立方体の中の長さで count 等分した目盛り（そこでの潜在の値 value）。
+ */
+export function space3d(space: GateSpace, count: number): {
+  domain: [number, number];
+  trails: { label: string; points: Point3[] }[];
+  axes: { latent: string; points: Point3[]; ticks: (Point3 & { value: number })[] }[];
+} {
+  const values: number[] = [];
+  for (const trail of space.data) for (const p of trail.points) values.push(p[0], p[1], p[2]);
+  for (const axis of space.axes) for (const p of axis.points) values.push(p[0], p[1], p[2]);
+  const domain = gateDomain(values);
+  const span = domain[1] - domain[0];
+  function place(p: number[]): Point3 {
+    return { x: ((p[0] - domain[0]) / span) * 2 - 1, y: ((p[1] - domain[0]) / span) * 2 - 1, z: ((p[2] - domain[0]) / span) * 2 - 1 };
+  }
+  const trails = [];
+  for (const trail of space.data) {
+    const points = [];
+    for (const p of trail.points) points.push(place(p));
+    trails.push({ label: trail.label, points });
+  }
+  const axes = [];
+  for (const axis of space.axes) {
+    const points = [];
+    for (const p of axis.points) points.push(place(p));
+    axes.push({ latent: axis.latent, points, ticks: ticks3(points, axis.z, count) });
+  }
+  return { domain, trails, axes };
+}
+
+/** 曲線（z の順の点 points と、そこでの潜在の値 values）を、立方体の中の長さで count 等分する点（両端を含む count + 1 個）。隣の 2 点の間を線形に補う。 */
+function ticks3(points: Point3[], values: number[], count: number): (Point3 & { value: number })[] {
+  if (points.length < 2) return [];
+  const lengths = [0];
+  for (let i = 1; i < points.length; i++) {
+    const step = Math.hypot(points[i].x - points[i - 1].x, points[i].y - points[i - 1].y, points[i].z - points[i - 1].z);
+    lengths.push(lengths[i - 1] + step);
+  }
+  const total = lengths[lengths.length - 1];
+  if (total === 0) return [];
+  const ticks = [];
+  let i = 1;
+  for (let k = 0; k <= count; k++) {
+    const target = (total * k) / count;
+    while (i < points.length - 1 && lengths[i] < target) i++;
+    const piece = lengths[i] - lengths[i - 1];
+    const s = piece > 0 ? Math.min(1, Math.max(0, (target - lengths[i - 1]) / piece)) : 0;
+    const a = points[i - 1];
+    const b = points[i];
+    ticks.push({ x: a.x + s * (b.x - a.x), y: a.y + s * (b.y - a.y), z: a.z + s * (b.z - a.z), value: values[i - 1] + s * (values[i] - values[i - 1]) });
+  }
+  return ticks;
+}

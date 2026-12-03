@@ -15,6 +15,7 @@ import {
   symmetricLimit,
   windowOf,
   coefficientTables,
+  space3d,
 } from './learned.ts';
 import { gateColor } from '../../lib/draw/palette.ts';
 
@@ -250,4 +251,20 @@ test('the learned equation becomes a gate by rate-kind table, with the rate-free
       ],
     },
   ]);
+});
+
+test('the 3D gate space puts all three gates on one shared scale and ticks the axis evenly along its length', () => {
+  const view = space3d(
+    {
+      axes: [{ latent: 'z1', points: [[0.1, 0.1, 0.1], [0.5, 0.5, 0.5], [0.9, 0.9, 0.9]], z: [-1, 0, 1] }],
+      data: [{ label: 'soma', points: [[0.1, 0.5, 0.9]] }],
+      levels: [],
+    },
+    2,
+  );
+  expect(view.domain[0]).toBeCloseTo(0.06);
+  expect(view.domain[1]).toBeCloseTo(0.94);
+  expect(view.trails[0].points[0].y).toBeCloseTo(0);
+  expect(view.axes[0].ticks.map(t => t.value)).toEqual([-1, 0, 1]);
+  expect(view.axes[0].ticks[1].x).toBeCloseTo(0);
 });
