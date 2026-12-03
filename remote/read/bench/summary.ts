@@ -60,31 +60,51 @@ function sectionSum(rows: SectionRow[], prefix: string): number {
   return total;
 }
 
-/** 細胞の数 1 つの、ncu の CSV から抜き出した 1 ステップの VRAM への書き込みとレジスタスピルと、cuobjdump の出力から抜き出したカーネルのコードの大きさと、その元の列。 */
-export function summaryOf(cells: number, ncu: string | null, cuobjdump: string | null = null): BenchSummary {
+/** 1 細胞あたりの VRAM [B]。持ち越す状態は書き込み量を、カーネルはコードと定数の和を、どちらも細胞の数で割る。どれかが無ければ null。 */
+export function perCellOf(
+  cells: number,
+  storeBytes: number | null,
+  codeBytes: number | null,
+  constBytes: number | null,
+): BenchSummary['perCell'] {
+  if (storeBytes === null || codeBytes === null || constBytes === null) return null;
+  const state = storeBytes / cells;
+  const kernel = (codeBytes + constBytes) / cells;
+  return { state, kernel };
+}
+
+/** 細胞の数 1 つの、ncu の CSV から抜き出した 1 ステップの VRAM への書き込みとレジスタスピルと、cuobjdump の出力から抜き出したカーネルのコードの大きさと、1 細胞あたりの VRAM。
+ * detail なら、それを出した元の列も付ける。 */
+export function summaryOf(cells: number, ncu: string | null, cuobjdump: string | null = null, detail = false): BenchSummary {
   const sections = cuobjdump === null ? null : sectionColumns(cuobjdump);
-  const code = {
-    codeBytes: sections && sectionSum(sections, '.text.'),
-    constBytes: sections && sectionSum(sections, '.nv.constant2.'),
-    sections,
-  };
-  if (ncu === null) return { cells, storeBytes: null, spillBytes: null, ncu: null, ...code };
-  const rows = ncuColumns(ncu);
+  const codeBytes = sections && sectionSum(sections, '.text.');
+  const constBytes = sections && sectionSum(sections, '.nv.constant2.');
+  const rows = ncu === null ? null : ncuColumns(ncu);
+  const storeBytes = rows && summed(rows, STORE);
+  const spillBytes = rows && summed(rows, SPILL[0]) + summed(rows, SPILL[1]);
   return {
     cells,
-    storeBytes: summed(rows, STORE),
-    spillBytes: summed(rows, SPILL[0]) + summed(rows, SPILL[1]),
-    ncu: rows,
-    ...code,
+    storeBytes,
+    spillBytes,
+    codeBytes,
+    constBytes,
+    perCell: perCellOf(cells, storeBytes, codeBytes, constBytes),
+    ncu: detail ? rows : null,
+    sections: detail ? sections : null,
   };
 }
 
-/** GPU の実測の run の、細胞の数ごとの ncu の実測値とカーネルのコードの大きさ（細胞の数の順）。 */
-export function summaries(files: RunFiles, run: string, cells: number[]): BenchSummary[] {
+/** GPU の実測の run の、細胞の数ごとの ncu の実測値とカーネルのコードの大きさ（細胞の数の順）。detail なら元の列も付ける。 */
+export function summaries(files: RunFiles, run: string, cells: number[], detail = false): BenchSummary[] {
   const rows: BenchSummary[] = [];
   for (const count of [...cells].sort((a, b) => a - b))
     rows.push(
-      summaryOf(count, files.text(run, BENCH.at(count, BENCH.ncu)), files.text(run, BENCH.at(count, BENCH.cuobjdump))),
+      summaryOf(
+        count,
+        files.text(run, BENCH.at(count, BENCH.ncu)),
+        files.text(run, BENCH.at(count, BENCH.cuobjdump)),
+        detail,
+      ),
     );
   return rows;
 }

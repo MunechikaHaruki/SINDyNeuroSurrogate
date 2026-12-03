@@ -1,4 +1,5 @@
-<!-- GPU の実測の部品。実験の GPU の実測を系列とモデルのボタンで 1 本ずつ切り替えて（inputs の入力の選び方と同じ）、run に置いたツールの出力そのもの（細胞の数/ファイル）へのリンクで並べる。図はまだ置かない。実験のページが bench のタブに置く。 -->
+<!-- GPU の実測の部品。実験の GPU の実測を系列とモデルのボタンで 1 本ずつ切り替えて（inputs の入力の選び方と同じ）、run に置いたツールの出力の目録（細胞の数/ファイル）を並べ、押したファイルの中身を API から読んで新しいタブで開く。
+  その下に、並列数ごとの 1 細胞あたりの VRAM の図と、1 ステップの VRAM への書き込みの表（ncu.csv と cuobjdump.txt の元の列は、開いたときだけ読む）。実験のページが bench のタブに置く。 -->
 <script lang="ts">
   import type { BenchReply } from '../../../shared/api/bench.ts';
   import { ask } from '../lib/app/api.ts';
@@ -6,7 +7,6 @@
   import * as Plot from '@observablehq/plot';
   import { axis, plot, PLOT_BASE, type Size } from '../lib/draw/plot.ts';
   import { SERIES } from '../lib/draw/palette.ts';
-  import { KERNEL, STATE, barsOf, type Bar } from './bench.ts';
 
   let { experiment, version }: { experiment: string; version: number } = $props();
   let reply = $state<BenchReply | null>(null);
@@ -20,8 +20,10 @@
   const models = $derived(reply?.benches.filter(b => b.input === input) ?? []);
   const shown = $derived(models.find(b => b.model === chosenModel) ?? models[0]);
 
+  /** ncu.csv と cuobjdump.txt の元の列も読むか。1 ステップの書き込みの表の「元の列」を開いたときだけ。 */
+  let detail = $state(false);
   $effect(() => {
-    const body = { experiment };
+    const body = { experiment, detail };
     void version;
     let stale = false;
     // 読み直しの間も前の答えを出しておく（空にするとカードが作り直され、開いた説明が閉じる）
@@ -38,27 +40,47 @@
     };
   });
 
-  /** ファイルの中身を開くリンク先。JSON と CSV はブラウザがそのまま見せる文字にする。 */
-  function href(text: string): string {
-    return URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }));
+  /** ファイル 1 つの中身を API から読み、新しいタブで開く（JSON と CSV もブラウザがそのまま見せる文字にする）。タブは押したその場で開けておく（待ってから開くとブラウザが止める）。 */
+  async function open(bench: string, path: string): Promise<void> {
+    const tab = window.open('', '_blank');
+    try {
+      const result = await ask('bench', { experiment, open: { bench, path } });
+      const text = result.opened?.text ?? `${path} が無い`;
+      const url = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }));
+      if (tab) tab.location.href = url;
+    } catch (e) {
+      tab?.close();
+      error = `ファイルを読めない：${e instanceof Error ? e.message : String(e)}`;
+    }
   }
 
-  /** 実測 1 本のファイルを、ファイルの名前 × 細胞の数の表にする（パスは `<細胞の数>/<ファイルの名前>`）。 */
-  function gridOf(files: Record<string, string>): { cells: string[]; names: string[] } {
+  /** 実測 1 本のファイルの目録を、ファイルの名前 × 細胞の数の表にする（パスは `<細胞の数>/<ファイルの名前>`）。 */
+  function gridOf(files: { path: string; bytes: number }[]): { cells: string[]; names: string[]; sizes: Record<string, number> } {
     const cells: string[] = [];
     const names: string[] = [];
-    for (const path of Object.keys(files)) {
-      const [count, name] = path.split('/');
+    const sizes: Record<string, number> = {};
+    for (const file of files) {
+      const [count, name] = file.path.split('/');
       if (!cells.includes(count)) cells.push(count);
       if (!names.includes(name)) names.push(name);
+      sizes[file.path] = file.bytes;
     }
-    return { cells, names };
+    return { cells, names, sizes };
   }
 
-  /** 1 細胞あたりの VRAM の棒の段。モデルごと、測った細胞の数ごと。 */
+  /** 1 細胞あたりの VRAM の内訳の名前。 */
+  const STATE = '持ち越す状態';
+  const KERNEL = 'カーネルのコードと定数';
+  /** 1 細胞あたりの VRAM の棒の段。モデルごと、測った細胞の数ごと（値は API が割ったもの）。 */
   const bars = $derived.by(() => {
-    const all: Bar[] = [];
-    for (const b of models) all.push(...barsOf(b.model ?? '元のモデル', b.summary));
+    const all: { cells: number; model: string; part: string; bytes: number }[] = [];
+    for (const b of models)
+      for (const row of b.summary) {
+        if (!row.perCell) continue;
+        const model = b.model ?? '元のモデル';
+        all.push({ cells: row.cells, model, part: STATE, bytes: row.perCell.state });
+        all.push({ cells: row.cells, model, part: KERNEL, bytes: row.perCell.kernel });
+      }
     return all;
   });
 
@@ -88,8 +110,8 @@
   }
 
   /** 中身の大きさの文字。 */
-  function size(text: string): string {
-    return text.length >= 1024 ? `${(text.length / 1024).toFixed(1)} KB` : `${text.length} B`;
+  function size(bytes: number): string {
+    return bytes >= 1024 ? `${(bytes / 1024).toFixed(1)} KB` : `${bytes} B`;
   }
 </script>
 
@@ -133,9 +155,9 @@
               <tr>
                 <td><span class="font-mono">{name}</span></td>
                 {#each grid.cells as count (count)}
-                  {@const text = b.files[`${count}/${name}`]}
+                  {@const path = `${count}/${name}`}
                   <td
-                    >{#if text !== undefined}<a href={href(text)} target="_blank" rel="noopener">開く</a> <small class="text-muted-foreground">{size(text)}</small>{:else}—{/if}</td
+                    >{#if grid.sizes[path] !== undefined}<button type="button" class="text-green underline" onclick={() => open(b.name, path)}>開く</button> <small class="text-muted-foreground">{size(grid.sizes[path])}</small>{:else}—{/if}</td
                   >
                 {/each}
               </tr>
@@ -181,6 +203,9 @@
       </tbody>
     </table>
     {#snippet more()}
+      {#if !detail}
+        <button type="button" class="rounded-md border border-line px-3 py-1 text-sm hover:bg-line/40" onclick={() => (detail = true)}>元の列を読む</button>
+      {/if}
       {#each models as b (b.name)}
         {#each b.summary as row (row.cells)}
           {#if row.ncu}

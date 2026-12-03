@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { ncuColumns, sectionColumns, summaryOf } from './summary.ts';
+import { ncuColumns, perCellOf, sectionColumns, summaryOf } from './summary.ts';
 
 const NCU = `==PROF== Connected to process 1
 "ID","Kernel Name","Metric Name","Metric Unit","Metric Value"
@@ -44,4 +44,17 @@ test('the kernel code and constants come from the section table of cuobjdump, in
   const row = summaryOf(1024, null, CUOBJDUMP);
   expect(row.codeBytes).toBe(32128);
   expect(row.constBytes).toBe(360);
+});
+
+test('the VRAM per cell splits into what each cell writes and the shared kernel spread over the cells', () => {
+  // test-gpu の 1024 細胞で測った値（元のモデル：書き込み 94208 B、コード 32128 B、定数 360 B）
+  expect(perCellOf(1024, 94208, 32128, 360)).toEqual({ state: 92, kernel: 32488 / 1024 });
+  expect(perCellOf(1024, 94208, null, 360)).toBeNull();
+});
+
+test('the ncu and cuobjdump columns come only when the detail is asked', () => {
+  expect(summaryOf(1024, NCU, CUOBJDUMP).ncu).toBeNull();
+  expect(summaryOf(1024, NCU, CUOBJDUMP).sections).toBeNull();
+  expect(summaryOf(1024, NCU, CUOBJDUMP, true).ncu).toHaveLength(4);
+  expect(summaryOf(1024, NCU, CUOBJDUMP).perCell).toEqual({ state: 95208 / 1024, kernel: 32488 / 1024 });
 });

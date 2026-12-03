@@ -176,11 +176,21 @@ $$
 
 ## GPU のメモリ
 
-- 19 区画の Traub を細胞の数 128 / 1024 / 1048576 で並べ、Nsight Compute で測る
-- 1 細胞あたりの VRAM = 細胞ごとに持ち越す状態 + カーネルのコードと定数 ÷ 細胞の数
+<div class="cols" style="grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 3cqw; align-items: center;">
+<div>
+
+<Results name="vram" />
+
+</div>
+<div>
+
+- 19 区画の Traub を並べ、Nsight Compute で測る
+- 1 細胞あたり = 持ち越す状態 + カーネル ÷ 細胞の数
+- 持ち越す状態は 972 → 892 B（−8 %）
 - 細胞を増やすと、**モデルそのもののコストは無視できる**
 
-（図：細胞の数ごとの 1 細胞あたりの VRAM の棒グラフ）
+</div>
+</div>
 
 ---
 

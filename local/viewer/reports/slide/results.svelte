@@ -1,16 +1,18 @@
 <!--
   研究報告のスライド（../slide.svx）の結果の図。API（limits-by-current の h+n+c）から読んで、ビューアと同じ計算でスライド向けに描く。
-  name で図を選ぶ：if（定常電流の i-f カーブ）、coef（学習した係数の表）、space（ゲート空間の 3D）、field（(V, z) 平面の dz/dt の左右）。
+  name で図を選ぶ：vram（gpu-memory の並列数ごとの 1 細胞あたりの VRAM）、if（定常電流の i-f カーブ）、coef（学習した係数の表）、space（ゲート空間の 3D）、field（(V, z) 平面の dz/dt の左右）。
   図は小さい幅で描いて SVG ごと引き伸ばすので、文字もスライドの幅に合わせて大きくなる。
 -->
 <script lang="ts">
+  import * as Plot from '@observablehq/plot';
   import type { Attachment } from 'svelte/attachments';
+  import type { BenchReply } from '../../../../shared/api/bench.ts';
   import type { InputsReply } from '../../../../shared/api/inputs.ts';
   import type { ModelReply } from '../../../../shared/api/model.ts';
   import { ask } from '../../lib/app/api.ts';
   import { lineChart } from '../../lib/draw/charts.ts';
   import { SERIES } from '../../lib/draw/palette.ts';
-  import type { Size } from '../../lib/draw/plot.ts';
+  import { axis, PLOT_BASE, type Size } from '../../lib/draw/plot.ts';
   import { math } from '../../lib/draw/tex.ts';
   import { summaryValue } from '../../lib/draw/text.ts';
   import { rateCurves } from '../../runs/inputs/rate.ts';
@@ -18,7 +20,7 @@
   import { coefficientTables } from '../../runs/model/learned.ts';
   import Space3d from '../../runs/model/space3d.svelte';
 
-  let { name }: { name: 'if' | 'coef' | 'space' | 'field' } = $props();
+  let { name }: { name: 'vram' | 'if' | 'coef' | 'space' | 'field' } = $props();
 
   /** 図にする実験とモデルと入力。 */
   const EXPERIMENT = 'limits-by-current';
@@ -27,10 +29,19 @@
   /** 列の名前 → スライドでの呼び名。 */
   const LABELS: Record<string, string> = { 'kam.h+n+c': 'KAM', 'pca-sindy.h+n+c': 'PCA + SINDy' };
 
+  /** GPU の実測の実験。 */
+  const GPU = 'gpu-memory';
+
+  let bench = $state.raw<BenchReply | string>();
   let inputs = $state.raw<InputsReply | string>();
   let model = $state.raw<ModelReply | string>();
   $effect(() => {
-    if (name === 'if') {
+    if (name === 'vram') {
+      ask('bench', { experiment: GPU }).then(
+        r => (bench = r),
+        e => (bench = String(e)),
+      );
+    } else if (name === 'if') {
       ask('inputs', { experiment: EXPERIMENT, input: STEADY, models: Object.keys(LABELS), waves: false }).then(
         r => (inputs = r),
         e => (inputs = String(e)),
@@ -85,9 +96,58 @@
       legend: false,
     });
   }
+
+  /** 棒の下に置く、モデルの短い呼び名。 */
+  const SHORT: Record<string, string> = { 'kam.h+n+c': 'KAM', 'pca-sindy.h+n+c': 'SINDy' };
+  /** 1 細胞あたりの VRAM の内訳。 */
+  const STATE = '持ち越す状態';
+  const KERNEL = 'カーネルのコードと定数';
+
+  /** 並列数ごとに横へ並べ、その中にモデルの棒を立て、持ち越す状態とカーネルを積む（ビューアの bench の図と同じ形）。 */
+  function vramChart({ width, height }: Size, r: BenchReply): Element {
+    const bars = [];
+    const order = [];
+    for (const b of r.benches) {
+      const model = b.model === null ? '元' : (SHORT[b.model] ?? b.model);
+      order.push(model);
+      for (const row of b.summary) {
+        if (!row.perCell) continue;
+        bars.push({ cells: row.cells, model, part: STATE, bytes: row.perCell.state });
+        bars.push({ cells: row.cells, model, part: KERNEL, bytes: row.perCell.kernel });
+      }
+    }
+    return Plot.plot({
+      ...PLOT_BASE,
+      width,
+      height,
+      marginTop: 30,
+      marginBottom: 30,
+      fx: { axis: 'top', label: null, tickFormat: (n: number) => `${n.toLocaleString()} 細胞` },
+      x: { axis: 'bottom', domain: order, label: null, tickSize: 0 },
+      y: { ...axis('1 細胞あたりの VRAM (B)'), grid: true },
+      color: { domain: [STATE, KERNEL], range: [SERIES[0], SERIES[1]] },
+      marks: [Plot.barY(bars, { fx: 'cells', x: 'model', y: 'bytes', fill: 'part', order: [STATE, KERNEL] }), Plot.ruleY([0])],
+    });
+  }
 </script>
 
-{#if name === 'if'}
+{#if name === 'vram'}
+  {#if typeof bench === 'string'}
+    <p>（図を読めない：{bench}）</p>
+  {:else if bench}
+    {@const r = bench}
+    <div style="display: flex; gap: 2cqw; justify-content: center; font-size: 1.6cqw;">
+      {#each [STATE, KERNEL] as part, i (part)}
+        <span style="display: inline-flex; align-items: center; gap: 0.5cqw;"
+          ><svg width="14" height="14" viewBox="0 0 14 14"><rect width="14" height="14" fill={SERIES[i]} /></svg>{part}</span
+        >
+      {/each}
+    </div>
+    <div {@attach fitted(size => vramChart(size, r), 470, 290)}></div>
+  {:else}
+    <p>（図を読んでいる）</p>
+  {/if}
+{:else if name === 'if'}
   {#if typeof inputs === 'string'}
     <p>（図を読めない：{inputs}）</p>
   {:else if inputs}
