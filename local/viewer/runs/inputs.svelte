@@ -30,6 +30,7 @@
     version,
     measures,
     focused = $bindable(''),
+    overlayPicked = $bindable(),
   }: {
     view: ExperimentView;
     input: string;
@@ -37,6 +38,8 @@
     measures: Experiments['measures'];
     /** 詳しく見るモデル（元の発火を保つかで選んだもの）の名前を外へ渡す。実験のページが model のタブで使う。 */
     focused?: string;
+    /** 膜電位に重ねる列（モデルの名前の集まり）。undefined は既定。実験のページが URL の # と読み書きする。 */
+    overlayPicked?: string[];
   } = $props();
 
   /** この入力を回す組（宣言の順）。 */
@@ -96,8 +99,6 @@
   }
   type Choice = ReturnType<typeof choose>;
 
-  /** 膜電位に重ねる列（モデルの名前の集まり）。undefined は既定。 */
-  let overlayPicked = $state<string[] | undefined>();
   /** 回し終えた列の、群分け・仕方・減らした状態の数（発火の表の答えから）。 */
   const doneColumns = $derived(typeof scores === 'object' ? scores.columns.map(c => ({ model: c.model, group: c.grouping, method: c.method, reduced: c.reduced })) : []);
   /** Γ のヒートマップの間引きの条件。gamma は掃引の全部の点で Γ ≥ 値（−1 は間引かない）、criterion は群分けの式(10)の左辺 ≤ 値

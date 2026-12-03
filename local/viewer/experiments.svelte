@@ -25,6 +25,8 @@
   import Model from './runs/model.svelte';
   import Bench from './runs/bench.svelte';
   import { seriesTable } from './lib/app/series.ts';
+  import { hash as readHash, replaceHash } from './lib/app/hash.svelte.ts';
+  import { untrack } from 'svelte';
 
   let { view, version, measures }: ExperimentProps = $props();
 
@@ -40,6 +42,24 @@
   const tab = $derived(opened.tab);
   /** inputs のタブで選んだ、詳しく見るモデル。 */
   let focused = $state('');
+  /** inputs のタブで重ねるモデル。undefined は既定。 */
+  let overlayPicked = $state<string[] | undefined>();
+
+  // URL の # （`<実験>/<系列>/<重ねるモデル>`）から系列と重ねるモデルを読む。この実験を指していなければ読まない。
+  $effect.pre(() => {
+    const [id, series, models] = readHash().split('/');
+    if (id !== view.id) return;
+    untrack(() => {
+      if (series && series !== chosen) chosen = series;
+      const list = models ? models.split(',') : undefined;
+      if (list && list.join(',') !== (overlayPicked ?? []).join(',')) overlayPicked = list;
+    });
+  });
+  // 選んだ系列と重ねるモデルを URL の # に書く（重ねるモデルを選んでいなければ書かない）。
+  $effect(() => {
+    const parts = [view.id, input, ...(overlayPicked ? [overlayPicked.join(',')] : [])];
+    untrack(() => replaceHash(parts.join('/')));
+  });
 </script>
 
 <header>
@@ -72,7 +92,7 @@
       </tbody>
     </table>
     {#key input}
-      <Inputs {view} {input} {version} {measures} bind:focused />
+      <Inputs {view} {input} {version} {measures} bind:focused bind:overlayPicked />
     {/key}
   </div>
   {#if tab === 'bench'}
