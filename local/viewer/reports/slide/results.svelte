@@ -106,6 +106,7 @@
   /** 並列数ごとに横へ並べ、その中にモデルの棒を立て、持ち越す状態とカーネルを積む（ビューアの bench の図と同じ形）。 */
   function vramChart({ width, height }: Size, r: BenchReply): Element {
     const bars = [];
+    const totals = [];
     const order = [];
     for (const b of r.benches) {
       const model = b.model === null ? '元' : (SHORT[b.model] ?? b.model);
@@ -114,8 +115,11 @@
         if (!row.perCell) continue;
         bars.push({ cells: row.cells, model, part: STATE, bytes: row.perCell.state });
         bars.push({ cells: row.cells, model, part: KERNEL, bytes: row.perCell.kernel });
+        totals.push({ cells: row.cells, model, bytes: row.perCell.state + row.perCell.kernel });
       }
     }
+    let top = 0;
+    for (const t of totals) top = Math.max(top, t.bytes);
     return Plot.plot({
       ...PLOT_BASE,
       width,
@@ -124,9 +128,13 @@
       marginBottom: 30,
       fx: { axis: 'top', label: null, tickFormat: (n: number) => `${n.toLocaleString()} 細胞` },
       x: { axis: 'bottom', domain: order, label: null, tickSize: 0 },
-      y: { ...axis('1 細胞あたりの VRAM (B)'), grid: true },
+      // 一番高い棒の上の数字が見出しにかからないように、上に余白を取る
+      y: { ...axis('1 細胞あたりの VRAM (B)'), grid: true, domain: [0, top * 1.12] },
       color: { domain: [STATE, KERNEL], range: [SERIES[0], SERIES[1]] },
-      marks: [Plot.barY(bars, { fx: 'cells', x: 'model', y: 'bytes', fill: 'part', order: [STATE, KERNEL] }), Plot.ruleY([0])],
+      marks: [Plot.barY(bars, { fx: 'cells', x: 'model', y: 'bytes', fill: 'part', order: [STATE, KERNEL] }), Plot.ruleY([0]),
+        // 遠くからでも差が読めるように、棒の上に 1 細胞あたりの合計 [B] を書く
+        Plot.text(totals, { fx: 'cells', x: 'model', y: 'bytes', text: (d: { bytes: number }) => Math.round(d.bytes).toLocaleString(), dy: -7, fontSize: 11 }),
+      ],
     });
   }
 </script>
