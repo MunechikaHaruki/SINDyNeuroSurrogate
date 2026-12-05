@@ -20,6 +20,8 @@ graphify-out/
 node_modules/
 # 静的な模式図の書き出し (local/viewer/lib/diagrams/diagrams.sh が作る)
 /local/viewer/lib/diagrams/out/
+# 固まる前の試作の作業場（context-router の冊 experiments が並べて描く）
+/local/viewer/scratch/
 # 研究報告のスライドの、他人の図（論文・教科書・NeuroMorpho）。公開しないので手元の原本への link だけを置く
 /local/viewer/reports/slide/ref/
 # 研究報告のスライドを画像に撮って綴じた PDF（local/viewer/reports/slide/export.ts が書く）

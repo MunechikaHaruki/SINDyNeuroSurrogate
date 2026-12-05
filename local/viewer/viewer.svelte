@@ -9,7 +9,7 @@
   run が増えたときだけ図の答えを忘れて読み直させる（version）。置き方は ./viewer.test.ts が確かめる。
 -->
 <script lang="ts">
-  import { onMount, type Component } from 'svelte';
+  import { onMount, type Component, type Snippet } from 'svelte';
   import { parse } from 'yaml';
   import { hash as readHash } from './lib/app/hash.svelte.ts';
   import { call, connect, forget } from './lib/app/api.ts';
@@ -36,11 +36,16 @@
   }
   const svelteReports = Object.entries(SVELTE_REPORTS).map(([path, m]) => ({ ...placeOf(path), ...m.report, page: m.default }));
   // 直下の report の図のディレクトリ（./reports/<名前>/）の部品も同じ形に当たるので、page を出すものだけを取る
-  const sveltePages = Object.entries(SVELTE_PAGES).filter(([, m]) => m.page !== undefined).map(([path, m]) => ({ ...placeOf(path), ...m.page, page: m.default }));
+  const sveltePages = Object.entries(SVELTE_PAGES)
+    .filter(([, m]) => m.page !== undefined)
+    .map(([path, m]) => ({ ...placeOf(path), ...m.page, page: m.default }));
   const svxReports = Object.entries(SVX_REPORTS).map(([path, load]) => ({ ...placeOf(path), ...frontmatter(SVX_SOURCES[path]!), load }));
 
-  /** 中継の URL（{ op, body } を POST すると API の口 op の答えを返す）。 */
-  let { endpoint }: { endpoint: string } = $props();
+  /**
+   * 中継の URL（{ op, body } を POST すると API の口 op の答えを返す）。置く画面は、左の目次の末尾に足す節 aside と、
+   * 開いているものの代わりに本文へ描くもの main を渡せる（main があれば目次のどれも開いていない扱い）。
+   */
+  let { endpoint, aside, main }: { endpoint: string; aside?: Snippet; main?: Snippet } = $props();
   // svelte-ignore state_referenced_locally
   connect(endpoint);
 
@@ -126,7 +131,7 @@
           <h3>{layer.title} <small class="font-normal text-neutral">{layer.note}</small></h3>
           <ol class="flex flex-col gap-0.5 text-sm">
             {#each layer.items as item, k (item.name)}
-              {@const on = item.name === opened}
+              {@const on = !main && item.name === opened}
               {#if item.group && item.group !== layer.items[k - 1]?.group}
                 <li class="mt-1.5 px-2 font-mono text-xs text-subtle">{item.group}/</li>
               {/if}
@@ -139,10 +144,13 @@
           </ol>
         </section>
       {/each}
+      {@render aside?.()}
     </aside>
 
     <div class="flex min-w-0 flex-col gap-6">
-      {#if sveltePage}
+      {#if main}
+        {@render main()}
+      {:else if sveltePage}
         {@const SveltePage = sveltePage.page}
         <header>
           <h2 class="!mt-0 font-mono"><span class="font-normal text-subtle">{sveltePage.group}/</span>{sveltePage.name}</h2>
@@ -155,7 +163,9 @@
         {/key}
       {:else if svxReport}
         <header>
-          <h2 class="!mt-0 font-mono">{#if svxReport.group}<span class="font-normal text-subtle">{svxReport.group}/</span>{/if}{svxReport.name}</h2>
+          <h2 class="!mt-0 font-mono">
+            {#if svxReport.group}<span class="font-normal text-subtle">{svxReport.group}/</span>{/if}{svxReport.name}
+          </h2>
           {#if svxReport.title}<p class="font-semibold">{svxReport.title}</p>{/if}
           {#if svxReport.author || svxReport.venue}<p class="note">{[svxReport.author, svxReport.venue].filter(Boolean).join('、')}</p>{/if}
         </header>

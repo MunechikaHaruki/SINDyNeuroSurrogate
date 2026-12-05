@@ -28,26 +28,46 @@ function names(dir: string): string[] {
   ].sort();
 }
 
-/** ビューアの、テストでない .ts と .svelte と、svx の report。 */
+/** 固まる前の試作の作業場（Git の外）。ビューアの置き方の外に置く。 */
+const SCRATCH = join(import.meta.dir, 'scratch');
+
+/** ビューアの、テストでない .ts と .svelte と、svx の report（作業場は除く）。 */
 function sources(): string[] {
   return readdirSync(import.meta.dir, { recursive: true, withFileTypes: true })
-    .filter(e => e.isFile() && /\.(svelte|ts|svx)$/.test(e.name) && !e.name.endsWith('.test.ts'))
+    .filter(
+      e =>
+        e.isFile() &&
+        /\.(svelte|ts|svx)$/.test(e.name) &&
+        !e.name.endsWith('.test.ts') &&
+        !e.parentPath.startsWith(SCRATCH),
+    )
     .map(e => join(e.parentPath, e.name));
 }
 
 /** svx の report と Svelte のページを束ねるまとまり：reports/ の直下で、直下の report の図のディレクトリでなく、svx か Svelte を持つディレクトリ。 */
 const groups = () =>
   readdirSync(REPORTS, { withFileTypes: true })
-    .filter(e => e.isDirectory() && !existsSync(join(REPORTS, `${e.name}.svx`)) && readdirSync(join(REPORTS, e.name)).some(f => /\.(svx|svelte)$/.test(f)))
+    .filter(
+      e =>
+        e.isDirectory() &&
+        !existsSync(join(REPORTS, `${e.name}.svx`)) &&
+        readdirSync(join(REPORTS, e.name)).some(f => /\.(svx|svelte)$/.test(f)),
+    )
     .map(e => e.name);
 
 /** まとまりの中の、拡張子 ext のファイルの reports/ からのパス（拡張子なし）。 */
 const groupedOf = (ext: string) =>
-  groups().flatMap(g => readdirSync(join(REPORTS, g)).filter(f => f.endsWith(ext)).map(f => `${g}/${f.slice(0, -ext.length)}`));
+  groups().flatMap(g =>
+    readdirSync(join(REPORTS, g))
+      .filter(f => f.endsWith(ext))
+      .map(f => `${g}/${f.slice(0, -ext.length)}`),
+  );
 
 /** 拡張子 ext の report の、reports/ からのパス（拡張子なし）。svx はまとまりの中も数える。 */
 const reportsOf = (ext: string) => [
-  ...readdirSync(REPORTS).filter(f => f.endsWith(ext)).map(f => f.slice(0, -ext.length)),
+  ...readdirSync(REPORTS)
+    .filter(f => f.endsWith(ext))
+    .map(f => f.slice(0, -ext.length)),
   ...(ext === '.svx' ? groupedOf('.svx') : []),
 ];
 
@@ -62,8 +82,10 @@ function svelteReport(name: string): Report {
   return new Function(`return ${source.slice(start, source.indexOf('};', start) + 1)}`)() as Report;
 }
 
-test('the directories are the tabs runs/, the reports reports/ and the invisible machinery lib/', () => {
-  const dirs = readdirSync(import.meta.dir, { withFileTypes: true }).filter(e => e.isDirectory());
+test('the directories are the tabs runs/, the reports reports/ and the invisible machinery lib/ (besides the scratch/ outside Git)', () => {
+  const dirs = readdirSync(import.meta.dir, { withFileTypes: true }).filter(
+    e => e.isDirectory() && e.name !== 'scratch',
+  );
   expect(dirs.map(e => e.name).sort()).toEqual(['lib', 'reports', 'runs']);
 });
 
@@ -71,18 +93,30 @@ test('reports/ holds Svelte reports, Markdown reports, their figure directories 
   const svx = [...reportsOf('.svx'), ...pages()];
   for (const entry of readdirSync(REPORTS, { withFileTypes: true }).filter(e => e.name !== '.DS_Store')) {
     if (entry.isDirectory() && groups().includes(entry.name)) {
-      for (const inner of readdirSync(join(REPORTS, entry.name), { withFileTypes: true }).filter(e => e.name !== '.DS_Store')) {
+      for (const inner of readdirSync(join(REPORTS, entry.name), { withFileTypes: true }).filter(
+        e => e.name !== '.DS_Store',
+      )) {
         const at = `${entry.name}/${inner.name}`;
-        if (inner.isDirectory()) expect(svx, `reports/${at}/ は svx の report か Svelte のページの図と計算でない`).toContain(at);
-        else expect(inner.name, `reports/${at} は svx の report でも Svelte のページでもない`).toMatch(/\.(svx|svelte)$/);
+        if (inner.isDirectory())
+          expect(svx, `reports/${at}/ は svx の report か Svelte のページの図と計算でない`).toContain(at);
+        else
+          expect(inner.name, `reports/${at} は svx の report でも Svelte のページでもない`).toMatch(/\.(svx|svelte)$/);
       }
-    } else if (entry.isDirectory()) expect(svx, `reports/${entry.name}/ は svx の report の図と計算でない`).toContain(entry.name);
+    } else if (entry.isDirectory())
+      expect(svx, `reports/${entry.name}/ は svx の report の図と計算でない`).toContain(entry.name);
     else expect(entry.name, `reports/${entry.name} は report でない`).toMatch(/\.(svelte|svx)$/);
   }
 });
 
 test('experiments, Svelte reports and Markdown reports have different names, so the # of the URL opens one thing', () => {
-  const all = [...PLANS.experiments.map(e => e.id), ...reportsOf('.svelte'), ...reportsOf('.svx').map(p => p.split('/').at(-1)!), ...pages().map(p => p.split('/').at(-1)!), ...groups(), 'all'];
+  const all = [
+    ...PLANS.experiments.map(e => e.id),
+    ...reportsOf('.svelte'),
+    ...reportsOf('.svx').map(p => p.split('/').at(-1)!),
+    ...pages().map(p => p.split('/').at(-1)!),
+    ...groups(),
+    'all',
+  ];
   expect(all.filter((n, i) => all.indexOf(n) !== i)).toEqual([]);
 });
 
@@ -100,20 +134,32 @@ test('each Svelte report says what it shows and reads only declared experiments'
 test('each Svelte page in a group says what it shows in its module page', () => {
   for (const name of pages()) {
     const source = readFileSync(join(REPORTS, `${name}.svelte`), 'utf8');
-    expect(source, `reports/${name}.svelte が module で page を出さない`).toMatch(/export const page: Page = \{\s*description: '[^']+'/);
+    expect(source, `reports/${name}.svelte が module で page を出さない`).toMatch(
+      /export const page: Page = \{\s*description: '[^']+'/,
+    );
   }
 });
 
 test('each Markdown report says what it shows in the description of its frontmatter', () => {
   for (const name of reportsOf('.svx')) {
-    const [front] = parseAllDocuments(readFileSync(join(REPORTS, `${name}.svx`), 'utf8').split(/^---$/m)[1] ?? '').map(d => d.toJS() as { description?: unknown });
-    expect(typeof front?.description === 'string' && front.description !== '', `reports/${name}.svx の frontmatter に description が無い`).toBe(true);
+    const [front] = parseAllDocuments(readFileSync(join(REPORTS, `${name}.svx`), 'utf8').split(/^---$/m)[1] ?? '').map(
+      d => d.toJS() as { description?: unknown },
+    );
+    expect(
+      typeof front?.description === 'string' && front.description !== '',
+      `reports/${name}.svx の frontmatter に description が無い`,
+    ).toBe(true);
   }
 });
 
 test('lib/ holds only the directories app/ (the invisible machinery), draw/ (the drawing parts) and diagrams/ (the static diagrams)', () => {
-  const entries = readdirSync(join(import.meta.dir, 'lib'), { withFileTypes: true }).filter(e => e.name !== '.DS_Store');
-  expect(entries.filter(e => !e.isDirectory()).map(e => e.name), 'lib/ の直下にファイルを置かない').toEqual([]);
+  const entries = readdirSync(join(import.meta.dir, 'lib'), { withFileTypes: true }).filter(
+    e => e.name !== '.DS_Store',
+  );
+  expect(
+    entries.filter(e => !e.isDirectory()).map(e => e.name),
+    'lib/ の直下にファイルを置かない',
+  ).toEqual([]);
   expect(entries.map(e => e.name).sort()).toEqual(['app', 'diagrams', 'draw']);
 });
 
@@ -122,7 +168,10 @@ test('runs/ holds the tabs named after the screens of the API (inputs, model, be
 });
 
 /** ビューアの外で引いてよいもの：口の型（shared/api.ts と画面ごとの shared/api/<画面>.ts）と、元のモデルの物理定数（その場で計算する図が使う）。 */
-const OPEN = (path: string) => path === 'shared/api.ts' || /^shared\/api\/[^/]+\.ts$/.test(path) || /^remote\/neurosurrogate\/physics\/[^/]+\.json$/.test(path);
+const OPEN = (path: string) =>
+  path === 'shared/api.ts' ||
+  /^shared\/api\/[^/]+\.ts$/.test(path) ||
+  /^remote\/neurosurrogate\/physics\/[^/]+\.json$/.test(path);
 
 test('the viewer takes from outside itself only the API types, the physical constants and the packages of local/package.json', () => {
   const crossing: string[] = [];
