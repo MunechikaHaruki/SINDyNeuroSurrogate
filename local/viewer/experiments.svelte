@@ -1,11 +1,10 @@
-<!-- 左の experiments を開いたページ。宣言（config/experiments.yaml）の実験 1 つをそのまま見せる：説明と設定（宣言の欄を YAML のまま。回し直しの目安は左の目次の名前の右）、その下に run の置き場ごとのタブ。
+<!-- 左の experiments を開いたページ。宣言（config/experiments.yaml）の実験 1 つをそのまま見せる：説明と設定（宣言の欄を YAML のまま、畳んでおきクリックで開く。回し直しの目安は左の目次の名前の右）、その下に run の置き場ごとのタブ。
   inputs は入力を選び、その入力の比べ（./inputs.svelte：全モデルの比べ → 選んだモデルの入力と応答 → 1 組 → run の一覧）。比べのカードで詳しく見るモデルを選ぶ。
   model はそのモデルの組み立てと演算の回数と、その下に学習器の切り替えと学習器の中身（./runs/model.svelte。学習データのカードから学習した入力の inputs へ移れる）。学習器が 1 つでも切り替えを出す。
   bench は実験の GPU の実測の一覧（./runs/bench.svelte。今はツールの出力へのリンクだけ）。どの実験でもタブは同じ 3 つを出し、中身の無いタブはそう言う。部品は画面の口ごと（runs/<口>.svelte）で、タブはそれを並べる。実験を移っても開いているタブを保つ。 -->
 <script lang="ts" module>
   import type { ExperimentView, Experiments } from '../../shared/api/experiments.ts';
   import { marked } from 'marked';
-  import Section from './lib/draw/section.svelte';
 
   /** 実験のページが受け取るもの。実験（計算する機械が組んだ設定と組の状態。読み直すたびに入れ替わる）、run の数（増えたら読み直す）、比べ方の物差し。 */
   export type ExperimentProps = {
@@ -66,9 +65,10 @@
   <h2 class="!mt-0 font-mono">{view.id}</h2>
   <p>{@html marked.parseInline(view.description)}</p>
 </header>
-<Section id="setup" label="設定">
+<details id="section-setup">
+  <summary class="cursor-pointer">設定</summary>
   <pre class="overflow-x-auto text-sm"><code>{view.declared}</code></pre>
-</Section>
+</details>
 {#if input}
   <div class="not-prose flex flex-wrap items-end gap-1 border-b border-line" role="tablist">
     {#each TABS as t (t)}

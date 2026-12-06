@@ -1,7 +1,7 @@
 <!--
   スライドの枠。svx の report のうち frontmatter に slides: true を持つものを、本文の --- （mdsvex が <hr> にする）で区切り、16:9 のスライドを縦に並べて見せる。
   見た目は beamer の既定のテーマに寄せる（構造の色は beamer の structure の青、箇条書きは青い三角）。
-  1 枚目が # の題で始まれば表紙（中央寄せ）にする。本文のスライドは ## を左上の見出しにし、右下に番号を置く。飾りは置かない。<div class="cols"> で 2 段組み、<strong> は beamer の alert の赤。
+  1 枚目が # の題で始まれば表紙（中央寄せ）にする。本文のスライドは ## を左上の見出しにし、右下に番号を置く（表紙には置かない）。飾りは置かない。<div class="cols"> で 2 段組み、<strong> は beamer の alert の赤。
   F で全画面の発表になり、← → でめくる。URL の #<名前>/<番号>（1 始まり）で何枚目かを指す。PDF は reports/slide/export.ts がスライドを 1 枚ずつ撮って綴じる。
   区切りの前には空行を置く（--- の直前が文の行だと、Markdown は見出しにしてしまう）。
 -->
@@ -40,11 +40,14 @@
       body.className = 'slide-body';
       body.append(...group);
       slide.append(body);
-      if (i === 0 && body.firstElementChild?.tagName === 'H1') slide.classList.add('cover');
-      const foot = document.createElement('footer');
-      foot.className = 'slide-foot';
-      foot.textContent = `${i + 1} / ${filled.length}`;
-      slide.append(foot);
+      const cover = i === 0 && body.firstElementChild?.tagName === 'H1';
+      if (cover) slide.classList.add('cover');
+      else {
+        const foot = document.createElement('footer');
+        foot.className = 'slide-foot';
+        foot.textContent = `${i + 1} / ${filled.length}`;
+        slide.append(foot);
+      }
       stage.append(slide);
       return slide;
     });
