@@ -160,4 +160,7 @@ $$
   <Figures name="comparison" />
 </Figure>
 
-膜電位が $E_{\text K}$ を下回ると K 電流に入るゲートの感度の符号が反転し、ψ 群の重みが決まらなくなるので、そこで積分を止める。静止電位で群分けを選ぶ理由は [grouping-at-rest](#grouping-at-rest)、α₀・Ca 系・積分の扱いは [reduced-traub](#reduced-traub) にある。全部の群分けを定常電流の掃引で比べる本番は、実験 [all-groupings-1comp](#all-groupings-1comp) にある。
+- どちらも −60 mV の定常状態から始め、入力なしで 200 ms 落ち着かせてから比べる。
+- 膜電位が $E_{\text K}$（−75 mV）を下回ると縮約の重みが決まらなくなるので、そこで積分を止める。
+
+ゲートの組ごとの速さのずれは [adr](#adr)、全部の群分けの比べは実験 [all-groupings-1comp](#all-groupings-1comp) にある。

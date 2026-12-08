@@ -66,12 +66,6 @@ experiments:
 
 
 
-  neuro2026-rerun:
-    description: "NEURO2026 で発表した形（6 ゲートを 1 つの AutoEncoder で潜在 5 本へ縮め、右辺を SINDy で同定する。19 区画の軌道で学習する）を今の研究コードで回し直し、19 区画の soma を置き換えて発表時の結果と比べる。"
-    models: [{ parts: { group: { compressor: ae, d: 5 } } }]
-    fits: [{ sim.fit: { input: { spec: { target: traub19, current_params: { duration: 1000 } } } } }]
-    groupings: [m+h+n+a+b+c]
-    sim: [{ input: { spec: { target: traub19 } }, sweep: *values }]
   test:
     description: "エージェントが自由に回し、条件を変えて、できた run と画面を確かめるための実験。形式やコードを変えたらまず回す。学習データが短いので、結果は研究の根拠にしない。KAM・PCA・AE を 2 つの学習器を持つ h+n_a+c に縮約し、19 区画の Na と DR を持つ 5 区画を置き換えて短い定常電流の 2 点で回し、同じ系列を、元のモデルと KAM と PCA は GPU でも測る（ncu も。AE は GPU のカーネルに載らない）。"
     models: [*kam, *pca, *ae]
