@@ -8,11 +8,14 @@ slides: true
   import Diagram from './diagrams/diagram.svelte';
   import Results from './slide/results.svelte';
   import Cell from './slide/cell.svelte';
+  import Presenter from './slide/presenter.svelte';
 </script>
 
 # 研究進捗報告
 
 Biophysical ニューロンモデルに対する代理モデル
+
+<Presenter />
 
 ---
 

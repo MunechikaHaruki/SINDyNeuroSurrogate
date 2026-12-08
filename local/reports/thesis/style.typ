@@ -18,7 +18,8 @@
   #text(17pt, author)
 ])
 
-#let thesis(year: "", kind: "", title: "", advisor: "", affiliation: (), author: "", body) = {
+/// 表紙の情報のうち修論が使わない欄（スライドの学年と研究室）は rest で受けて捨てる。
+#let thesis(year: "", kind: "", title: "", advisor: "", affiliation: (), author: "", ..rest, body) = {
   set document(title: title, author: author)
   set page(paper: "a4", margin: (x: 25mm, y: 30mm), numbering: "1")
   set text(font: ("New Computer Modern", "Hiragino Mincho ProN"), size: 11pt, lang: "ja")
