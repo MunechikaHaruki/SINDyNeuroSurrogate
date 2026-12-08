@@ -4697,8 +4697,8 @@
       "declared": "models:\n  - parts:\n      group: {compressor: ae, d: 5}\nfits:\n  - sim.fit:\n      input:\n        spec:\n          target: traub19\n          current_params: {duration: 1000}\ngroupings: [m+h+n+a+b+c]\nsim:\n  - sweep:\n      value: [0, 2.5, 5, 7.5, 10]\n    input:\n      spec: {target: traub19}\n"
     },
     {
-      "id": "test-1comp",
-      "description": "テスト用。形式やコードを変えたらまず回す。KAM・PCA・AE を短い学習データで 2 つの学習器を持つ h+n_a+c に縮約し、短い定常電流の 2 点で回す。",
+      "id": "test",
+      "description": "エージェントが自由に回し、条件を変えて、できた run と画面を確かめるための実験。形式やコードを変えたらまず回す。学習データが短いので、結果は研究の根拠にしない。KAM・PCA・AE を 2 つの学習器を持つ h+n_a+c に縮約し、19 区画の Na と DR を持つ 5 区画を置き換えて短い定常電流の 2 点で回し、同じ系列を、元のモデルと KAM と PCA は GPU でも測る（ncu も。AE は GPU のカーネルに載らない）。",
       "groupings": [
         "h+n_a+c"
       ],
@@ -4922,216 +4922,7 @@
             "soma"
           ]
         },
-        "traub1-steady.duration=100-in.soma-sub.soma": {
-          "spec": {
-            "target": "traub1",
-            "current_type": "lin&steady",
-            "dt": 0.01,
-            "current_params": {
-              "silence_duration": 10,
-              "duration": 100
-            },
-            "stim": "soma"
-          },
-          "sweep": {
-            "param": "value",
-            "values": [
-              0,
-              10
-            ]
-          },
-          "replace_targets": [
-            "soma"
-          ]
-        }
-      },
-      "pairs": [
-        {
-          "model": "kam.h+n_a+c",
-          "series": "fit.traub19-train.duration=1000-in.soma-sub.soma"
-        },
-        {
-          "model": "pca-sindy.h+n_a+c",
-          "series": "fit.traub19-train.duration=1000-in.soma-sub.soma"
-        },
-        {
-          "model": "ae-sindy.h+n_a+c",
-          "series": "fit.traub19-train.duration=1000-in.soma-sub.soma"
-        },
-        {
-          "model": "kam.h+n_a+c",
-          "series": "traub1-steady.duration=100-in.soma-sub.soma"
-        },
-        {
-          "model": "pca-sindy.h+n_a+c",
-          "series": "traub1-steady.duration=100-in.soma-sub.soma"
-        },
-        {
-          "model": "ae-sindy.h+n_a+c",
-          "series": "traub1-steady.duration=100-in.soma-sub.soma"
-        }
-      ],
-      "benches": [],
-      "declared": "models:\n  - parts:\n      group:\n        compressor: kam\n        rhs: kam\n        rhs_params: {library_specs: null}\n  - parts:\n      group: {compressor: pca}\n  - parts:\n      group: {compressor: ae}\nfits:\n  - sim.fit:\n      input:\n        spec:\n          current_params: {duration: 1000}\ngroupings: [h+n_a+c]\nsim:\n  - sweep:\n      value: [0, 10]\n    input:\n      spec:\n        current_params: {duration: 100}\n"
-    },
-    {
-      "id": "test-19comp",
-      "description": "テスト用。形式やコードを変えたらまず回す。h+n の KAM・PCA・AE を短い学習データで学習し、19 区画の soma を置き換えて短い定常電流の 2 点で回し、学習の電流の乱数だけを変えた 2 本では soma だけ、Na と DR を持つ 5 区画、樹状突起の c05 だけを置き換えて回す。",
-      "groupings": [
-        "h+n"
-      ],
-      "methods": [
-        "kam",
-        "pca-sindy",
-        "ae-sindy"
-      ],
-      "models": [
-        {
-          "name": "kam.h+n",
-          "config": {
-            "cell": "Traub",
-            "form": "hybrid",
-            "data": {
-              "target": "traub19",
-              "current_type": "train",
-              "dt": 0.01,
-              "current_params": {
-                "duration": 1000
-              }
-            },
-            "groups": [
-              {
-                "gates": [
-                  "H",
-                  "N"
-                ],
-                "compressor": "kam",
-                "d": 1,
-                "rhs": "kam",
-                "compressor_params": {},
-                "rhs_params": {}
-              }
-            ],
-            "train_comp": "soma"
-          },
-          "method": "kam",
-          "grouping": "h+n"
-        },
-        {
-          "name": "pca-sindy.h+n",
-          "config": {
-            "cell": "Traub",
-            "form": "hybrid",
-            "data": {
-              "target": "traub19",
-              "current_type": "train",
-              "dt": 0.01,
-              "current_params": {
-                "duration": 1000
-              }
-            },
-            "groups": [
-              {
-                "gates": [
-                  "H",
-                  "N"
-                ],
-                "compressor": "pca",
-                "d": 1,
-                "rhs": "sindy",
-                "compressor_params": {},
-                "rhs_params": {
-                  "library_specs": [
-                    {
-                      "type": "traub_gate_forward"
-                    },
-                    {
-                      "type": "traub_gate_backward"
-                    },
-                    {
-                      "type": "traub_gate_forward_product"
-                    },
-                    {
-                      "type": "traub_gate_backward_product"
-                    },
-                    {
-                      "type": "basis"
-                    }
-                  ]
-                }
-              }
-            ],
-            "train_comp": "soma"
-          },
-          "method": "pca-sindy",
-          "grouping": "h+n"
-        },
-        {
-          "name": "ae-sindy.h+n",
-          "config": {
-            "cell": "Traub",
-            "form": "hybrid",
-            "data": {
-              "target": "traub19",
-              "current_type": "train",
-              "dt": 0.01,
-              "current_params": {
-                "duration": 1000
-              }
-            },
-            "groups": [
-              {
-                "gates": [
-                  "H",
-                  "N"
-                ],
-                "compressor": "ae",
-                "d": 1,
-                "rhs": "sindy",
-                "compressor_params": {},
-                "rhs_params": {
-                  "library_specs": [
-                    {
-                      "type": "traub_gate_forward"
-                    },
-                    {
-                      "type": "traub_gate_backward"
-                    },
-                    {
-                      "type": "traub_gate_forward_product"
-                    },
-                    {
-                      "type": "traub_gate_backward_product"
-                    },
-                    {
-                      "type": "basis"
-                    }
-                  ]
-                }
-              }
-            ],
-            "train_comp": "soma"
-          },
-          "method": "ae-sindy",
-          "grouping": "h+n"
-        }
-      ],
-      "series": {
-        "fit.traub19-train.duration=1000-in.soma-sub.soma": {
-          "spec": {
-            "target": "traub19",
-            "current_type": "train",
-            "dt": 0.01,
-            "current_params": {
-              "duration": 1000
-            }
-          },
-          "sweep": null,
-          "replace_targets": [
-            "soma"
-          ]
-        },
-        "traub19-steady.duration=100-in.soma-sub.soma": {
+        "traub19-steady.duration=100-in.soma-sub.c05+c07+soma+c09+c11": {
           "spec": {
             "target": "traub19",
             "current_type": "lin&steady",
@@ -5147,48 +4938,6 @@
             "values": [
               0,
               10
-            ]
-          },
-          "replace_targets": [
-            "soma"
-          ]
-        },
-        "traub19-train.duration=1000-in.soma-sub.soma": {
-          "spec": {
-            "target": "traub19",
-            "current_type": "train",
-            "dt": 0.01,
-            "current_params": {
-              "duration": 1000
-            },
-            "stim": "soma"
-          },
-          "sweep": {
-            "param": "seed",
-            "values": [
-              1,
-              2
-            ]
-          },
-          "replace_targets": [
-            "soma"
-          ]
-        },
-        "traub19-train.duration=1000-in.soma-sub.c05+c07+soma+c09+c11": {
-          "spec": {
-            "target": "traub19",
-            "current_type": "train",
-            "dt": 0.01,
-            "current_params": {
-              "duration": 1000
-            },
-            "stim": "soma"
-          },
-          "sweep": {
-            "param": "seed",
-            "values": [
-              1,
-              2
             ]
           },
           "replace_targets": [
@@ -5198,205 +4947,64 @@
             "c09",
             "c11"
           ]
-        },
-        "traub19-train.duration=1000-in.soma-sub.c05": {
-          "spec": {
-            "target": "traub19",
-            "current_type": "train",
-            "dt": 0.01,
-            "current_params": {
-              "duration": 1000
-            },
-            "stim": "soma"
-          },
-          "sweep": {
-            "param": "seed",
-            "values": [
-              1,
-              2
-            ]
-          },
-          "replace_targets": [
-            "c05"
-          ]
         }
       },
       "pairs": [
         {
-          "model": "kam.h+n",
+          "model": "kam.h+n_a+c",
           "series": "fit.traub19-train.duration=1000-in.soma-sub.soma"
         },
         {
-          "model": "pca-sindy.h+n",
+          "model": "pca-sindy.h+n_a+c",
           "series": "fit.traub19-train.duration=1000-in.soma-sub.soma"
         },
         {
-          "model": "ae-sindy.h+n",
+          "model": "ae-sindy.h+n_a+c",
           "series": "fit.traub19-train.duration=1000-in.soma-sub.soma"
         },
         {
-          "model": "kam.h+n",
-          "series": "traub19-steady.duration=100-in.soma-sub.soma"
+          "model": "kam.h+n_a+c",
+          "series": "traub19-steady.duration=100-in.soma-sub.c05+c07+soma+c09+c11"
         },
         {
-          "model": "kam.h+n",
-          "series": "traub19-train.duration=1000-in.soma-sub.soma"
+          "model": "pca-sindy.h+n_a+c",
+          "series": "traub19-steady.duration=100-in.soma-sub.c05+c07+soma+c09+c11"
         },
         {
-          "model": "kam.h+n",
-          "series": "traub19-train.duration=1000-in.soma-sub.c05+c07+soma+c09+c11"
-        },
-        {
-          "model": "kam.h+n",
-          "series": "traub19-train.duration=1000-in.soma-sub.c05"
-        },
-        {
-          "model": "pca-sindy.h+n",
-          "series": "traub19-steady.duration=100-in.soma-sub.soma"
-        },
-        {
-          "model": "pca-sindy.h+n",
-          "series": "traub19-train.duration=1000-in.soma-sub.soma"
-        },
-        {
-          "model": "pca-sindy.h+n",
-          "series": "traub19-train.duration=1000-in.soma-sub.c05+c07+soma+c09+c11"
-        },
-        {
-          "model": "pca-sindy.h+n",
-          "series": "traub19-train.duration=1000-in.soma-sub.c05"
-        },
-        {
-          "model": "ae-sindy.h+n",
-          "series": "traub19-steady.duration=100-in.soma-sub.soma"
-        },
-        {
-          "model": "ae-sindy.h+n",
-          "series": "traub19-train.duration=1000-in.soma-sub.soma"
-        },
-        {
-          "model": "ae-sindy.h+n",
-          "series": "traub19-train.duration=1000-in.soma-sub.c05+c07+soma+c09+c11"
-        },
-        {
-          "model": "ae-sindy.h+n",
-          "series": "traub19-train.duration=1000-in.soma-sub.c05"
-        }
-      ],
-      "benches": [],
-      "declared": "models:\n  - parts:\n      group:\n        compressor: kam\n        rhs: kam\n        rhs_params: {library_specs: null}\n  - parts:\n      group: {compressor: pca}\n  - parts:\n      group: {compressor: ae}\nfits:\n  - sim.fit:\n      input:\n        spec:\n          current_params: {duration: 1000}\ngroupings: [h+n]\nsim:\n  - sweep:\n      value: [0, 10]\n    input:\n      spec:\n        target: traub19\n        current_params: {duration: 100}\n  - sweep:\n      seed: [1, 2]\n    input:\n      spec:\n        target: traub19\n        current_type: train\n        current_params: {silence_duration: null, duration: 1000}\n  - sweep:\n      seed: [1, 2]\n    input:\n      spec:\n        target: traub19\n        current_type: train\n        current_params: {silence_duration: null, duration: 1000}\n    model:\n      replace_targets: [c05, c07, soma, c09, c11]\n  - sweep:\n      seed: [1, 2]\n    input:\n      spec:\n        target: traub19\n        current_type: train\n        current_params: {silence_duration: null, duration: 1000}\n    model:\n      replace_targets: [c05]\n"
-    },
-    {
-      "id": "test-gpu",
-      "description": "テスト用。形式やコードを変えたらまず回す。h+n の KAM を短い学習データで学習し、単一区画の短い定常電流で元のモデルと並べて 1024 細胞を GPU で測る（ncu も）。",
-      "groupings": [
-        "h+n"
-      ],
-      "methods": [
-        "kam"
-      ],
-      "models": [
-        {
-          "name": "kam.h+n",
-          "config": {
-            "cell": "Traub",
-            "form": "hybrid",
-            "data": {
-              "target": "traub19",
-              "current_type": "train",
-              "dt": 0.01,
-              "current_params": {
-                "duration": 1000
-              }
-            },
-            "groups": [
-              {
-                "gates": [
-                  "H",
-                  "N"
-                ],
-                "compressor": "kam",
-                "d": 1,
-                "rhs": "kam",
-                "compressor_params": {},
-                "rhs_params": {}
-              }
-            ],
-            "train_comp": "soma"
-          },
-          "method": "kam",
-          "grouping": "h+n"
-        }
-      ],
-      "series": {
-        "fit.traub19-train.duration=1000-in.soma-sub.soma": {
-          "spec": {
-            "target": "traub19",
-            "current_type": "train",
-            "dt": 0.01,
-            "current_params": {
-              "duration": 1000
-            }
-          },
-          "sweep": null,
-          "replace_targets": [
-            "soma"
-          ]
-        },
-        "traub1-steady.duration=100-in.soma-sub.soma": {
-          "spec": {
-            "target": "traub1",
-            "current_type": "lin&steady",
-            "dt": 0.01,
-            "current_params": {
-              "silence_duration": 10,
-              "duration": 100
-            },
-            "stim": "soma"
-          },
-          "sweep": {
-            "param": "value",
-            "values": [
-              0,
-              10
-            ]
-          },
-          "replace_targets": [
-            "soma"
-          ]
-        }
-      },
-      "pairs": [
-        {
-          "model": "kam.h+n",
-          "series": "fit.traub19-train.duration=1000-in.soma-sub.soma"
-        },
-        {
-          "model": "kam.h+n",
-          "series": "traub1-steady.duration=100-in.soma-sub.soma"
+          "model": "ae-sindy.h+n_a+c",
+          "series": "traub19-steady.duration=100-in.soma-sub.c05+c07+soma+c09+c11"
         }
       ],
       "benches": [
         {
-          "name": "original@traub1-steady.duration=100-in.soma-sub.soma",
+          "name": "original@traub19-steady.duration=100-in.soma-sub.c05+c07+soma+c09+c11",
           "model": null,
-          "series": "traub1-steady.duration=100-in.soma-sub.soma",
+          "series": "traub19-steady.duration=100-in.soma-sub.c05+c07+soma+c09+c11",
           "cells": [
             1024
           ],
           "ncu": true
         },
         {
-          "name": "kam.h+n@traub1-steady.duration=100-in.soma-sub.soma",
-          "model": "kam.h+n",
-          "series": "traub1-steady.duration=100-in.soma-sub.soma",
+          "name": "kam.h+n_a+c@traub19-steady.duration=100-in.soma-sub.c05+c07+soma+c09+c11",
+          "model": "kam.h+n_a+c",
+          "series": "traub19-steady.duration=100-in.soma-sub.c05+c07+soma+c09+c11",
+          "cells": [
+            1024
+          ],
+          "ncu": true
+        },
+        {
+          "name": "pca-sindy.h+n_a+c@traub19-steady.duration=100-in.soma-sub.c05+c07+soma+c09+c11",
+          "model": "pca-sindy.h+n_a+c",
+          "series": "traub19-steady.duration=100-in.soma-sub.c05+c07+soma+c09+c11",
           "cells": [
             1024
           ],
           "ncu": true
         }
       ],
-      "declared": "models:\n  - parts:\n      group:\n        compressor: kam\n        rhs: kam\n        rhs_params: {library_specs: null}\nfits:\n  - sim.fit:\n      input:\n        spec:\n          current_params: {duration: 1000}\ngroupings: [h+n]\nsim:\n  - sweep:\n      value: [0, 10]\n    input:\n      spec:\n        current_params: {duration: 100}\nbench:\n  series: [traub1-steady.duration=100-in.soma-sub.soma]\n  cells: [1024]\n  ncu: true\n"
+      "declared": "models:\n  - parts:\n      group:\n        compressor: kam\n        rhs: kam\n        rhs_params: {library_specs: null}\n  - parts:\n      group: {compressor: pca}\n  - parts:\n      group: {compressor: ae}\nfits:\n  - sim.fit:\n      input:\n        spec:\n          current_params: {duration: 1000}\ngroupings: [h+n_a+c]\nsim:\n  - sweep:\n      value: [0, 10]\n    input:\n      spec:\n        target: traub19\n        current_params: {duration: 100}\n    model:\n      replace_targets: [c05, c07, soma, c09, c11]\nbench:\n  series: [traub19-steady.duration=100-in.soma-sub.c05+c07+soma+c09+c11]\n  models: [kam.h+n_a+c, pca-sindy.h+n_a+c]\n  cells: [1024]\n  ncu: true\n"
     }
   ]
 }

@@ -72,29 +72,11 @@ experiments:
     fits: [{ sim.fit: { input: { spec: { target: traub19, current_params: { duration: 1000 } } } } }]
     groupings: [m+h+n+a+b+c]
     sim: [{ input: { spec: { target: traub19 } }, sweep: *values }]
-  test-1comp:
-    description: "テスト用。形式やコードを変えたらまず回す。KAM・PCA・AE を短い学習データで 2 つの学習器を持つ h+n_a+c に縮約し、短い定常電流の 2 点で回す。"
-    models: &three [*kam, *pca, *ae]
-    fits: &short-fit [{ sim.fit: { input: { spec: { current_params: { duration: 1000 } } } } }]
+  test:
+    description: "エージェントが自由に回し、条件を変えて、できた run と画面を確かめるための実験。形式やコードを変えたらまず回す。学習データが短いので、結果は研究の根拠にしない。KAM・PCA・AE を 2 つの学習器を持つ h+n_a+c に縮約し、19 区画の Na と DR を持つ 5 区画を置き換えて短い定常電流の 2 点で回し、同じ系列を、元のモデルと KAM と PCA は GPU でも測る（ncu も。AE は GPU のカーネルに載らない）。"
+    models: [*kam, *pca, *ae]
+    fits: [{ sim.fit: { input: { spec: { current_params: { duration: 1000 } } } } }]
     groupings: [h+n_a+c]
     sim:
-      - &steady-test { input: { spec: { current_params: { duration: 100.0 } } }, sweep: { value: [0, 10] } }
-  test-19comp:
-    description: "テスト用。形式やコードを変えたらまず回す。h+n の KAM・PCA・AE を短い学習データで学習し、19 区画の soma を置き換えて短い定常電流の 2 点で回し、学習の電流の乱数だけを変えた 2 本では soma だけ、Na と DR を持つ 5 区画、樹状突起の c05 だけを置き換えて回す。"
-    models: *three
-    fits: *short-fit
-    groupings: [h+n]
-    sim:
-      - { input: { spec: { target: traub19, current_params: { duration: 100.0 } } }, sweep: { value: [0, 10] } }
-      - &train-seeds
-        input: { spec: { target: traub19, current_type: train, current_params: { silence_duration: null, duration: 1000 } } }
-        sweep: { seed: [1, 2] }
-      - { <<: *train-seeds, model: { replace_targets: [c05, c07, soma, c09, c11] } }
-      - { <<: *train-seeds, model: { replace_targets: [c05] } }
-  test-gpu:
-    description: "テスト用。形式やコードを変えたらまず回す。h+n の KAM を短い学習データで学習し、単一区画の短い定常電流で元のモデルと並べて 1024 細胞を GPU で測る（ncu も）。"
-    models: [*kam]
-    fits: *short-fit
-    groupings: [h+n]
-    sim: [*steady-test]
-    bench: { series: [traub1-steady.duration=100-in.soma-sub.soma], cells: [1024], ncu: true }
+      - { input: { spec: { target: traub19, current_params: { duration: 100 } } }, model: { replace_targets: [c05, c07, soma, c09, c11] }, sweep: { value: [0, 10] } }
+    bench: { series: [traub19-steady.duration=100-in.soma-sub.c05+c07+soma+c09+c11], models: [kam.h+n_a+c, pca-sindy.h+n_a+c], cells: [1024], ncu: true }

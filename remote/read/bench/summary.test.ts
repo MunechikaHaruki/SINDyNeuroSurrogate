@@ -47,7 +47,7 @@ test('the kernel code and constants come from the section table of cuobjdump, in
 });
 
 test('the VRAM per cell splits into what each cell writes and the shared kernel spread over the cells', () => {
-  // test-gpu の 1024 細胞で測った値（元のモデル：書き込み 94208 B、コード 32128 B、定数 360 B）
+  // 単一区画を 1024 細胞で測った値（元のモデル：書き込み 94208 B、コード 32128 B、定数 360 B）
   expect(perCellOf(1024, 94208, 32128, 360)).toEqual({ state: 92, kernel: 32488 / 1024 });
   expect(perCellOf(1024, 94208, null, 360)).toBeNull();
 });

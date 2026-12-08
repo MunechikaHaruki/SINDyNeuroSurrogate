@@ -1,9 +1,10 @@
 import { expect, test } from 'bun:test';
-import { TESTS, groupsOf, inputOf, learnerName, learnerOf, modelFrom, partOf } from './experiments/schema/base.ts';
+import { TESTS, groupsOf, inputOf, learnerName, learnerOf, modelFrom, partOf, trainSeries } from './experiments/schema/base.ts';
 import { hashOf, inputKey } from '../shared/hash.ts';
 import { pointsOf } from '../shared/spec.ts';
 import { modelSpec, partSpec, resolved, stale, simSpec, trainKey } from './resolve.ts';
 import { EXPERIMENTS, withTraining } from './experiments/schema/experiments.ts';
+import { build } from './experiments/schema/schema.ts';
 
 /** 宣言の models の 1 行と同じ書き方の、モデルの上書き。 */
 const KAM_PART = { group: { compressor: 'kam', rhs: 'kam', rhs_params: { library_specs: null } } };
@@ -14,6 +15,16 @@ const L = {
   'pca-sindy-d2': { parts: { group: { compressor: 'pca', d: 2 } } },
   'ae-sindy': { parts: { group: { compressor: 'ae' } } },
 };
+
+/** ここだけの小さな実験 x（学習の系列を足す前）。特定の動きはこれで確かめ、宣言（EXPERIMENTS）は全部の実験に共通の規則だけに使う（宣言の条件を変えても落ちないように）。 */
+const STEADY = 'traub1-steady-in.soma-sub.soma';
+const SMALL = build('resolve.test', 'x', {
+  description: 'd',
+  models: [L.kam, L['pca-sindy']],
+  groupings: ['h+n'],
+  sim: [{ sweep: { value: [0, 10] } }],
+  bench: { series: [STEADY], cells: [4], ncu: false },
+});
 
 test('the model hash does not depend on the order the config was written in', () => {
   const train = TESTS._test_hh_sindy;
@@ -50,8 +61,7 @@ test('a KAM group is a learner with no training input, shared by every model tha
   expect([part.input, part.train_comp, part.device]).toEqual([undefined, undefined, 'cpu']);
   const alone = modelFrom('kam.h+n', learnerOf(L['kam']), 'h+n');
   expect(hashOf(partSpec(alone, alone.config.groups[0]))).toBe(hashOf(part));
-  const plan = EXPERIMENTS.find(e => e.models.some(m => m.method === 'kam'))!;
-  expect(Object.keys(resolved(plan)).some(path => path.startsWith(`${plan.id}/parts/kam.`))).toBe(true);
+  expect(Object.keys(resolved(withTraining(SMALL))).some(path => path.startsWith('x/parts/kam.'))).toBe(true);
   const mixed = {
     ...kam,
     config: {
@@ -100,13 +110,10 @@ test('a sweep opens into one input per value, named <param>=<value>, and a serie
     ['value=2.5', 2.5],
   ]);
   expect(pointsOf(inputOf({}).series).map(p => p.name)).toEqual(['single']);
-  const plan = EXPERIMENTS.find(e => e.id === 'test-1comp')!;
-  const paths = Object.keys(resolved(plan)).filter(p =>
-    p.includes('/sim/traub1-steady.duration=100-in.soma-sub.soma/'),
-  );
-  expect(paths.filter(p => p.includes('/original/'))).toEqual([
-    'test-1comp/sim/traub1-steady.duration=100-in.soma-sub.soma/original/value=0.json',
-    'test-1comp/sim/traub1-steady.duration=100-in.soma-sub.soma/original/value=10.json',
+  const paths = Object.keys(resolved(withTraining(SMALL)));
+  expect(paths.filter(p => p.includes(`/sim/${STEADY}/original/`))).toEqual([
+    `x/sim/${STEADY}/original/value=0.json`,
+    `x/sim/${STEADY}/original/value=10.json`,
   ]);
   expect(() => inputOf({ sweep: { value: [0], sigma: [1] } })).toThrow();
   expect(() => inputOf({ sweep: { duration: [100] } })).toThrow(/current_params/);
@@ -114,19 +121,17 @@ test('a sweep opens into one input per value, named <param>=<value>, and a serie
 });
 
 test('a GPU bench assigns the points of its series to the cells in the declared order', () => {
-  const plan = EXPERIMENTS.find(e => e.id === 'test-gpu')!;
-  const bench = resolved(plan)['test-gpu/bench/original@traub1-steady.duration=100-in.soma-sub.soma.json'];
+  const plan = withTraining(SMALL);
+  const bench = resolved(plan)[`x/bench/original@${STEADY}.json`];
   if (bench?.kind !== 'bench') throw new Error('bench でない');
-  expect(bench.inputs).toEqual(pointsOf(plan.series['traub1-steady.duration=100-in.soma-sub.soma']).map(p => p.input));
+  expect(bench.inputs).toEqual(pointsOf(plan.series[STEADY]).map(p => p.input));
 });
 
 test('a series with a point equal to a training input is refused', () => {
-  const plan = EXPERIMENTS.find(e => e.id === 'test-1comp')!;
-  const train = plan.series['fit.traub19-train.duration=1000-in.soma-sub.soma'];
-  const { 'fit.traub19-train.duration=1000-in.soma-sub.soma': _, ...declared } = plan.series;
-  const clash = { ...train, spec: { ...train.spec, current_params: {} }, sweep: { param: 'duration', values: [1000] } };
-  const pairs = plan.pairs.filter(p => p.series !== 'fit.traub19-train.duration=1000-in.soma-sub.soma');
-  expect(() => withTraining({ ...plan, series: { ...declared, clash }, pairs })).toThrow(/学習の入力と同じ/);
+  const { series: train } = trainSeries(SMALL.models[0].config);
+  const { duration, ...rest } = train.spec.current_params;
+  const clash = { ...train, spec: { ...train.spec, current_params: rest }, sweep: { param: 'duration', values: [duration] } };
+  expect(() => withTraining({ ...SMALL, series: { ...SMALL.series, clash } })).toThrow(/学習の入力と同じ/);
 });
 
 test('a model lays one learner over each group of a grouping', () => {
@@ -189,8 +194,7 @@ test('a series is named from what it holds: net with its compartment count, curr
     'traub1-kistler.duration=300.silence_duration=10-in.soma-sub.soma',
   );
   // 学習の系列は fit. を頭に付け、学習器の基準の電流から変えた値を持つ
-  const plan = EXPERIMENTS.find(e => e.id === 'all-groupings-1comp')!;
-  expect(Object.keys(plan.series)[0]).toBe('fit.traub19-train-in.soma-sub.soma');
+  expect(Object.keys(withTraining(SMALL).series)[0]).toBe('fit.traub19-train-in.soma-sub.soma');
 });
 
 test('resolved/ holds exactly the spec.json files the declarations send, so a change to them shows in the diff', () => {

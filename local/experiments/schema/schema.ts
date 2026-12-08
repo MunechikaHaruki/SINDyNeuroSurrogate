@@ -34,7 +34,7 @@ type Fit = z.infer<typeof Fit>;
  * 学習する縮約は fits の要素ごとに 1 つずつの学習器になり、KAM は学習しないので最初の要素の 1 つだけ。
  * groupings は群分けの名前の並びか `{ all: ゲート }`（その全部の群分け）、sim は評価の系列の基準（config/sim.json）への差分（電流 input.spec、置き換える区画 model.replace_targets）に掃引 sweep を添えたもの。
  * bench の series は系列の名前（中身から付いたもの）。
- * bench は GPU の実測で、系列 series ごとに元のモデルと全部のモデルを細胞の数 cells で測る（ncu なら Nsight Compute で 1 刻みのカーネルも）。 */
+ * bench は GPU の実測で、系列 series ごとに元のモデルとモデル models（名前。省けば全部。GPU のカーネルに載らない AE を外すとき書く）を細胞の数 cells で測る（ncu なら Nsight Compute で 1 刻みのカーネルも）。 */
 const Setting = z.strictObject({
   description: z
     .string()
@@ -47,7 +47,7 @@ const Setting = z.strictObject({
     z.strictObject({ all: z.array(z.string().length(1)).nonempty() }),
   ]),
   sim: z.array(SeriesRef).nonempty(),
-  bench: z.strictObject({ series: z.array(z.string()).nonempty(), cells: Cells, ncu: z.boolean() }).optional(),
+  bench: z.strictObject({ series: z.array(z.string()).nonempty(), models: z.array(z.string()).nonempty().optional(), cells: Cells, ncu: z.boolean() }).optional(),
 });
 export type Setting = z.infer<typeof Setting>;
 
@@ -121,9 +121,13 @@ export function build(where: string, id: string, setting: Setting): Plan {
   if (new Set(models.map(m => m.name)).size !== models.length) throw new Error(`${where}：モデルの名前が重なる`);
   const pairs = models.flatMap(m => Object.keys(series).map(s => ({ model: m.name, series: s })));
   const benches: Bench[] = [];
+  const measured = bench?.models ?? models.map(m => m.name);
+  const unknown = measured.filter(name => !models.some(m => m.name === name));
+  if (unknown.length > 0)
+    throw new Error(`${where}：GPU の実測のモデル ${unknown.join(', ')} が無い（${models.map(m => m.name).join(', ')}）`);
   for (const s of bench?.series ?? []) {
     if (!series[s]) throw new Error(`${where}：GPU の実測の系列 ${s} を回さない（${Object.keys(series).join(', ')}）`);
-    for (const model of [null, ...models.map(m => m.name)])
+    for (const model of [null, ...measured])
       benches.push({ name: `${model ?? 'original'}@${s}`, model, series: s, cells: bench!.cells, ncu: bench!.ncu });
   }
   const { description: _, ...fields } = setting;

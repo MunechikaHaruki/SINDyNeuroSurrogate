@@ -157,3 +157,18 @@ test('each fit makes its own learned learner, named by its net and compartment u
     build('test', 't', { description: 'd', models: [PCA], fits: [{}, { train_comp: 'soma' }], groupings: ['h+n'], sim: [STEADY] }),
   ).toThrow(/二つ/);
 });
+
+test('a GPU bench measures the original and the named models, or every model when none is named', () => {
+  const series = ['traub1-steady-in.soma-sub.soma'];
+  const measured = (models?: string[]) =>
+    build('test', 't', {
+      description: 'd',
+      models: [KAM, PCA],
+      groupings: ['h+n'],
+      sim: [STEADY],
+      bench: { series, ...(models && { models }), cells: [4], ncu: false },
+    }).benches.map(b => b.model);
+  expect(measured()).toEqual([null, 'kam.h+n', 'pca-sindy.h+n']);
+  expect(measured(['kam.h+n'])).toEqual([null, 'kam.h+n']);
+  expect(() => measured(['ae-sindy.h+n'])).toThrow(/ae-sindy/);
+});
