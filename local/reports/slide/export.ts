@@ -23,6 +23,8 @@ async function capture(url: string): Promise<Buffer[]> {
     await page.waitForFunction(() => !document.body.innerText.includes('（図を読んでいる）'), null, {
       timeout: LOAD_TIMEOUT,
     });
+    // 上に留まる操作の列が、スライドに重なって写らないようにする
+    await page.addStyleTag({ content: '.deck-controls { display: none !important; }' });
     const slides = await page.$$('.deck-stage > section.slide');
     const shots: Buffer[] = [];
     for (const slide of slides) {

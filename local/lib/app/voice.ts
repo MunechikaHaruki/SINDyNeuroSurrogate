@@ -16,10 +16,18 @@ export type Query = {
 /** VOICEVOX のエンジンの既定の場所。 */
 const ENGINE = 'http://127.0.0.1:50021';
 
-/** 原稿を文に分ける。文の途中の改行は詰め、英単語の間の空白だけ残す。 */
-export function sentences(text: string): string[] {
-  const joined = text.trim().replace(/\s+/g, ' ').replace(/(?<![!-~]) | (?![!-~])/g, '');
-  return (joined.match(/[^。？！]+[。？！]*/g) ?? []).map(s => s.trim());
+/** 原稿の中の 1 文。text は字幕に出す文、start と end は原稿の中の位置（end は含まない）。 */
+export type Sentence = { text: string; start: number; end: number };
+
+/** 原稿を文に分ける。句点・？・！（と続く閉じ括弧）か空行で切り、文の途中の改行は詰めて、英単語の間の空白だけ残す。 */
+export function sentences(script: string): Sentence[] {
+  const found: Sentence[] = [];
+  for (const { 0: raw, index } of script.matchAll(/(?:(?!\n\s*\n)[^。？！])+[。？！]*[」』）]*/g)) {
+    const start = index + raw.length - raw.trimStart().length;
+    const text = raw.trim().replace(/\s+/g, ' ').replace(/(?<![!-~]) | (?![!-~])/g, '');
+    if (/[\p{L}\p{N}]/u.test(text)) found.push({ text, start, end: start + raw.trim().length });
+  }
+  return found;
 }
 
 /** 字幕の文を、読ませる文にする。長い語から先に置き換える。 */
@@ -50,6 +58,12 @@ async function ask(path: string, init?: RequestInit): Promise<Response> {
   return response;
 }
 
+/** 話者と、そのスタイル。id はエンジンがスタイルに振った番号。 */
+export type Speaker = { name: string; styles: { name: string; id: number }[] };
+
+/** エンジンにいる話者の一覧。 */
+export const speakers = async () => (await (await ask('speakers')).json()) as Speaker[];
+
 /** 設定の声で読む人。同じ文の設計図と音は、一度作れば覚えておく。 */
 export function narrator(voice: Voice) {
   /** 覚えておく。失敗は忘れて、次に頼み直せるようにする。 */
@@ -64,8 +78,7 @@ export function narrator(voice: Voice) {
   }
   /** 話者とスタイルの名前から、エンジンの番号。 */
   const style = remember(async () => {
-    const speakers = (await (await ask('speakers')).json()) as { name: string; styles: { name: string; id: number }[] }[];
-    const found = speakers.find(s => s.name === voice.speaker)?.styles.find(s => s.name === voice.style);
+    const found = (await speakers()).find(s => s.name === voice.speaker)?.styles.find(s => s.name === voice.style);
     if (!found) throw new Error(`VOICEVOX に ${voice.speaker}（${voice.style}）がいない`);
     return found.id;
   });

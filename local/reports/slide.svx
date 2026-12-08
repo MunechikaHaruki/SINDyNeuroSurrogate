@@ -4,8 +4,8 @@ slides: true
 voice:
   speaker: 中国うさぎ
   style: ノーマル
-  speed: 1.4 # 話す速さ（1 が標準）
-  pause: 0.5 # 文と文の間の休み（秒）
+  speed: 1.5 # 話す速さ（1 が標準）
+  pause: 0.3 # 文と文の間の休み（秒）
   slidePause: 1.5 # スライドをめくるときの休み（秒）
   readings:
     SINDy: シンディ

@@ -16,6 +16,7 @@
   import type { ExperimentView, Experiments, Rerun } from '../shared/api/experiments.ts';
   import type { SvxMeta, Page } from './lib/app/report.ts';
   import { connectThesis } from './lib/app/thesis.ts';
+  import { connectScript } from './lib/app/script.ts';
   import { setCover, type Cover } from './lib/app/cover.ts';
   import Experiment from './experiments/experiments.svelte';
   import Deck from './lib/draw/deck.svelte';
@@ -42,13 +43,15 @@
 
   /**
    * 中継の URL（{ op, body } を POST すると API の口 op の答えを返す）。置く画面は、左の目次の末尾に足す節 aside と、
-   * 開いているものの代わりに本文へ描くもの main を渡せる（main があれば目次のどれも開いていない扱い）。thesis は修論を組む口の URL（./lib/app/thesis.ts。無ければ修論は組めない）、cover はスライドの表紙に出す発表者（無ければ出さない）。
+   * 開いているものの代わりに本文へ描くもの main を渡せる（main があれば目次のどれも開いていない扱い）。thesis は修論を組む口の URL（./lib/app/thesis.ts。無ければ修論は組めない）、script はスライドの原稿と声の設定を書き戻す口の URL（./lib/app/script.ts。無ければ原稿は読むだけ）、cover はスライドの表紙に出す発表者（無ければ出さない）。
    */
-  let { endpoint, thesis = '', cover, aside, main }: { endpoint: string; thesis?: string; cover?: Cover; aside?: Snippet; main?: Snippet } = $props();
+  let { endpoint, thesis = '', script = '', cover, aside, main }: { endpoint: string; thesis?: string; script?: string; cover?: Cover; aside?: Snippet; main?: Snippet } = $props();
   // svelte-ignore state_referenced_locally
   connect(endpoint);
   // svelte-ignore state_referenced_locally
   connectThesis(thesis);
+  // svelte-ignore state_referenced_locally
+  connectScript(script);
   // svelte-ignore state_referenced_locally
   setCover(cover);
 

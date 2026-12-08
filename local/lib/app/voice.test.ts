@@ -3,12 +3,19 @@ import { expect, test } from 'bun:test';
 import { paced, secondsOf, sentences, spoken } from './voice.ts';
 
 test('原稿は文ごとに分け、文の途中の改行は詰める', () => {
-  expect(sentences('\n膜電位を\n  再現します。なぜか？\nTraub model を使います\n')).toEqual([
+  const texts = (script: string) => sentences(script).map(s => s.text);
+  expect(texts('\n膜電位を\n  再現します。なぜか？\nTraub model を使います\n')).toEqual([
     '膜電位を再現します。',
     'なぜか？',
     'Traub modelを使います',
   ]);
-  expect(sentences(' \n ')).toEqual([]);
+  expect(texts(' \n ')).toEqual([]);
+  expect(texts('見出し\n\n「本当か？」と聞く。「そうだ。」\n\n……。')).toEqual(['見出し', '「本当か？」', 'と聞く。', '「そうだ。」']);
+});
+
+test('文の位置は、原稿の中のその文を指す', () => {
+  const script = '\n 一つ目の\n文。 二つ目。\n';
+  expect(sentences(script).map(s => script.slice(s.start, s.end))).toEqual(['一つ目の\n文。', '二つ目。']);
 });
 
 test('読みは長い語から置き換える', () => {
