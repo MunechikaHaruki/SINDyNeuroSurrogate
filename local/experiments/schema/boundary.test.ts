@@ -6,25 +6,21 @@ import { fileURLToPath } from 'node:url';
 const REPO = fileURLToPath(new URL('../../..', import.meta.url));
 
 /** 調べるディレクトリと、そこから import してよい場所。手元（local/）と計算する機械（remote/）は互いのコードを import せず、両方が使うのは shared/ だけ。
- * ビューアの svx の report prior-work（local/viewer/reports/materials/prior-work/）の TS の Traub だけは、元のモデルのレートの式（physics/ の JSON。データ）を読む。 */
+ * ビューアの svx の report prior-work（local/reports/materials/prior-work/）の TS の Traub だけは、元のモデルのレートの式（physics/ の JSON。データ）を読む。 */
 const LOCAL = ['local/', 'shared/'];
 const ALLOWED: Record<string, string[]> = {
   local: LOCAL,
   remote: ['remote/', 'shared/'],
   'local/experiments/schema': LOCAL,
-  'local/viewer': LOCAL,
-  'local/viewer/runs': LOCAL,
-  'local/viewer/runs/inputs': LOCAL,
-  'local/viewer/runs/model': LOCAL,
-  'local/viewer/lib/app': LOCAL,
-  'local/viewer/lib/draw': LOCAL,
-  'local/viewer/reports/materials/prior-work': [...LOCAL, 'remote/neurosurrogate/physics/'],
-  'local/viewer/reports/materials/traub-inputs': LOCAL,
-  'local/viewer/reports/slide': LOCAL,
-  'local/viewer/reports/thesis': LOCAL,
-  'local/viewer/reports/papers/traub-model': LOCAL,
-  'local/viewer/reports/papers/kepler-abbott-marder': LOCAL,
-  'local/viewer/reports/papers/kistler-gerstner-van-hemmen': LOCAL,
+  'local/lib/app': LOCAL,
+  'local/lib/draw': LOCAL,
+  'local/reports/materials/prior-work': [...LOCAL, 'remote/neurosurrogate/physics/'],
+  'local/reports/materials/traub-inputs': LOCAL,
+  'local/reports/slide': LOCAL,
+  'local/reports/thesis': LOCAL,
+  'local/reports/papers/traub-model': LOCAL,
+  'local/reports/papers/kepler-abbott-marder': LOCAL,
+  'local/reports/papers/kistler-gerstner-van-hemmen': LOCAL,
   'remote/run': ['remote/', 'shared/'],
   'remote/read': ['remote/', 'shared/'],
   'remote/read/lib': ['remote/', 'shared/'],
@@ -46,11 +42,11 @@ function imports(dir: string): { file: string; target: string }[] {
   return found;
 }
 
-/** 側の下の、.ts を直に置くディレクトリを深さを問わず（node_modules、Python の置き場、名前に . を含む生成物を除く）。 */
+/** 側の下の、.ts を直に置くディレクトリを深さを問わず（node_modules、Python の置き場、Git の外の作業場、名前に . を含む生成物を除く）。 */
 function tsDirs(side: string): string[] {
   const found: string[] = [];
   for (const e of readdirSync(join(REPO, side), { withFileTypes: true })) {
-    if (!e.isDirectory() || ['node_modules', 'neurosurrogate', 'tests'].includes(e.name) || e.name.includes('.'))
+    if (!e.isDirectory() || ['node_modules', 'neurosurrogate', 'tests', 'scratch'].includes(e.name) || e.name.includes('.'))
       continue;
     const dir = `${side}/${e.name}`;
     if (readdirSync(join(REPO, dir)).some(name => name.endsWith('.ts'))) found.push(dir);
