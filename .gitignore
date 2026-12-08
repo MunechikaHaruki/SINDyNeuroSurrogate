@@ -26,3 +26,5 @@ node_modules/
 /local/viewer/reports/slide/ref/
 # 研究報告のスライドを画像に撮って綴じた PDF（local/viewer/reports/slide/export.ts が書く）
 /local/viewer/reports/slide/out/
+# 修論を組んだ PDF（local/viewer/reports/thesis/build.ts が書く）。表紙に名前と所属が入るので公開しない
+/local/viewer/reports/thesis/out/
