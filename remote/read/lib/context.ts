@@ -15,7 +15,7 @@ export type Context = { runs: string; files: RunFiles; metrics: (request: Series
 /** 宣言の写し。手元が resolved/ と一緒に送る。 */
 export function plans(): Plans {
   const file = join(resolvedDir(), 'plans.json');
-  if (!existsSync(file)) throw new Error('resolved/plans.json が無い（手元で bun local/resolve.ts write して送る）');
+  if (!existsSync(file)) throw new Error('resolved/plans.json が無い（手元で bun local/cli.ts write して送る）');
   return JSON.parse(readFileSync(file, 'utf8')) as Plans;
 }
 

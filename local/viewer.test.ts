@@ -81,9 +81,18 @@ const reportsOf = (ext: string) => [
 /** Svelte のページの、reports/ からのパス（拡張子なし）。 */
 const pages = () => reportsOf('.svelte');
 
-test('experiments/ holds only the declaration (config/, schema/, resolved/) and the experiment page with its parts runs/', () => {
+test('experiments/ holds only the declaration (config/, schema/, resolve.ts, resolved/), the way to the machine (remote.sh) and the experiment page with its parts runs/', () => {
   const entries = readdirSync(join(import.meta.dir, 'experiments')).filter(name => name !== '.DS_Store');
-  expect(entries.sort()).toEqual(['config', 'experiments.svelte', 'resolved', 'runs', 'schema']);
+  expect(entries.sort()).toEqual([
+    'config',
+    'experiments.svelte',
+    'remote.sh',
+    'resolve.test.ts',
+    'resolve.ts',
+    'resolved',
+    'runs',
+    'schema',
+  ]);
 });
 
 test('reports/ holds Markdown reports, Svelte pages, their directories, one level of groups of them and the shared diagrams/ only (besides the scratch/ outside Git)', () => {

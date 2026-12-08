@@ -1,7 +1,7 @@
 // 修論（./main.typ）を Typst で組み、./out/thesis.pdf に書く。画面（../thesis.svelte）の「組む」は、置いた画面の口を通してこれを呼ぶ。
 // 原稿の ask（./api.typ）を集め、./data.json にまだ無い値だけを計算する機械の API から取って足す。全部持っていれば通信しないので、計算する機械が止まっていても組める。
 // 表紙の題目・氏名・指導教員・所属は原稿に書かず、組むときに YAML のファイルで渡す。渡さなければ ?? のまま組む。組んだ PDF には名前が入るので Git に入れない。
-//   bun local/reports/thesis/build.ts [--fresh]   SINDY_API に API、THESIS_META に表紙の YAML を渡す。--fresh は値を全部取り直す（run を回し直したとき）
+// 起こすのは画面の「組む」と、エージェントの入口 ../../cli.ts の thesis。
 import { execFile } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -68,9 +68,4 @@ export async function build(options: Build): Promise<void> {
   mkdirSync(join(HERE, 'out'), { recursive: true });
   const meta = options.meta ? ['--input', `meta=${metaOf(options.meta)}`] : [];
   await typst(['compile', '--root', ROOT, ...meta, MAIN, PDF]);
-}
-
-if (import.meta.main) {
-  await build({ api: process.env.SINDY_API, meta: process.env.THESIS_META, fresh: process.argv.includes('--fresh') });
-  console.log(PDF);
 }

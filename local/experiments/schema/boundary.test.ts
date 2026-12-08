@@ -11,6 +11,7 @@ const LOCAL = ['local/', 'shared/'];
 const ALLOWED: Record<string, string[]> = {
   local: LOCAL,
   remote: ['remote/', 'shared/'],
+  'local/experiments': LOCAL,
   'local/experiments/schema': LOCAL,
   'local/lib/app': LOCAL,
   'local/lib/draw': LOCAL,

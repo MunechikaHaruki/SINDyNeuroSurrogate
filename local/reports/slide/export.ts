@@ -1,7 +1,7 @@
 // 研究報告のスライド（../slide.svx）を、1 枚ずつ画像に撮って 1 枚 1 ページの PDF に綴じる。印刷の CSS を通さないので、画面の見え方（3D も）がそのまま写る。
-// 使い方（local/ で）：bun reports/slide/export.ts <スライドを開いた URL> [出力の PDF]。手元の Google Chrome を裏で開くので、ビューアを置く画面と API が動いている間だけ書き出せる。
+// 起こすのはエージェントの入口 ../../cli.ts の slides。手元の Google Chrome を裏で開くので、ビューアを置く画面と API が動いている間だけ書き出せる。
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { dirname } from 'node:path';
+import { dirname, join } from 'node:path';
 import { PDFDocument } from 'pdf-lib';
 import { chromium } from 'playwright-core';
 
@@ -48,9 +48,13 @@ async function bind(shots: Buffer[]): Promise<Uint8Array> {
   return await pdf.save();
 }
 
-const [url, out = 'reports/slide/out/slide.pdf'] = process.argv.slice(2);
-if (!url) throw new Error('スライドを開いた URL を渡す');
-const shots = await capture(url);
-mkdirSync(dirname(out), { recursive: true });
-writeFileSync(out, await bind(shots));
-console.log(`${shots.length} 枚を ${out} に書いた`);
+/** 書き出す PDF（Git の外）。 */
+const PDF = join(import.meta.dirname, 'out/slide.pdf');
+
+/** スライドを開いた URL から PDF を書き出し、枚数と置き場の文を返す。 */
+export async function exportSlides(url: string): Promise<string> {
+  const shots = await capture(url);
+  mkdirSync(dirname(PDF), { recursive: true });
+  writeFileSync(PDF, await bind(shots));
+  return `${shots.length} 枚を ${PDF} に書いた`;
+}

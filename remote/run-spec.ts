@@ -1,4 +1,4 @@
-// spec を回す。計算する機械の上の段取りの入口で、local/remote.sh run がこれを使う。
+// spec を回す。計算する機械の上の段取りの入口で、手元の local/cli.ts run がこれを使う。
 //   bun remote/run-spec.ts run <resolved/ の下のパス>...   その spec を回す
 //   … list                                                      完成した run の一覧（--runs <dir> で置き場を変えられる）
 // resolved/ の spec を読み、指す run（学習の入力の元のモデル・学習器・モデル）と（評価なら）同じ入力の元のモデルを先に用意してから、
@@ -75,7 +75,7 @@ const NOT_REPLACEABLE = 3;
 /** run.py が「同じ run を別のプロセスが回している」で返す終了コード */
 const RUNNING = 4;
 
-/** 回すコードの版。計算する機械へ送ったコード（.git が無い）は local/remote.sh が .code-version に書き、手元では git から組む。書きかけなら差分（未追跡のファイルは名前と中身）のハッシュを足す。 */
+/** 回すコードの版。計算する機械へ送ったコード（.git が無い）は local/experiments/remote.sh が .code-version に書き、手元では git から組む。書きかけなら差分（未追跡のファイルは名前と中身）のハッシュを足す。 */
 function codeVersion(): string {
   const sent = join(REPO, '.code-version');
   if (!existsSync(join(REPO, '.git')) && existsSync(sent)) return readFileSync(sent, 'utf8').trim();

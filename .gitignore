@@ -14,6 +14,8 @@ graphify-out/
 **/.DS_Store
 # 実験の結果 (remote/orchestrate/orchestrate.ts が runs/<ハッシュ>/ に置く)
 /runs/
+# 手元の入口 (local/cli.ts) の設定。計算する機械の名前と、公開しないファイルの場所
+/local/cli.json
 # remote.sh が送ったコードの版
 .code-version
 # 手元の TS の依存 (local/package.json と local/bun.lock が固定する)

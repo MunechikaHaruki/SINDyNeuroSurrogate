@@ -1,4 +1,4 @@
-// 置き場。手元から送られてきた resolved/（手元の local/resolve.ts が書く）からパスで spec を引き、run を置く runs/ では、spec から置き場を決め
+// 置き場。手元から送られてきた resolved/（手元の local/experiments/resolve.ts が書く）からパスで spec を引き、run を置く runs/ では、spec から置き場を決め
 // （学習器は parts/<ハッシュ>/、モデルは models/<ハッシュ>/、入力 × モデルは inputs/<入力のハッシュ>/<original か <モデルのハッシュ>@<置換する区画を + でつないだもの>>/、GPU の実測は bench/<ハッシュ>/）、完成した run を並べ、run 1 本の状態（済み・計算中・置換できない・まだ）を読む。
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import type { IndexEntry, Spec, State } from '../../shared/spec.ts';
 import { hashOf, inputKey } from '../../shared/hash.ts';
 
-/** 送られてきた resolved/ の置き場。手元が組んで送る（local/remote.sh）ので、どこにあるかは SINDY_RESOLVED で受け取る
+/** 送られてきた resolved/ の置き場。手元が組んで送る（local/experiments/remote.sh）ので、どこにあるかは SINDY_RESOLVED で受け取る
  * （計算する機械のイメージは /code/resolved、手元で回すときは local/experiments/resolved）。 */
 export function resolvedDir(): string {
   const dir = process.env.SINDY_RESOLVED;

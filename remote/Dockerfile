@@ -1,6 +1,6 @@
 # 計算する機械（NVIDIA の GPU）で学習・評価・測定と、結果を返す API を回すイメージ。
 # ベースと道具は digest で、Python とその依存は uv.lock で固定する（lock が pyproject と合わなければ作らない）。TS（段取りと API）は npm の依存を持たない。
-# コードは焼き込まず、送った remote/・shared/ と行きの spec（resolved/）を /code に、runs を /runs に載せる（../local/remote.sh）。
+# コードは焼き込まず、送った remote/・shared/ と行きの spec（resolved/）を /code に、runs を /runs に載せる（../local/experiments/remote.sh）。
 
 # CUDA 12.8 の devel は ncu（Nsight Compute）を持つ
 FROM nvidia/cuda:12.8.1-devel-ubuntu24.04@sha256:520292dbb4f755fd360766059e62956e9379485d9e073bbd2f6e3c20c270ed66

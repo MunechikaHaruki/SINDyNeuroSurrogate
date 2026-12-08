@@ -1,24 +1,22 @@
-// 手元の側の出口。宣言（../config/ と隣の TS）から、実験ごとに送る spec.json を組んで resolved/ に置く。テスト専用の学習の設定も resolved/tests.json（計算する機械の pytest が読む）に、宣言の写しを resolved/plans.json（計算する機械の API が画面の答えを組むのに読む）に置く。計算する機械（../../remote/）は宣言を読まず、ここが書いた resolved/ だけを受け取って回す。
+// 手元の側の出口。宣言（./config/ と ./schema/）から、実験ごとに送る spec.json を組んで resolved/ に置く。テスト専用の学習の設定も resolved/tests.json（計算する機械の pytest が読む）に、宣言の写しを resolved/plans.json（計算する機械の API が画面の答えを組むのに読む）に置く。計算する機械（../../remote/）は宣言を読まず、ここが書いた resolved/ だけを受け取って回す。
 // パスは識別のための名前で、送るのは中身だけ：学習器 `<実験>/parts/<圧縮器と右辺>.<群>.json`、それを組んだモデル `<実験>/models/<モデル>.json`、
 // 系列の掃引の点ごとの `<実験>/sim/<系列>/original/<点>.json`（元のモデル）と `<実験>/sim/<系列>/<モデル>/<点>.json`、`<実験>/bench/<GPU の実測>.json`。
 // 点の名前は掃引の `<パラメータ>=<値>` か単発の single（shared/spec.ts の pointsOf）で、1 ファイルが入力 1 本の run 1 本。宣言のモデル 1 つは、群ごとの学習器・それを組んだモデルの spec に分かれる。
 // 学習データは、実験の系列に足した学習の系列（experiments.ts の withTraining）の元のモデルの run で、学習器はその入力を鍵で指す。
 // KAM の群も学習器（学習しないので学習の入力を指さず、群のゲートと区画の型だけで決まる）。KAM と学習した学習器を混ぜたモデルは組まない。
 // 学習器の名前は中身から付け、同じ中身は実験の中で 1 ファイルにまとめ、同じ名前に違う中身が来たら投げる（名前に出ない違いがある）。
-//   bun local/resolve.ts write        resolved/ を今の宣言から書き直す
-//   … check                                          resolved/ が今の宣言と同じか（違えば挙げて終了コード 1。local/remote.sh up が送る前に見る）
-//   引数なしで名前の一覧
+// 起こすのは ../cli.ts の write・check・names。
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { TESTS, trainSeries, type ModelDecl, type Series } from './experiments/schema/base.ts';
-import { EXPERIMENTS } from './experiments/schema/experiments.ts';
-import { hashOf, inputKey } from '../shared/hash.ts';
-import { FORMATS, pointsOf, type Device, type Group, type Input, type Plans, type Spec } from '../shared/spec.ts';
-import type { Bench, Plan } from './experiments/schema/schema.ts';
+import { TESTS, trainSeries, type ModelDecl, type Series } from './schema/base.ts';
+import { EXPERIMENTS } from './schema/experiments.ts';
+import { hashOf, inputKey } from '../../shared/hash.ts';
+import { FORMATS, pointsOf, type Device, type Group, type Input, type Plans, type Spec } from '../../shared/spec.ts';
+import type { Bench, Plan } from './schema/schema.ts';
 
 /** 送る spec.json の置き場。 */
-export const RESOLVED = fileURLToPath(new URL('./experiments/resolved', import.meta.url));
+export const RESOLVED = fileURLToPath(new URL('./resolved', import.meta.url));
 
 /** 学習器の学習は GPU（AE の学習が速い）、テストの学習は GPU の無い機械でも回るよう CPU。 */
 function trainDevice(model: ModelDecl): Device {
@@ -188,22 +186,16 @@ export function write(dir = RESOLVED): void {
   }
 }
 
-function main([name]: string[]): void {
-  if (name === 'write') write();
-  else if (name === 'check') {
-    const found = stale();
-    if (found.length === 0) return;
-    console.error(`resolved/ が宣言と違う（bun local/resolve.ts write で書き直す）:\n  ${found.join('\n  ')}`);
-    process.exitCode = 1;
-  } else
-    console.log(
-      [
-        `テスト: ${Object.keys(TESTS).join(' ')}`,
-        ...EXPERIMENTS.map(
-          e => `${e.id}: モデル ${e.models.map(m => m.name).join(' ')}／系列 ${Object.keys(e.series).join(' ')}`,
-        ),
-      ].join('\n'),
-    );
+/** resolved/ が今の宣言と違えば、違うファイルを挙げて投げる。 */
+export function check(): void {
+  const found = stale();
+  if (found.length > 0)
+    throw new Error(`resolved/ が宣言と違う（bun local/cli.ts write で書き直す）:\n  ${found.join('\n  ')}`);
 }
 
-if (import.meta.main) main(process.argv.slice(2));
+/** テスト専用のモデルと、実験ごとのモデルと系列の名前を書く。 */
+export function names(): void {
+  console.log(`テスト: ${Object.keys(TESTS).join(' ')}`);
+  for (const e of EXPERIMENTS)
+    console.log(`${e.id}: モデル ${e.models.map(m => m.name).join(' ')}／系列 ${Object.keys(e.series).join(' ')}`);
+}

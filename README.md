@@ -22,8 +22,8 @@ flowchart LR
       exp["宣言を解く・spec を組む<br/>schema/・resolve.ts"]
       resolved[("送る spec<br/>resolved/")]
     end
-    client["送る<br/>remote.sh"]
-    cli["使う側<br/>cli.ts"]
+    client["送る<br/>experiments/remote.sh"]
+    cli["エージェントの入口<br/>cli.ts"]
     view["使う側（ビューア）<br/>viewer.svelte・experiments/runs/・reports/"]
   end
   subgraph machine["計算する機械 remote/（Dockerfile のイメージ）"]
@@ -69,7 +69,7 @@ sequenceDiagram
   participant R as runs/
   participant P as 計算（Python）
   L->>L: 宣言から spec を組み、resolved/ に書く
-  L->>A: resolved/ を送る（local/remote.sh）
+  L->>A: resolved/ を送る（local/cli.ts up）
   U->>A: resolved/ のパスで仕事を起こす
   A->>O: 切り離して回させる
   O->>R: spec の置き場はあるか

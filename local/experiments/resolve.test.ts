@@ -1,10 +1,10 @@
 import { expect, test } from 'bun:test';
-import { TESTS, groupsOf, inputOf, learnerName, learnerOf, modelFrom, partOf, trainSeries } from './experiments/schema/base.ts';
-import { hashOf, inputKey } from '../shared/hash.ts';
-import { pointsOf } from '../shared/spec.ts';
+import { TESTS, groupsOf, inputOf, learnerName, learnerOf, modelFrom, partOf, trainSeries } from './schema/base.ts';
+import { hashOf, inputKey } from '../../shared/hash.ts';
+import { pointsOf } from '../../shared/spec.ts';
 import { modelSpec, partSpec, resolved, stale, simSpec, trainKey } from './resolve.ts';
-import { EXPERIMENTS, withTraining } from './experiments/schema/experiments.ts';
-import { build } from './experiments/schema/schema.ts';
+import { EXPERIMENTS, withTraining } from './schema/experiments.ts';
+import { build } from './schema/schema.ts';
 
 /** 宣言の models の 1 行と同じ書き方の、モデルの上書き。 */
 const KAM_PART = { group: { compressor: 'kam', rhs: 'kam', rhs_params: { library_specs: null } } };
@@ -198,5 +198,5 @@ test('a series is named from what it holds: net with its compartment count, curr
 });
 
 test('resolved/ holds exactly the spec.json files the declarations send, so a change to them shows in the diff', () => {
-  expect(stale(), 'resolved/ が宣言と違う（bun local/resolve.ts write で書き直す）').toEqual([]);
+  expect(stale(), 'resolved/ が宣言と違う（bun local/cli.ts write で書き直す）').toEqual([]);
 });
