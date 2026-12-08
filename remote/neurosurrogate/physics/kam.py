@@ -113,11 +113,6 @@ def conditions(cell: str, gates: list[str], params: Any) -> dict[str, Any]:
     return {"criterion": worst, "weights": weights}
 
 
-def criterion(cell: str, gates: list[str], params: Any) -> float:
-    """群の式(10) の左辺の最大 (conditions の criterion)。"""
-    return float(conditions(cell, gates, params)["criterion"])
-
-
 class KamCompressor:
     """群のゲート ↔ ψ。学習データを使わず、区画の型と params から組む。
 
@@ -248,21 +243,14 @@ def gate_curves(cell: str, gate: str, volts: list[float], params: Any) -> dict:
     }
 
 
-def main(kind: str, header: str) -> None:
-    """頼みの並び header (JSON) の答えを、同じ順に標準出力へ JSON の並びで書く。
-
-    kind が criterion なら [{"cell", "gates"}] の群ごとに式(10) の左辺を、gates なら
-    [{"cell", "gate", "V"}] のゲートごとに gate_curves を返す。
-    """
+def main(header: str) -> None:
+    """頼みの並び header (JSON の [{"cell", "gate", "V"}]) のゲートごとの gate_curves を、同じ順に標準出力へ JSON の並びで書く。"""
     found: list[Any] = []
     for g in json.loads(header):
         params = CELLS[g["cell"]].param_cls()  # type: ignore[misc]
-        if kind == "criterion":
-            found.append(criterion(g["cell"], g["gates"], params))
-        else:
-            found.append(gate_curves(g["cell"], g["gate"], g["V"], params))
+        found.append(gate_curves(g["cell"], g["gate"], g["V"], params))
     json.dump(found, sys.stdout)
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], sys.argv[2])
+    main(sys.argv[1])

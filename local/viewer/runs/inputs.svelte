@@ -1,24 +1,22 @@
-<!-- 入力 1 本の部品。実験のページが inputs のタブの入力の切り替えの下に置く。実験の系列 1 つ（runs/inputs/<入力>/ の、元のモデルと置き換えた列の run）で、問い「この入力で、置換系は元の発火を保つか」を、全体のざっくりした値から 1 本ずつの詳しい図の順に、上から：
-  元の発火を保つか（回し終えたモデル × 掃引の値の Γ のヒートマップ。全部の点で Γ が値以上か、群分けの KAM の式(10)が値以下か、減らした状態の数でモデルを間引く。下で重ねるモデルと詳しく見るモデルを選ぶ操作もここにまとめ、当てた間引きで残ったモデルからだけ選ぶ）、
-  入力と応答（掃引の点と区画を操作欄で選び、元の発火を保つかで選んだモデルを重ねて、注入電流、同じ時間軸の膜電位、発火の帯、その点の発火の数と Γ の各項）、
+<!-- 入力 1 本の部品。実験のページが inputs のタブに置く。実験の系列 1 つ（runs/inputs/<入力>/ の、元のモデルと置き換えた列の run）で、問い「この入力で、置換系は元の発火を保つか」を、全体のざっくりした値（タブの上の比べのカード ./compare.svelte。区画と、重ねるモデルと、詳しく見るモデルはそこで選ぶ）から 1 本ずつの詳しい図の順に、上から：
+  入力と応答（掃引の点を操作欄で選び、比べのカードで選んだ区画とモデルを重ねて、注入電流、同じ時間軸の膜電位、発火の帯、その点の発火の数と Γ の各項）、
   元のモデルの波形（データそのもの。掃引の点と区画を操作欄で選び、注入電流と、区画ごとの膜電位・内部電流・ゲート・ゲートでない状態。最初は注入する区画と置き換える区画。学習の系列なら学習データの実態）、
-  1 組（元の発火を保つかで選んだ詳しく見るモデル 1 本の、同じ時間の範囲で、どこで元からずれるか）。中身は縮約の系統で分かれ、ここは系統の中身を知らずに部品を置くだけ：
+  1 組（比べのカードで選んだ詳しく見るモデル 1 本の、同じ時間の範囲で、どこで元からずれるか）。中身は縮約の系統で分かれ、ここは系統の中身を知らずに部品を置くだけ：
   学習した縮約は ./inputs/learned.svelte（z と (V, z) 平面、学習した式の傾き、圧縮で戻したゲート）、KAM は ./inputs/kam.svelte（等価電位。Kepler 1992 の図 2）。
   学習の系列（モデルが学習した入力。元のモデルの run が学習データ）もほかの入力と同じ図で見せ、見出しの表に学習データにしたモデルを出す。
   線は計算する機械の inputs の口が全点を一度に返し、縦軸は全点で揃える。1 組と全区画の図は選んだ点だけを別に頼む。その入力で回した run の一覧は畳んで下に置く。 -->
 <script lang="ts">
-  import type { ExperimentView, Experiments } from '../../../shared/api/experiments.ts';
+  import type { ExperimentView } from '../../../shared/api/experiments.ts';
   import type { InputsReply, SpikeTrain } from '../../../shared/api/inputs.ts';
   import type { Window } from '../../../shared/api/common.ts';
   import KamPair from './inputs/kam.svelte';
   import LearnedPair from './inputs/learned.svelte';
   import GroupGates from './inputs/groups.svelte';
   import Zoom from './inputs/zoom.svelte';
-  import Overview from './inputs/overview.svelte';
   import { isSteadySweep, rateCurves } from './inputs/rate.ts';
   import { SERIES } from '../lib/draw/palette.ts';
   import { plot } from '../lib/draw/plot.ts';
-  import { later, Selection, SETTLE } from '../lib/app/selection.svelte.ts';
+  import { later, SETTLE } from '../lib/app/selection.svelte.ts';
   import { ask } from '../lib/app/api.ts';
   import { lineChart, responseChart, seriesLegend, spikeRowChart, stimulusChart, valueExtent, type SpikeMark } from '../lib/draw/charts.ts';
   import Card from '../lib/draw/Card.svelte';
@@ -28,109 +26,51 @@
     view,
     input,
     version,
-    measures,
-    focused = $bindable(''),
-    overlayPicked = $bindable(),
-    onSeries,
+    comp,
+    overlay,
+    focused,
   }: {
     view: ExperimentView;
     input: string;
     version: number;
-    measures: Experiments['measures'];
-    /** 詳しく見るモデル（元の発火を保つかで選んだもの）の名前を外へ渡す。実験のページが model のタブで使う。 */
-    focused?: string;
-    /** 膜電位に重ねる列（モデルの名前の集まり）。undefined は既定。実験のページが URL の # と読み書きする。 */
-    overlayPicked?: string[];
-    /** 比べのヒートマップで別の系列のマスを押したとき。実験のページが系列を選び直す。 */
-    onSeries: (input: string) => void;
+    /** 区画と、重ねるモデルと、詳しく見るモデル。どれも比べのカード（./compare.svelte）で選んだもの。区画の undefined はこの入力の既定。 */
+    comp: string | undefined;
+    overlay: string[];
+    focused: string;
   } = $props();
 
   /** この入力を回す組（宣言の順）。 */
   const pairs = $derived(view.pairs.filter(p => p.input === input));
   /** 回し終えた列のモデル。 */
   const done = $derived(pairs.filter(p => p.state === 'done').map(p => p.model));
+  /** 重ねる列と 1 組の列。選んだモデルのうち、この入力で回し終えたものだけ（比べの表は全部の系列のモデルを並べるので、この入力ではまだのものもある）。
+   * 実験を読み直しても中身が同じなら頼み直さないよう、並びは文字の鍵を挟んで持つ。 */
+  const overlaidKey = $derived(overlay.filter(m => done.includes(m)).join('\n'));
+  const overlaid = $derived(overlaidKey ? overlaidKey.split('\n') : []);
+  const pairModel = $derived(done.includes(focused) ? focused : '');
+  /** 並びに値をまとめて入れるか外す。 */
+  const toggleAll = <T,>(list: T[], values: T[], on: boolean): T[] => [...list.filter(v => !values.includes(v)), ...(on ? values : [])];
 
-  const selection = new Selection();
-  $effect.pre(() => selection.choose(input));
+  /** 掃引の点の番号。答えが来るまで（-1）は決めず、別の入力の答えが来たら最後の点（いちばん強い入力）にする。 */
+  let point = $state(-1);
 
   /** 実験の id。実験を読み直すたびに（同じ実験なら）変わらない。 */
   let viewId = $derived(view.id);
+  /** 入力の答え。入力を替えても、新しい答えが届くまで前の答えを残す（空にするとページが縮み、上の比べを見ている表示位置が飛ぶ）。 */
   let reply = $state.raw<InputsReply | string>();
   $effect(() => {
-    const request = { experiment: viewId, input, comp: selection.comp, models: [...overlay], window: fetched };
+    const request = { experiment: viewId, input, comp, models: overlaid, window: fetched };
     void version;
     return later(
       () => ask('inputs', request),
       value => {
-        if (typeof value !== 'string') selection.adopt(value.input, value.comp);
+        const before = typeof reply === 'object' ? reply.input.name : undefined;
+        if (typeof value !== 'string' && (value.input.name !== before || point < 0 || point >= value.points.length)) point = value.points.length - 1;
         reply = value;
       },
     );
   });
 
-  /** 発火の表。重ねる列に依らず、回し終えた全部の列の指標だけを頼む。 */
-  let scores = $state.raw<InputsReply | string>();
-  $effect(() => {
-    const request = { experiment: viewId, input, comp: selection.comp, models: [...done], waves: false };
-    void version;
-    return later(
-      () => ask('inputs', request),
-      value => (scores = value),
-    );
-  });
-
-  /** 列の選び方。選んでいるのはモデルの集まり（undefined は既定で、一番小さい減らした数の最初の群分けを全部の仕方で）。
-   * 群分けのチェックはその群分けのモデル（全部の仕方）、仕方のチェックはその仕方のモデル（全部の群分け）、減らした数のチェックはその行のモデルを、まとめて出し入れする。
-   * どれも全部選んでいればチェック、一部なら途中の印。同じ群分けでも膜電位へ吸収すると減らした数が変わるので、群分けは数と群分けの対 <数>|<群分け> で持つ。 */
-  type Pickable = { model: string; reduced: number; group: string; method: string };
-  const pairKey = (p: { reduced: number; group: string }) => `${p.reduced}|${p.group}`;
-
-  /** 選べるもの（減らした数ごとの群分けの並び、仕方）と、選んでいるモデル。 */
-  function choose(items: Pickable[], picked: string[] | undefined) {
-    const counts = [...new Set(items.map(p => p.reduced))].sort((x, y) => x - y);
-    const rows = counts.map(n => ({ n, keys: [...new Set(items.filter(p => p.reduced === n).map(pairKey))] }));
-    const methods = [...new Set(items.map(p => p.method))];
-    const first = rows[0]?.keys[0];
-    const models = picked ?? items.filter(p => pairKey(p) === first).map(p => p.model);
-    /** 条件に合うモデルのうち、選んでいる数と全部の数。 */
-    const state = (match: (p: Pickable) => boolean) => {
-      const all = items.filter(match).map(p => p.model);
-      const on = all.filter(m => models.includes(m)).length;
-      return { all, checked: all.length > 0 && on === all.length, indeterminate: on > 0 && on < all.length };
-    };
-    return { rows, methods, models, state };
-  }
-  type Choice = ReturnType<typeof choose>;
-
-  /** 回し終えた列の、群分け・仕方・減らした状態の数（発火の表の答えから）。 */
-  const doneColumns = $derived(typeof scores === 'object' ? scores.columns.map(c => ({ model: c.model, group: c.grouping, method: c.method, reduced: c.reduced })) : []);
-  /** 出す減らした状態の数（undefined は全部）。ヒートマップの行と、下で重ねるモデルの選びどころを絞る。 */
-  let reducedShown = $state<number[] | undefined>();
-  /** Γ がこの値より低いマスを薄く描く。行は消さない。 */
-  let fade = $state(0);
-  /** 出す数のモデル。下で重ねる列と詳しく見る列は、ここからだけ選ぶ。 */
-  const pickable = $derived(doneColumns.filter(c => reducedShown === undefined || reducedShown.includes(c.reduced)));
-
-  /** 比べのヒートマップに出すモデル（undefined は出す数のモデルを全部）。重ねる線とは別で、ヒートマップの行だけを決める。 */
-  let rowsPicked = $state<string[] | undefined>();
-  const heatmapRows = $derived(pickable.map(c => c.model).filter(m => rowsPicked === undefined || rowsPicked.includes(m)));
-
-  /** 膜電位に重ねる列（宣言の順）。出す数のモデルからだけ選ぶ。ヒートマップのマスを押して出し入れする。 */
-  const overlay = $derived.by(() => {
-    const models = choose(pickable, overlayPicked).models;
-    return pickable.map(c => c.model).filter(m => models.includes(m));
-  });
-
-  /** 並びに値をまとめて入れるか外す。 */
-  const toggleAll = <T,>(list: T[], values: T[], on: boolean): T[] => [...list.filter(v => !values.includes(v)), ...(on ? values : [])];
-
-  /** 1 組に選んだ列（モデルの名前）。入力と応答で重ねている列からだけ選ぶ。重ねる列に無ければ、学習器を持つ最初の列（無ければ最初の列）。 */
-  let chosen = $state('');
-  const pairModel = $derived.by(() => (overlay.includes(chosen) ? chosen : (overlay.find(m => (view.models.find(x => x.name === m)?.parts.length ?? 0) > 0) ?? overlay[0] ?? '')));
-  // 詳しく見るモデルを外へ渡す
-  $effect(() => {
-    focused = pairModel;
-  });
   /** タブの図の時間の範囲。選ぶ前（undefined）は入力の全体。どの図も、届いた線をこの範囲で手元で広げるだけ。入力を替えたら全体に戻す。 */
   let range = $state<Window | undefined>();
   /** 計算する機械に線を間引かせた範囲（window と 1 組の zoom）。undefined は入力の全体。「この範囲で間引き直す」でだけ range に合わせる。 */
@@ -142,6 +82,10 @@
   });
   /** 元のモデルの波形に出す区画。選ぶ前（undefined）は、注入する区画と置き換える区画。 */
   let compsPicked = $state<string[] | undefined>();
+  $effect.pre(() => {
+    void input;
+    compsPicked = undefined;
+  });
   const comps = $derived.by(() => {
     if (compsPicked) return compsPicked;
     if (typeof reply !== 'object') return [];
@@ -151,16 +95,16 @@
   /** 選んだ点の 1 組と全区画の図。点を動かしている間は頼まず、止まってから頼む。 */
   let detail = $state.raw<InputsReply | string>();
   $effect(() => {
-    if (typeof reply !== 'object' || selection.point < 0) return;
+    if (typeof reply !== 'object' || reply.input.name !== input || point < 0) return;
     const request = {
       experiment: viewId,
       input,
-      comp: selection.comp,
+      comp,
       models: pairModel ? [pairModel] : [],
       waves: false,
       window: fetched,
-      pair: pairModel ? { model: pairModel, point: selection.point, zoom: fetched ?? [0, reply.input.duration] } : undefined,
-      whole: comps.length > 0 ? { point: selection.point, comps: [...comps] } : undefined,
+      pair: pairModel ? { model: pairModel, point, zoom: fetched ?? [0, reply.input.duration] } : undefined,
+      whole: comps.length > 0 ? { point, comps: [...comps] } : undefined,
     };
     void version;
     return later(
@@ -173,7 +117,7 @@
   let hidden = $state<string[]>([]);
   $effect.pre(() => {
     void input;
-    void overlay;
+    void overlaid;
     hidden = [];
   });
   /** 1 組の枠の直前の高さ [px]。読んでいる間はこの高さを残す。 */
@@ -201,46 +145,9 @@
     });
   }
 
-  /** 比べのヒートマップで押したモデルを、重ねる列に足すか外す。足したときは詳しく見るモデルにもする。 */
-  function pickModel(model: string): void {
-    const models = choose(pickable, overlayPicked).models;
-    const adding = !models.includes(model);
-    overlayPicked = toggleAll(models, [model], adding);
-    if (adding) chosen = model;
-  }
-
   /** 膜電位の図の高さ [px]。注入電流の図（stimulusChart）は軸を持たずにこの真上に詰める。 */
   const VOLTAGE_HEIGHT = 260;
 </script>
-
-{#snippet picker(choice: Choice, title: string, set: (models: string[]) => void)}
-  {@const flip = (match: (p: Pickable) => boolean, on: boolean) => set(toggleAll(choice.models, choice.state(match).all, on))}
-  <fieldset class="control flex-[2]">
-    <legend>{title}：減らした状態の数と群分け</legend>
-    {#each choice.rows as row (row.n)}
-      {@const whole = choice.state(p => p.reduced === row.n)}
-      <div class="flex-nowrap items-start gap-x-3">
-        <label class="w-10 shrink-0 font-semibold"><input type="checkbox" checked={whole.checked} indeterminate={whole.indeterminate} onchange={e => flip(p => p.reduced === row.n, e.currentTarget.checked)} /> {row.n}</label>
-        <div class="flex flex-wrap gap-x-3 gap-y-1">
-          {#each row.keys as key (key)}
-            {@const one = choice.state(p => pairKey(p) === key)}
-            <label class="flex items-center gap-1.5 text-sm"><input type="checkbox" checked={one.checked} indeterminate={one.indeterminate} onchange={e => flip(p => pairKey(p) === key, e.currentTarget.checked)} /> <span class="font-mono">{key.split('|')[1]}</span></label>
-          {/each}
-        </div>
-      </div>
-    {/each}
-  </fieldset>
-  <fieldset class="control">
-    <legend>{title}：仕方</legend>
-    <div>
-      {#each choice.methods as m (m)}
-        {@const one = choice.state(p => p.method === m)}
-        <label><input type="checkbox" checked={one.checked} indeterminate={one.indeterminate} onchange={e => flip(p => p.method === m, e.currentTarget.checked)} /> <span class="font-mono">{m}</span></label>
-      {/each}
-    </div>
-  </fieldset>
-  <p class="note w-full !m-0">選んでいる列 {choice.models.length} 本。</p>
-{/snippet}
 
 {#if typeof reply === 'string'}
   <p class="note">{reply}</p>
@@ -249,7 +156,7 @@
 {:else}
   {@const r = reply}
   {@const shown = range ?? ([0, r.input.duration] as Window)}
-  {@const k = Math.max(0, Math.min(selection.point, r.points.length - 1))}
+  {@const k = Math.max(0, Math.min(point, r.points.length - 1))}
   {@const labels = ['元のモデル', ...r.columns.map(c => c.model)]}
   {@const guides = [{ label: '刺激', tone: 'muted' as const, x: r.input.stimulus }]}
   {@const currents = r.points.map(p => ({ label: 'I_ext', points: p.current }))}
@@ -275,70 +182,6 @@
     </tbody>
   </table>
 
-  <Card kicker="比べ" title="元の発火を保つか" subtitle={`${r.comp}。回し終えたモデル × 与えた電流の、発火の時刻の一致 Γ（1 で完全一致、0 で偶然と同じ）。減らした状態の数で行を絞り、Γ が値より低いマスは薄く描く`}>
-    {#snippet controls()}
-      {#if typeof scores === 'object'}
-        {@const counts = [...new Set(scores.columns.map(c => c.reduced))].sort((x, y) => x - y)}
-        {@const shownCounts = reducedShown ?? counts}
-        <div class="flex w-full flex-wrap items-end gap-x-6 gap-y-3">
-          <fieldset class="control">
-            <legend>減らした状態の数</legend>
-            <div>
-              {#each counts as n (n)}
-                <label><input type="checkbox" checked={shownCounts.includes(n)} onchange={e => (reducedShown = toggleAll(shownCounts, [n], e.currentTarget.checked))} />{n}</label>
-              {/each}
-            </div>
-          </fieldset>
-          <label class="control"
-            ><span>Γ がこれより低いマスを薄く <output class="whitespace-nowrap">{fade <= -1 ? '薄くしない' : fade.toFixed(2)}</output></span>
-            <input type="range" min="-1" max="1" step="0.05" bind:value={fade} /></label
-          >
-        </div>
-      {/if}
-      {#if pickable.length > 0}
-        <div class="flex w-full flex-wrap items-start gap-x-6 gap-y-3">{@render picker(choose(pickable, rowsPicked ?? pickable.map(c => c.model)), 'ヒートマップに出すモデル', models => (rowsPicked = models))}</div>
-        <label class="control w-full"
-          ><span>下で詳しく見るモデル（1 組・model）</span>
-          <select value={pairModel} onchange={e => (chosen = e.currentTarget.value)}>
-            {#each overlay as model (model)}<option value={model}>{model}</option>{/each}
-          </select></label
-        >
-      {/if}
-    {/snippet}
-    {#if typeof scores === 'string'}
-      <p class="note">読めなかった：{scores}</p>
-    {:else if done.length === 0}
-      <p class="note">この入力で回し終えた列がまだ無い。</p>
-    {:else if !scores}
-      <p class="note">読み込み中</p>
-    {:else}
-      {@const rows = scores.columns.map(c => c.model).filter(m => heatmapRows.includes(m))}
-      <Overview
-        {view}
-        {version}
-        {measures}
-        comp={selection.comp}
-        {rows}
-        {input}
-        {overlay}
-        focused={pairModel}
-        faint={fade}
-        {onSeries}
-        onPick={(name, model) => {
-          if (name === input) return pickModel(model);
-          if (!overlay.includes(model)) overlayPicked = [...overlay, model];
-          chosen = model;
-          onSeries(name);
-        }}
-      />
-    {/if}
-    {#snippet info()}
-      <p>物差しは、発火が一致したとみなす幅 Δ = ±{measures.coincidenceWindow} ms と、発火の時刻まで合うとみなす線 Γ ≥ {measures.gammaLine}。</p>
-      <p>行が回し終えたモデル（宣言の順）、列が実験の全部の系列と掃引の点（目盛りは掃引の値、その下に系列の見出し、系列の境目に縦線。選んでいる系列は枠で囲む）で、マスの色と数字が Γ。Γ の上限は 1 で、色は −1〜1 に固定し（青が 1、白が 0 で偶然と同じ、赤が負）、Γ の目安以上の数字を太字にする。決まらないマスは灰色の「—」。モデルを選ぶ操作はこのカードにまとめる。モデルの名前かマスを押すと、そのモデルを下で重ねるモデルに足す（選んでいれば外す）。別の系列のマスを押すと、その系列に移ってそのモデルを重ねる。足したときは下で詳しく見るモデルにもする。名前の頭の ● は重ねているモデル、◉ は詳しく見ているモデル。</p>
-      <p>減らした状態の数のチェックは、その数のモデルだけを行に出す（群ごとのゲートの数から潜在の本数を引いて足し、膜電位へ吸収したゲートの数を加えたもの）。「ヒートマップに出すモデル」のチェックは、ヒートマップの行だけを出し入れする（下で重ねる線は変えない）。下で重ねる線はマスを押して選ぶ。Γ のスライダーは行を消さず、値より低いマスを薄く描くだけ（左端は薄くしない）。</p>
-    {/snippet}
-  </Card>
-
   <div class="not-prose sticky top-0 z-10 flex flex-wrap items-end gap-x-6 gap-y-2 rounded-md border border-line bg-paper px-3 py-2">
     <Zoom zoom={shown} duration={r.input.duration} onZoom={w => (range = w)} whole />
     <button
@@ -356,14 +199,9 @@
         {#if r.points.length > 1}
           <label class="control"
             >{r.input.points[k]}
-            <input type="range" min="0" max={r.points.length - 1} step="1" bind:value={selection.point} /></label
+            <input type="range" min="0" max={r.points.length - 1} step="1" bind:value={point} /></label
           >
         {/if}
-        <label class="control"
-          >区画 <select bind:value={selection.comp}>
-            {#each r.input.comps as name (name)}<option value={name}>{name}</option>{/each}
-          </select></label
-        >
         {#if labels.length > 1}
           <fieldset class="control">
             <legend>出す線</legend>
@@ -403,12 +241,6 @@
         {/if}
       </div>
       {@const counted = r.columns.map(c => ({ model: c.model, row: r.crossings[c.model]?.[k] }))}
-      {@const originalCount =
-        typeof scores === 'object'
-          ? Object.values(scores.crossings)
-              .map(rows => rows[k])
-              .find(x => x && !x.diverged)?.count[0]
-          : undefined}
       {@const bins = counted.find(c => c.row?.gamma)?.row?.gamma?.bins}
       <table class="mt-3">
         <caption class="text-left text-xs text-subtle">{r.input.points[k]} の発火の数と Γ の各項{bins === undefined ? '' : `（幅 2Δ のビンの数 K = ${bins.toFixed(0)}）`}</caption>
@@ -416,7 +248,7 @@
           <tr><th>線</th><th>発火の数 N</th><th>一致した数 N_coinc</th><th>偶然の一致 N_model N_orig / K</th><th>正規化 1 − N_orig / K</th><th>Γ</th></tr>
         </thead>
         <tbody>
-          <tr><td>元のモデル</td><td class="font-mono">{r.points[k].lost ? '発散' : (originalCount ?? counted.find(c => c.row)?.row?.count[0] ?? '—')}</td><td></td><td></td><td></td><td></td></tr>
+          <tr><td>元のモデル</td><td class="font-mono">{r.points[k].lost ? '発散' : r.points[k].fired}</td><td></td><td></td><td></td><td></td></tr>
           {#each counted.filter(c => !hidden.includes(c.model)) as { model, row } (model)}
             {@const g = row?.gamma}
             <tr
@@ -428,7 +260,7 @@
       {#if counted.length === 0}<p class="note">重ねる列を選ぶと、その列の発火の数と Γ の各項が出る。</p>{/if}
       {#snippet info()}
         <p>発火の数は膜電位が 0 mV を上向きに横切った回数（発火の帯は eFEL で数えるので食い違うことがある）。Γ = (N_coinc − N_model N_orig / K) / ((N_orig + N_model) / 2) / (1 − N_orig / K)（Kistler et al. 1997 の式 (4.1)）。N_coinc は元の発火の ±Δ 以内に置換系も発火した数、K は系列の長さを幅 2Δ で割ったビンの数で、N_model N_orig / K は発火の時刻が無関係なときに偶然一致する数。どちらも発火しない点と、どちらかが発散した点では Γ は決まらない。</p>
-        <p>重ねるモデルと詳しく見るモデルは、上の「元の発火を保つか」のカードで選ぶ。</p>
+        <p>区画と、重ねるモデルと、詳しく見るモデルは、上の「元の発火を保つか」のカードで選ぶ。</p>
       {/snippet}
     </Card>
   </div>
@@ -438,7 +270,7 @@
       {#if r.points.length > 1}
         <label class="control"
           >{r.input.points[k]}
-          <input type="range" min="0" max={r.points.length - 1} step="1" bind:value={selection.point} /></label
+          <input type="range" min="0" max={r.points.length - 1} step="1" bind:value={point} /></label
         >
       {/if}
       <fieldset class="control basis-full">
@@ -503,8 +335,8 @@
     </Card>
   {/if}
 
-  {#if done.length > 0 && overlay.length === 0}
-    <p class="note">1 組は、入力と応答で重ねている列から選ぶ。{pickable.length === 0 ? '当てた条件で残った列が無いので、上で条件を緩める。' : '上で列を重ねると出る。'}</p>
+  {#if done.length > 0 && !pairModel}
+    <p class="note">{focused ? `詳しく見るモデル ${focused} は、この入力ではまだ回し終えていない。` : ''}1 組は、上の「元の発火を保つか」で、この入力にマスのあるモデルを選ぶと出る。</p>
   {:else if done.length > 0}
     {@const pair = typeof detail === 'object' ? detail.pair : null}
     {@const lost = r.points[k]?.lost ?? false}

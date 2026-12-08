@@ -1,5 +1,5 @@
-// ビューアの置き方の検査：ディレクトリは実験のページのタブの部品 runs/、report の reports/、画面に出ない仕組みと描く部品の lib/（app/・draw/・diagrams/）だけ。実験と report の名前は URL の # で重ならず、
-// Svelte の report は在る実験を読み、svx の report は道案内を持ち、実験のページのタブは run の置き場の名前で、
+// ビューアの置き方の検査：ディレクトリは実験のページの部品 runs/、report の reports/、画面に出ない仕組みと描く部品の lib/（app/・draw/・diagrams/）だけ。実験と report の名前は URL の # で重ならず、
+// Svelte の report は在る実験を読み、svx の report は道案内を持ち、実験のページの部品は画面の口の名前で、
 // ビューアの外から引くのは口の型と元のモデルの物理定数と、local/package.json の依存だけ。
 import { expect, test } from 'bun:test';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -8,8 +8,8 @@ import type { Plans } from '../../shared/spec.ts';
 import { parseAllDocuments } from 'yaml';
 import type { Report } from './lib/app/report.ts';
 
-/** 画面の口の名前（shared/api.ts の Api）。タブの部品 runs/ はこの名前だけを置く（系統ごとの中身は同じ名前のディレクトリ）。 */
-const SCREENS = ['inputs', 'model', 'bench'];
+/** 画面の口の名前（shared/api.ts の Api）。実験のページの部品 runs/ はこの名前だけを置く（口だけが使う部品は同じ名前のディレクトリ）。 */
+const SCREENS = ['compare', 'inputs', 'model', 'bench'];
 /** 研究コードの repo。 */
 const CODE = resolve(import.meta.dir, '../..');
 /** 宣言の写し。ビューアは宣言を読まないので、置き方の検査もこれを読む。 */
@@ -82,7 +82,7 @@ function svelteReport(name: string): Report {
   return new Function(`return ${source.slice(start, source.indexOf('};', start) + 1)}`)() as Report;
 }
 
-test('the directories are the tabs runs/, the reports reports/ and the invisible machinery lib/ (besides the scratch/ outside Git)', () => {
+test('the directories are the parts of the experiment page runs/, the reports reports/ and the invisible machinery lib/ (besides the scratch/ outside Git)', () => {
   const dirs = readdirSync(import.meta.dir, { withFileTypes: true }).filter(
     e => e.isDirectory() && e.name !== 'scratch',
   );
@@ -163,7 +163,7 @@ test('lib/ holds only the directories app/ (the invisible machinery), draw/ (the
   expect(entries.map(e => e.name).sort()).toEqual(['app', 'diagrams', 'draw']);
 });
 
-test('runs/ holds the tabs named after the screens of the API (inputs, model, bench)', () => {
+test('runs/ holds the parts of the experiment page, named after the screens of the API (compare, inputs, model, bench)', () => {
   for (const name of names('runs')) expect(SCREENS, `runs/${name} は画面の口の名前でない`).toContain(name);
 });
 

@@ -6,10 +6,12 @@ import { hashOf, inputKey } from '../shared/hash.ts';
 import { FORMATS, type Plans, type Spec, pointsOf } from '../shared/spec.ts';
 import type { WaveMeta } from '../shared/runs.ts';
 import type { ExperimentView, Experiments } from '../shared/api/experiments.ts';
+import type { CompareReply } from '../shared/api/compare.ts';
 import type { InputsReply } from '../shared/api/inputs.ts';
 import type { Learner, ModelReply } from '../shared/api/model.ts';
 import { seriesComparison } from './read/lib/comparison.ts';
 import type { Context } from './read/lib/context.ts';
+import { compare } from './read/compare.ts';
 import { inputs } from './read/inputs.ts';
 import { model } from './read/model.ts';
 import { type RunFiles, runFiles } from './read/lib/waves.ts';
@@ -327,6 +329,28 @@ test('an input compares the original with each model, keyed by model name', asyn
   expect((await post('inputs', { experiment: 'e', input: 's', comp: 'dend' })).status).toBe(400);
 });
 
+test('the comparison is one table of Γ over every series and every model run on any of them', async () => {
+  const { reply } = await post<CompareReply>('compare', { experiment: 'e' });
+  expect(reply.comps).toEqual(['soma']);
+  expect(reply.models).toEqual([{ model: 'm', method: 'pca', grouping: 'h', reduced: 0 }]);
+  expect(reply.series.map(s => [s.input, s.comp, s.points.length])).toEqual([
+    ['s', 'soma', 1],
+    ['w', 'soma', 2],
+    ['v', 'soma', 2],
+  ]);
+  // マスの値は、その系列を開いた inputs の値と同じ。まだ回し終えていない組のマスは無い
+  const w = (await post<InputsReply>('inputs', { experiment: 'e', input: 'w' })).reply;
+  expect(reply.series[1].cells.m.map(c => c.gamma)).toEqual(w.crossings.m.map(c => c.gamma?.value ?? null));
+  expect(reply.series[2].cells).toEqual({});
+  expect((await post('compare', { experiment: 'e', comp: 'dend' })).status).toBe(400);
+});
+
+test('an input gives the spike count of the original even with no model laid over it', async () => {
+  const { reply } = await post<InputsReply>('inputs', { experiment: 'e', input: 's', models: [], waves: false });
+  expect(reply.columns).toEqual([]);
+  expect(reply.points[0].fired).toBe(50);
+});
+
 test('a swept input lines up one run per point in the declared order, and compares each point with its own runs', async () => {
   const { reply } = await post<InputsReply>('inputs', { experiment: 'e', input: 'w' });
   expect([reply.input.param, reply.input.values, reply.input.unit]).toEqual(['amplitude', [2, 10], 'μA/cm²']);
@@ -509,6 +533,8 @@ test('each screen opens only the runs it shows and the runs their specs point to
     [dirOf(ORIGINAL), dirOf(MODEL), dirOf(PART)].sort(),
   );
   expect(read(ctx => model(ctx, { experiment: 'k', model: 'n' }))).toEqual([dirOf(KAM_MODEL), dirOf(KAM_PART)].sort());
+  // 比べは、全部の系列の元のモデルと、回し終えた置換系だけを読む
+  expect(read(ctx => compare(ctx, { experiment: 'k' }))).toEqual([dirOf(ORIGINAL), dirOf(KAM_REPLACED)].sort());
   const pair = { input: 's', pair: { model: 'm', point: 0 }, whole: { point: 0, comps: ['soma'] } };
   // 1 組の潜在空間は、置換系の spec が指すモデルと、その spec が指す学習器の decoder も読む（入力の上の圧縮）
   expect(read(ctx => inputs(ctx, { experiment: 'e', ...pair }))).toEqual(
@@ -516,11 +542,11 @@ test('each screen opens only the runs it shows and the runs their specs point to
   );
 });
 
-test('remote/read/ holds only the four screen ops at its top, and no op reaches into another op or its directory', () => {
+test('remote/read/ holds only the screen ops at its top, and no op reaches into another op or its directory', () => {
   const read = join(import.meta.dir, 'read');
   const top = readdirSync(read).filter(name => name.endsWith('.ts'));
-  expect(top.sort()).toEqual(['bench.ts', 'experiments.ts', 'inputs.ts', 'model.ts']);
-  const ops = ['bench', 'experiments', 'inputs', 'model'];
+  expect(top.sort()).toEqual(['bench.ts', 'compare.ts', 'experiments.ts', 'inputs.ts', 'model.ts']);
+  const ops = ['bench', 'compare', 'experiments', 'inputs', 'model'];
   const crossing: string[] = [];
   for (const file of readdirSync(read, { recursive: true }) as string[]) {
     if (!file.endsWith('.ts')) continue;

@@ -27,10 +27,8 @@ export function plot(draw: (size: Size) => Element): Attachment<HTMLElement> {
       node.replaceChildren(draw(size(width)));
     });
     observer.observe(node);
-    return () => {
-      observer.disconnect();
-      node.replaceChildren();
-    };
+    // 片付けで図を消さない。描き直す前に空にすると、ページが一瞬縮んで表示位置が飛ぶ。古い図は次の replaceChildren が入れ替える
+    return () => observer.disconnect();
   };
 }
 

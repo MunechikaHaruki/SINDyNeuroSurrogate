@@ -1,20 +1,18 @@
-<!-- 比べのヒートマップ。行はモデル（入力の部品 ../inputs.svelte が出すと決めたものだけ）、列は実験の全部の系列 × 掃引の点、マスは Γ。
-  横軸は 2 段で、目盛りは掃引の値だけ、その下に系列ごとの見出しを一つ、系列の境目に縦線。描き方は RdBu・Γ の目安以上を太字・決まらないマスは灰で、
-  Γ が faint より低いマスは薄く描く（行は消さない）。マスか行の名前を押すと onPick に系列とモデルを返し、列の見出し（マスの下の欄）を押すと onSeries に系列だけを返す。系列ごとに Γ だけを計算する機械に頼む。 -->
+<!-- 比べのヒートマップ。行はモデル（比べのカード ../compare.svelte が出すと決めたものだけ）、列は実験の全部の系列 × 掃引の点、マスは Γ。値は比べの口の答えをそのまま描く。
+  横軸は 2 段で、目盛りは掃引の値だけ、その下に系列ごとの見出しを一つ、系列の境目に縦線。描き方は RdBu・Γ の目安以上を太字・決まらないマスは灰・回していないマスは空で、
+  Γ が faint より低いマスは薄く描く（行は消さない）。マスか行の名前を押すと onPick に系列とモデルを返し、列の見出し（マスの下の欄）を押すと onSeries に系列だけを返す。 -->
 <script lang="ts">
   import * as Plot from '@observablehq/plot';
+  import type { CompareModel, CompareReply } from '../../../../shared/api/compare.ts';
   import type { ExperimentView, Experiments } from '../../../../shared/api/experiments.ts';
-  import type { InputsReply } from '../../../../shared/api/inputs.ts';
-  import { ask } from '../../lib/app/api.ts';
   import { seriesTable } from '../../lib/app/series.ts';
   import { PALETTE } from '../../lib/draw/palette.ts';
   import { plot, PLOT_BASE, type Size } from '../../lib/draw/plot.ts';
 
   let {
     view,
-    version,
+    reply,
     measures,
-    comp,
     rows,
     input,
     overlay,
@@ -24,12 +22,10 @@
     onSeries,
   }: {
     view: ExperimentView;
-    version: number;
+    reply: CompareReply;
     measures: Experiments['measures'];
-    /** 比べる区画（入力の部品が選んでいるもの）。 */
-    comp: string | undefined;
     /** 出すモデル（宣言の順）。 */
-    rows: string[];
+    rows: CompareModel[];
     /** 選んでいる系列。 */
     input: string;
     /** 重ねているモデルと、詳しく見ているモデル。行の名前に印を付ける。 */
@@ -47,39 +43,20 @@
   const trains = $derived(new Set(view.models.map(m => m.train).filter((t): t is string => t !== null)));
   const heads = $derived(seriesTable(view.inputs, trains).rows);
 
-  /** 系列ごとの答え（Γ だけ）。読めなければ文字。 */
-  let replies = $state.raw<Record<string, InputsReply | string>>({});
-  $effect(() => {
-    void version;
-    const id = view.id;
-    const at = comp;
-    let alive = true;
-    const next: Record<string, InputsReply | string> = {};
-    for (const name of view.inputs) {
-      ask('inputs', { experiment: id, input: name, comp: at, waves: false })
-        .then(r => (next[name] = r))
-        .catch(e => (next[name] = e instanceof Error ? e.message : String(e)))
-        .finally(() => alive && (replies = { ...next }));
-    }
-    return () => (alive = false);
-  });
-
   /** 列：系列 × 掃引の点。key はマスの x、group は系列の見出し、tick は掃引の値（単発なら空）。 */
   const columns = $derived(
-    view.inputs.flatMap(name => {
-      const r = replies[name];
-      if (typeof r !== 'object') return [];
-      const head = heads.find(x => x.name === name);
-      const kind = head ? head.cells.map(c => c.split(' ')[0]).join(' · ') : name;
-      const group = `${head?.train ? '学習 · ' : ''}${kind}${r.input.param ? `（${r.input.param}${r.input.unit ? `, ${r.input.unit}` : ''}）` : ''}`;
-      return r.input.points.map((point, k) => ({ input: name, k, key: `${name} · ${point}`, group, tick: r.input.param ? String(r.input.values[k]) : '' }));
+    reply.series.flatMap(s => {
+      const head = heads.find(x => x.name === s.input);
+      const kind = head ? head.cells.map(c => c.split(' ')[0]).join(' · ') : s.input;
+      const group = `${head?.train ? '学習 · ' : ''}${kind}${s.param ? `（${s.param}${s.unit ? `, ${s.unit}` : ''}）` : ''}`;
+      return s.points.map((point, k) => ({ input: s.input, key: `${s.input} · ${point}`, group, tick: s.param ? String(s.values[k]) : '', cells: Object.fromEntries(Object.entries(s.cells).map(([model, cells]) => [model, cells[k]])) }));
     }),
   );
 
   /** 系列のまとまり：見出しと、まとまりの真ん中の列。 */
   const groups = $derived.by(() => {
     const list: { input: string; group: string; mid: string }[] = [];
-    for (const name of view.inputs) {
+    for (const { input: name } of reply.series) {
       const cols = columns.filter(c => c.input === name);
       if (cols.length > 0) list.push({ input: name, group: cols[0]!.group, mid: cols[Math.floor((cols.length - 1) / 2)]!.key });
     }
@@ -92,32 +69,20 @@
     const list: Cell[] = [];
     for (const model of ordered) {
       for (const col of columns) {
-        const r = replies[col.input];
-        const x = typeof r === 'object' ? r.crossings[model]?.[col.k] : undefined;
-        if (!x) continue;
-        const gamma = x.diverged ? null : (x.gamma?.value ?? null);
-        const label = x.diverged ? '発散' : gamma === null ? '—' : gamma.toFixed(2);
+        const cell = col.cells[model];
+        if (!cell) continue;
+        const { gamma, diverged } = cell;
+        const label = diverged ? '発散' : gamma === null ? '—' : gamma.toFixed(2);
         list.push({ x: col.key, model, input: col.input, gamma, label, faded: gamma !== null && gamma < faint ? 0.2 : 1, selected: col.input === input });
       }
     }
     return list;
   });
 
-  /** モデルの減らす状態の数・群分け・仕方（どの系列の答えにも同じものが入る）。 */
-  const meta = $derived.by(() => {
-    const found: Record<string, { reduced: number; grouping: string; method: string }> = {};
-    for (const r of Object.values(replies)) {
-      if (typeof r !== 'object') continue;
-      for (const c of r.columns) found[c.model] ??= { reduced: c.reduced, grouping: c.grouping, method: c.method };
-    }
-    return found;
-  });
+  /** モデルの減らす状態の数・群分け・仕方。 */
+  const meta = $derived(Object.fromEntries(rows.map(m => [m.model, m])));
   /** 行の並び：減らす状態の数、群分け、宣言の順。 */
-  const ordered = $derived(
-    rows
-      .filter(m => meta[m])
-      .sort((a, b) => meta[a]!.reduced - meta[b]!.reduced || meta[a]!.grouping.localeCompare(meta[b]!.grouping) || rows.indexOf(a) - rows.indexOf(b)),
-  );
+  const ordered = $derived([...rows].sort((a, b) => a.reduced - b.reduced || a.grouping.localeCompare(b.grouping)).map(m => m.model));
   /** 続く行のまとまり（key が同じ行）：最初の行と真ん中の行。 */
   function blocks(key: (m: string) => string): { label: string; first: string; mid: string }[] {
     const list: { label: string; first: string; mid: string }[] = [];
@@ -135,8 +100,7 @@
 
   /** ヒートマップを描く。 */
   function heatmap({ width }: Size): Element {
-    if (ordered.length === 0) return Object.assign(document.createElement('p'), { className: 'note', textContent: rows.length === 0 ? '出すモデルが無い。' : '読み込み中' });
-    if (columns.length === 0) return Object.assign(document.createElement('p'), { className: 'note', textContent: '読み込み中' });
+    if (ordered.length === 0) return Object.assign(document.createElement('p'), { className: 'note', textContent: '出すモデルが無い。' });
     const xs = columns.map(c => c.key);
     // 行の見出しは 3 段：左から減らす状態の数、群分け、仕方（目盛り）
     const methodWidth = 16 + 7 * Math.max(...ordered.map(m => meta[m]!.method.length + prefix(m).length));

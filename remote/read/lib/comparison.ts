@@ -35,9 +35,10 @@ export type SeriesRequest = {
   delta: number;
   values: number[];
 };
-/** 系列の指標。キーは列の名前、並びは掃引の点。trains は原系と列の点ごとの発火、lost は点ごとの原系が発散したか。 */
+/** 系列の指標。キーは列の名前、並びは掃引の点。trains は原系と列の点ごとの発火、lost は点ごとの原系が発散したか、fired は点ごとの原系の発火の数（0 mV を上向きに横切った数）。 */
 export type SeriesMetrics = {
   lost: boolean[];
+  fired: number[];
   pairs: Record<string, PairMetrics[]>;
   crossings: Record<string, CrossingRow[]>;
   summaries: Record<string, ColumnSummary>;
@@ -265,6 +266,7 @@ export function seriesMetrics(
 ): SeriesMetrics {
   const result: SeriesMetrics = {
     lost: original.map(o => o.diverged),
+    fired: original.map(o => o.crossings.times.length),
     pairs: {},
     crossings: {},
     summaries: {},

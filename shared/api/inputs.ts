@@ -27,19 +27,11 @@ export type InputView = {
   original: { state: State; run: string }[];
   trained: string[];
 };
-/** 入力を 1 つのモデルで置き換えて、全部の点で回し終えた列。reduced は ExperimentView と同じ、runs は点ごとの run の id（掃引の点の順）。
- * criterion はモデルの群分けの Kepler 1992 の式(10)の左辺の、群をまたいだ最大（区画の型の静止状態で読む。仕方に依らない。小さいほど群を 1 本にまとめてよい。読めなければ null）。 */
-export type ColumnView = {
-  model: string;
-  method: string;
-  grouping: string;
-  reduced: number;
-  criterion: number | null;
-  runs: string[];
-};
+/** 入力を 1 つのモデルで置き換えて、全部の点で回し終えた列。runs は点ごとの run の id（掃引の点の順）。 */
+export type ColumnView = { model: string; runs: string[] };
 /** 電位の線 1 本。model は列のモデルの名前で、原系は null。 */
 export type VoltageLine = Line & { model: string | null };
-/** 入力の頼み方。comp は比べる区画（省けば置き換えた区画のうち刺激する区画、無ければ最初に置き換える区画）、models は重ねるモデル（省けば回し終えた全部）、window は線の時間の範囲、waves が false なら線を返さない（指標だけを使う実験のページ）。
+/** 入力の頼み方。comp は比べる区画（省けば置き換えた区画のうち刺激する区画、無ければ最初に置き換える区画）、models は重ねるモデル（省けば回し終えた全部）、window は線の時間の範囲、waves が false なら線を返さない（指標だけを使うとき）。
  * pair は 1 組（元のモデルと、回し終えたモデル model の列）の掃引の点 point での潜在空間、whole は元のモデルの掃引の点 point の区画 comps の全区画の図。 */
 export type InputsRequest = {
   experiment: string;
@@ -91,13 +83,13 @@ export type KamPair = {
 export type PairCompare = LearnedPair | KamPair;
 /** 元のモデルの、区画ごとの膜電位・内部電流・ゲート（0〜1 の状態）・ゲートでない状態（Traub の Ca 濃度 XI など）。 */
 export type WholeWaves = { voltage: Line[]; internal: Line[]; gates: Line[]; states: Line[] };
-/** 入力の答え。points は掃引の点ごとの注入電流と、原系と発散していない列の電位（縦軸を揃えられるよう全点）と、発散した列と、原系が発散したか（lost。その点は比べない）。
+/** 入力の答え。points は掃引の点ごとの注入電流と、原系と発散していない列の電位（縦軸を揃えられるよう全点）と、発散した列と、原系が発散したか（lost。その点は比べない）と、原系の発火の数（fired。0 mV を上向きに横切った数）。
  * キーはどれもモデルの名前。summaries は列ごとのまとめ、spikes は掃引の点ごとの発火（原系と列）、pair と whole は頼んだときだけの 1 組と全区画の図。 */
 export type InputsReply = {
   input: InputView;
   comp: string;
   columns: ColumnView[];
-  points: { current: Point[]; voltages: VoltageLine[]; diverged: string[]; lost: boolean }[];
+  points: { current: Point[]; voltages: VoltageLine[]; diverged: string[]; lost: boolean; fired: number }[];
   summaries: Record<string, ColumnSummary>;
   spikes: { original: SpikeTrain[]; columns: Record<string, SpikeTrain[]> };
   pair: PairCompare | null;

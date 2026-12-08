@@ -1,7 +1,7 @@
 // ビューアと、計算する機械の上の API（remote/serve.ts。口の一覧は shared/api.ts、形は画面ごとの shared/api/<口>.ts）の間の口。
 // ブラウザは計算する機械へ直に届かないので、ビューアを置く画面が中継を一つ持つ：ビューアは中継の URL（endpoint）へ { op, body } を POST し、
 // 中継はサーバーの側で direct を使って API の口 op へ渡す。組み立ては全部 API が済ませて返すので、ここは型を付けて運ぶだけ。
-// run は書き換わらないので、run の置き場の答え（入力・モデル・学習器・GPU の実測）は覚えておく。
+// run は書き換わらないので、run から組む答え（比べ・入力・モデル・学習器・GPU の実測）は覚えておく。
 import type { Api } from '../../../../shared/api.ts';
 
 /** API の口 op を 1 つ呼ぶ。届かないか口が断れば、その文で投げる。 */
@@ -68,7 +68,7 @@ export const call: Call = async (op, body) => {
 };
 
 /** 覚えておく口。run は書き換わらないので、run が増えるまでは同じ頼み方に同じ答えが返る。 */
-const KEPT = new Set<keyof Api>(['inputs', 'model', 'bench']);
+const KEPT = new Set<keyof Api>(['compare', 'inputs', 'model', 'bench']);
 /** 覚えた答え。失敗は覚えない。 */
 const answered = new Map<string, Promise<unknown>>();
 

@@ -77,6 +77,9 @@
     return svelteReports.find(r => r.name === head)?.experiments ?? [];
   }
 
+  /** 読み直した答えの中身が前と同じなら、前のものを返す（同じ中身で図を描き直させない）。 */
+  const keep = <T,>(before: T, next: T): T => (JSON.stringify(before) === JSON.stringify(next) ? before : next);
+
   /** 目次と開いているものが読む実験を読み直す。run が増えていれば図の答えを忘れる。 */
   async function refresh(): Promise<void> {
     const current = await call('experiments', {});
@@ -84,8 +87,9 @@
       forget();
       version = current.runs;
     }
-    nav = current;
-    views = await Promise.all(wanted(current, openedOf(current, readHash().split('/')[0])).map(id => call('experiment', { experiment: id })));
+    nav = keep(nav, current);
+    const next = await Promise.all(wanted(current, openedOf(current, readHash().split('/')[0])).map(id => call('experiment', { experiment: id })));
+    views = keep(views, next);
     error = '';
   }
 

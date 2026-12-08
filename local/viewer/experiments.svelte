@@ -1,5 +1,5 @@
-<!-- 左の experiments を開いたページ。宣言（config/experiments.yaml）の実験 1 つをそのまま見せる：説明と設定（宣言の欄を YAML のまま、畳んでおきクリックで開く。回し直しの目安は左の目次の名前の右）、その下に run の置き場ごとのタブ。
-  inputs は入力を選び、その入力の比べ（./inputs.svelte：全モデルの比べ → 選んだモデルの入力と応答 → 1 組 → run の一覧）。比べのカードで詳しく見るモデルを選ぶ。
+<!-- 左の experiments を開いたページ。宣言（config/experiments.yaml）の実験 1 つをそのまま見せる：説明と設定（宣言の欄を YAML のまま、畳んでおきクリックで開く。回し直しの目安は左の目次の名前の右）、その下に比べのカード（./runs/compare.svelte：全モデル × 全系列の Γ のヒートマップ。どのタブでも同じもので、区画と重ねるモデルと詳しく見るモデルをここで選ぶ）、その下に run の置き場ごとのタブ。
+  inputs は選んだ入力の図（./runs/inputs.svelte：選んだモデルの入力と応答 → 元のモデルの波形 → 1 組 → run の一覧）。
   model はそのモデルの組み立てと演算の回数と、その下に学習器の切り替えと学習器の中身（./runs/model.svelte。学習データのカードから学習した入力の inputs へ移れる）。学習器が 1 つでも切り替えを出す。
   bench は実験の GPU の実測の一覧（./runs/bench.svelte。今はツールの出力へのリンクだけ）。どの実験でもタブは同じ 3 つを出し、中身の無いタブはそう言う。部品は画面の口ごと（runs/<口>.svelte）で、タブはそれを並べる。実験を移っても開いているタブを保つ。 -->
 <script lang="ts" module>
@@ -20,6 +20,7 @@
 </script>
 
 <script lang="ts">
+  import Compare from './runs/compare.svelte';
   import Inputs from './runs/inputs.svelte';
   import Model from './runs/model.svelte';
   import Bench from './runs/bench.svelte';
@@ -39,10 +40,14 @@
 
   /** 開いているタブ。 */
   const tab = $derived(opened.tab);
-  /** inputs のタブで選んだ、詳しく見るモデル。 */
+  /** 比べのカードで選んだ、詳しく見るモデル。 */
   let focused = $state('');
-  /** inputs のタブで重ねるモデル。undefined は既定。 */
+  /** 比べのカードで重ねるモデル。undefined は既定。 */
   let overlayPicked = $state<string[] | undefined>();
+  /** 重ねるモデル（当てた絞り込みで残ったもの）。比べのカードが組んで inputs のタブへ渡す。 */
+  let overlay = $state<string[]>([]);
+  /** 比べのカードで選んだ区画。undefined は系列ごとの既定。 */
+  let comp = $state<string | undefined>();
 
   // URL の # （`<実験>/<系列>/<重ねるモデル>`）から系列と重ねるモデルを読む。この実験を指していなければ読まない。
   $effect.pre(() => {
@@ -70,6 +75,7 @@
   <pre class="overflow-x-auto text-sm"><code>{view.declared}</code></pre>
 </details>
 {#if input}
+  <Compare {view} {input} {version} {measures} bind:comp bind:overlayPicked bind:overlay bind:focused onSeries={name => (chosen = name)} />
   <div class="not-prose flex flex-wrap items-end gap-1 border-b border-line" role="tablist">
     {#each TABS as t (t)}
       {@const name = t === 'inputs' ? (table.rows.find(r => r.name === input)?.cells.join(' · ') ?? input) : t === 'model' ? focused : t === 'bench' ? (view.benches.length > 0 ? `${view.benches.length} 本` : '') : ''}
@@ -78,14 +84,12 @@
   </div>
   <!-- inputs は選んだ状態を保つため、ほかのタブを開いている間も消さずに隠す -->
   <div class={['flex flex-col gap-6', tab !== 'inputs' && 'hidden']}>
-    {#key input}
-      <Inputs {view} {input} {version} {measures} bind:focused bind:overlayPicked onSeries={name => (chosen = name)} />
-    {/key}
+    <Inputs {view} {input} {version} {comp} {overlay} {focused} />
   </div>
   {#if tab === 'bench'}
     {#if view.benches.length > 0}<Bench experiment={view.id} {version} />{:else}<p class="note">この実験は GPU の実測を持たない。</p>{/if}
   {:else if !focused && tab !== 'inputs'}
-    <p class="note">inputs のタブの「元の発火を保つか」で、詳しく見るモデルを選ぶ。</p>
+    <p class="note">上の「元の発火を保つか」で、詳しく見るモデルを選ぶ。</p>
   {:else if tab === 'model'}
     <div class="flex flex-col gap-6">
       {#key focused}<Model
