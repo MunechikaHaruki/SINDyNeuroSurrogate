@@ -1,5 +1,5 @@
 <!-- svx の report adr（../adr.svx）が置く図。値は判断を決めたときの控え（./values.json）を読み、計算する機械には頼まない。speeds だけは元のモデルの式（../prior-work/traub.ts）からその場で計算する。
-  name で図を選ぶ：compressors（群分けごとの PCA と AE の Γ）、training（細胞の形ごとの、学習データを変えた Γ）、groupings（細胞の形ごとの、h+n と h+n+c の Γ）、voltage（7 区画の膜電位）、speeds（ゲートの組ごとの、静止電位での速さのずれ）。 -->
+  name で図を選ぶ：compressors（群分けごとの PCA と AE の Γ）、training（細胞の形ごとの、学習データを変えた Γ）、groupings（細胞の形ごとの、h+n と h+n+c の Γ）、teacher（細胞の形ごとの、教師電流を変えた Γ）、currents（soma の単一区画で、入れる電流ごとの KAM と PCA + SINDy の Γ。h+n+c）、voltage（7 区画の膜電位）、speeds（ゲートの組ごとの、静止電位での速さのずれ）。 -->
 <script lang="ts">
   import * as Plot from '@observablehq/plot';
   import { responseChart } from '../../../lib/draw/charts.ts';
@@ -9,7 +9,7 @@
   import values from './values.json';
 
   /** 描く図の名前（../adr.svx の Figures の name）。 */
-  let { name }: { name: 'compressors' | 'training' | 'groupings' | 'voltage' | 'speeds' } = $props();
+  let { name }: { name: 'compressors' | 'training' | 'groupings' | 'teacher' | 'currents' | 'voltage' | 'speeds' } = $props();
 
   /** 点 1 つ。row は行、side は色で分ける二択のどちらか、panel は左右の図。gamma の null は発散。 */
   type Dot = { row: string; side: string; panel: string; gamma: number | null };
@@ -40,7 +40,17 @@
     const dots = values.groupings.map(g => ({ row: shapeRow(g.shape), side: g.grouping, panel: g.method, gamma: g.gamma }));
     return { dots, rows: shapes, sides: ['h+n+c', 'h+n'], panels: ['PCA + SINDy', 'KAM'] };
   }
-  const pairs = $derived(name === 'compressors' ? compressors() : name === 'training' ? training() : groupings());
+  function teacher(): Pairs {
+    const dots = values.teacher.map(t => ({ row: shapeRow(t.shape), side: t.teacher, panel: t.grouping, gamma: t.gamma }));
+    return { dots, rows: shapes, sides: ['Kistler の揺らぐ電流', '基準の学習電流'], panels: ['h+n', 'h+n+c'] };
+  }
+  /** 電流ごとの KAM と PCA + SINDy。どちらも発火しない電流（gamma が null で発散でない）は比べられないので除く。 */
+  function currents(): Pairs {
+    const shown = values.currents.filter(c => c.gamma !== null || c.diverged);
+    const dots = shown.map(c => ({ row: c.current, side: c.method, panel: '', gamma: c.gamma }));
+    return { dots, rows: [...new Set(shown.map(c => c.current))], sides: ['KAM', 'PCA + SINDy'], panels: [''] };
+  }
+  const pairs = $derived(name === 'compressors' ? compressors() : name === 'training' ? training() : name === 'currents' ? currents() : name === 'teacher' ? teacher() : groupings());
 
   /** 左右の図 1 つ。行ごとに二択の点を線で結ぶ。発散は左の外に × で置く。 */
   function pairsChart({ dots, rows, sides }: Pairs, panel: string, width: number): Element {
@@ -54,7 +64,7 @@
       ...PLOT_BASE,
       width: Math.max(280, width),
       height: 26 * rows.length + 70,
-      marginLeft: 145,
+      marginLeft: Math.max(145, 13 * Math.max(...rows.map(r => r.length))),
       marginTop: shown.length > alive.length ? 30 : 8,
       ariaLabel: `${panel} の Γ`,
       x: { domain: [shown.length > alive.length ? DIVERGED - 0.05 : -0.05, 1.03], ticks: [0, 0.2, 0.4, 0.6, 0.8, 1], ...axis('Γ（1 で発火が一致）'), grid: true },
@@ -80,21 +90,21 @@
     return responseChart({ width, height: 170 }, { traces, labels: traces.map(t => t.label), xDomain: [0, 2000], yDomain: [-95, 25], xLabel: '時間 (ms)', yLabel: 'V (mV)' });
   }
 
-  /** h・n・a・c から作れる組ごとの、入力が無いときの静止電位での速さのずれ（Kepler 1992 の式(10) の左辺の、組の中の最大）。小さい順。 */
-  function speedGaps(): { group: string; gap: number }[] {
+  /** h・n・a・c から作れる組ごとの、入力が無いときの静止電位での速さのずれ（Kepler 1992 の式(10) の左辺の、組の中の最大）。saved は 1 本にまとめて減る状態の数で、その中で小さい順。 */
+  function speedGaps(): { group: string; gap: number; saved: string }[] {
     const gates: GateName[] = ['h', 'n', 'a', 'c'];
     const rest = equilibria(0)[0]!;
-    const gaps: { group: string; gap: number }[] = [];
+    const gaps: { group: string; gap: number; saved: string }[] = [];
     for (let mask = 1; mask < 1 << gates.length; mask++) {
       const group = gates.filter((_, i) => mask & (1 << i));
-      if (group.length > 1) gaps.push({ group: group.join('+'), gap: Math.max(...groupCriteria(group, rest).consistency) });
+      if (group.length > 1) gaps.push({ group: group.join('+'), gap: Math.max(...groupCriteria(group, rest).consistency), saved: `${group.length - 1} 本減る` });
     }
-    return gaps.sort((a, b) => a.gap - b.gap);
+    return gaps.sort((a, b) => a.saved.localeCompare(b.saved) || a.gap - b.gap);
   }
 
-  /** 速さのずれの横棒。比べている h+n と h+n+c だけ色を付ける。 */
-  function speedsChart(width: number): Element {
-    const gaps = speedGaps();
+  /** 速さのずれの横棒を、減る状態の数 saved の組だけで描く。比べている h+n と h+n+c だけ色を付ける。 */
+  function speedsChart(width: number, saved: string): Element {
+    const gaps = speedGaps().filter(g => g.saved === saved);
     const color = (g: { group: string }) => (g.group === 'h+n' ? PALETTE.green : g.group === 'h+n+c' ? PALETTE.rust : PALETTE.neutral);
     return Plot.plot({
       ...PLOT_BASE,
@@ -113,7 +123,10 @@
 </script>
 
 {#if name === 'speeds'}
-  <div {@attach plot(({ width }) => speedsChart(width))}></div>
+  {#each [...new Set(speedGaps().map(g => g.saved))] as saved (saved)}
+    <p class="note"><b>{saved}</b></p>
+    <div {@attach plot(({ width }) => speedsChart(width, saved))}></div>
+  {/each}
 {:else if name === 'voltage'}
   {#each ['h+n+c', 'h+n'] as grouping (grouping)}
     <p class="note"><b style:color={grouping === 'h+n' ? PALETTE.green : PALETTE.rust}>{grouping}</b>（黒は元のモデル）</p>
