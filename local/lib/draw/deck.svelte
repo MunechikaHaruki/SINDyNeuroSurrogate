@@ -132,7 +132,10 @@
   const reader = $derived(scripts.voice && narrator(scripts.voice));
   /** 何回目の読み上げか。止めるか読み直すと増え、古い読み上げは次の文へ進まない。 */
   let turn = 0;
-  let playing: HTMLAudioElement | undefined;
+  /** 音の出口。文ごとに開け閉めすると閉じるときに文末が落ちるので、1 つを開いたまま使う。 */
+  let output: AudioContext | undefined;
+  /** 今鳴らしている文の音と、止められたときに待ちを解く口。 */
+  let playing: { source: AudioBufferSourceNode; done: () => void } | undefined;
 
   /** 秒を 分:秒 にする。 */
   const clock = (s: number) => `${Math.floor(Math.round(s) / 60)}:${String(Math.round(s) % 60).padStart(2, '0')}`;
@@ -164,19 +167,33 @@
 
   function stop(): void {
     turn++;
-    playing?.pause();
+    if (playing) {
+      playing.source.onended = null;
+      playing.source.stop();
+      playing.done();
+      playing = undefined;
+    }
     reading = false;
     solo = -1;
     now = null;
   }
 
   /** 音を 1 つ鳴らし、鳴り終わるか止められるまで待つ。 */
-  function play(url: string): Promise<void> {
-    const audio = new Audio(url);
-    playing = audio;
-    return new Promise((resolve, reject) => {
-      audio.onended = audio.onpause = () => resolve();
-      audio.play().catch((e: Error) => (e.name === 'AbortError' ? resolve() : reject(e)));
+  async function play(url: string): Promise<void> {
+    output ??= new AudioContext();
+    if (output.state === 'suspended') await output.resume();
+    const buffer = await output.decodeAudioData(await (await fetch(url)).arrayBuffer());
+    const source = output.createBufferSource();
+    source.buffer = buffer;
+    source.connect(output.destination);
+    return new Promise(resolve => {
+      const done = () => resolve();
+      playing = { source, done };
+      source.onended = () => {
+        if (playing?.source === source) playing = undefined;
+        resolve();
+      };
+      source.start();
     });
   }
 
