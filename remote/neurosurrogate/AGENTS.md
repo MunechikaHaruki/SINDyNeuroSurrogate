@@ -20,6 +20,7 @@ flowchart RL
     physics_simulate["simulate"]
   end
   subgraph surrogate["surrogate/"]
+    surrogate_closure["closure"]
     surrogate_compress["compress"]
     surrogate_model["model"]
     surrogate_sindy["sindy"]
@@ -37,10 +38,11 @@ flowchart RL
   physics_simulate --> physics_currents
   run --> bench
   store --> surrogate_model
+  surrogate_closure --> surrogate_sindy
   surrogate_compress --> physics_cells
   surrogate_model --> physics_kam
   surrogate_model --> physics_simulate
-  surrogate_model --> surrogate_sindy
+  surrogate_model --> surrogate_closure
   surrogate_model --> surrogate_ude
   surrogate_sindy --> physics_cells
   surrogate_ude --> surrogate_compress
@@ -119,6 +121,20 @@ SINDy の右辺: 項ライブラリの疎な線形結合を疎回帰で同定す
 ```text
 項は sympy の式で書き、役割の記号 V (電位)・g (潜在)・u (流入電流) を、同定器へ渡す
 列へ束縛する。項の並びは pysindy の feature の並びと一致させ、fit のときに照合する。
+```
+
+## surrogate/closure.py
+
+Galerkin 閉包の右辺: dz/dt = Galerkin の項 + SINDy と同じ項ライブラリの補正。
+
+```text
+Galerkin の項は、潜在 z から decode したゲートを元のゲートの式に入れ、PCA の向きへ
+射影し直したもの (学習しない)。補正 Ξ Θ(z, V) の Θ は SINDy と同じ項ライブラリで、
+Ξ は 0 (= Galerkin そのもの) から始め、置き換えたネットを短い窓ごとに走らせた
+膜電位が元のモデルの膜電位に重なるように、勾配法で決める。各点の dz/dt に合わせる
+SINDy は Galerkin にほぼ落ちるので、合わせる相手を観測できる膜電位の軌道にする。
+補正を持たない (correction が None) ものは Galerkin の項だけの右辺 (学習しない)。
+走らせるネットを組むのは model.py で、ここは右辺の形と学習の繰り返しだけを持つ。
 ```
 
 ## surrogate/ude.py

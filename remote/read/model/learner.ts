@@ -235,20 +235,20 @@ export function compressorOf(own: CompressorJson): CompressorOwn {
   return own;
 }
 
-/** 右辺に固有の中身（rhs/own.json）。SINDy は項を式にまとめ、項ライブラリとほかの設定は spec から。 */
+/** 右辺に固有の中身（rhs/own.json）。SINDy と閉包は項を式にまとめ、項ライブラリとほかの設定は spec から。 */
 export function rhsOf(spec: PartSpec, own: RhsJson): RhsOwn {
-  if (own.kind !== 'sindy') return own;
+  if (own.kind !== 'sindy' && own.kind !== 'closure') return own;
   const { library_specs: library, ...rest } = spec.group.rhs_params;
   let nnz = 0;
   for (const row of own.xi) for (const v of row) if (v !== 0) nnz += 1;
-  return {
-    kind: 'sindy',
+  const common = {
     library: (library ?? []).map(l => (l.gates ? `${l.type}（${l.gates}）` : l.type)),
     settings: params(rest),
     nnz,
     size: own.xi.length * own.features.length,
     equations: equationsOf(own),
   };
+  return own.kind === 'closure' ? { kind: 'closure', ...common, losses: own.losses } : { kind: 'sindy', ...common };
 }
 
 /** PCA の encoder（compress.py の encode：z = (g − mean)·componentsᵀ）を、群のゲートの列に当てた潜在の列。 */

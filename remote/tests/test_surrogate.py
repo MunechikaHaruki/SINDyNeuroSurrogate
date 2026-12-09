@@ -28,6 +28,7 @@ from neurosurrogate.physics.simulate import (
 )
 from neurosurrogate.spikes import FEATURES, spike_features
 from neurosurrogate.spikes import main as spikes_main
+from neurosurrogate.surrogate.closure import Closure
 from neurosurrogate.surrogate.compress import AE, fit_ae
 from neurosurrogate.surrogate.model import (
     Config,
@@ -564,3 +565,47 @@ def test_the_original_column_kernel_matches_the_cell_kernel() -> None:
     )
     assert column.latent == []
     assert column.decoded == []
+
+
+# --- 閉包 (Galerkin + 補正) ------------------------------------------------------
+
+
+def test_closure_starts_from_galerkin_and_learns_finitely() -> None:
+    """係数 0 の閉包の右辺は、decode したゲートを元の式で動かして PCA の向きへ射影した
+    Galerkin の項そのもの。学習した係数と窓の損失は有限で、置き換えても有限に解ける。"""
+    s = fit_declared("_test_traub_closure")
+    compressor, rhs = s.parts[0]
+    assert isinstance(rhs, Closure)
+    assert np.all(np.isfinite(rhs.xi)) and rhs.xi.shape[0] == 1
+    assert all(np.isfinite(v) for v in rhs.losses.values())
+    node = s.config.train_node()
+    params, derivs = node.resolved_params, CELLS["Traub"].derivs
+    assert derivs is not None
+    z, v = jnp.asarray([0.1]), jnp.asarray(-50.0)
+    full = dict(zip(CELLS["Traub"].states, node.init[1:], strict=True))
+    st = {**full, **dict(zip(rhs.gates, compressor.decode(z), strict=True))}
+    galerkin = jnp.asarray(rhs.components) @ jnp.stack(
+        [derivs[g](params, v, st) for g in rhs.gates]
+    )
+    zero = rhs.with_xi(np.zeros_like(rhs.xi)).rhs()(z, v, st, params)
+    assert np.allclose(np.asarray(zero), np.asarray(galerkin))
+    run = replace(s, _dc("traub1", value=5.0).run_input(), ["soma"])
+    assert np.all(np.isfinite(simulate(run)["vars"].to_numpy()))
+
+
+def test_galerkin_is_the_closure_without_its_correction() -> None:
+    """Galerkin だけの右辺は補正を持たず、係数 0 の閉包と同じ dz/dt を返す。"""
+    s = fit_declared("_test_traub_galerkin")
+    compressor, rhs = s.parts[0]
+    assert isinstance(rhs, Closure) and rhs.correction is None
+    assert rhs.describe() == {"kind": "galerkin"}
+    closure = fit_declared("_test_traub_closure").parts[0][1]
+    node = s.config.train_node()
+    z, v = jnp.asarray([0.1]), jnp.asarray(-50.0)
+    full = dict(zip(CELLS["Traub"].states, node.init[1:], strict=True))
+    st = {**full, **dict(zip(rhs.gates, compressor.decode(z), strict=True))}
+    params = node.resolved_params
+    zero = closure.with_xi(np.zeros_like(closure.xi)).rhs()(z, v, st, params)
+    assert np.allclose(np.asarray(rhs.rhs()(z, v, st, params)), np.asarray(zero))
+    run = replace(s, _dc("traub1", value=5.0).run_input(), ["soma"])
+    assert np.all(np.isfinite(simulate(run)["vars"].to_numpy()))

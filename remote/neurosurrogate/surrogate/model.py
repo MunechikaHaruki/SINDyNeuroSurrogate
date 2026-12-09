@@ -14,6 +14,7 @@ from typing import Any
 import jax
 import jax.numpy as jnp
 import numpy as np
+import sympy as sp
 import xarray as xr
 
 from ..physics.cells import (
@@ -38,12 +39,15 @@ from ..physics.simulate import (
     gate_matrix,
     i_internal,
     latent_names,
+    layout,
     potential,
+    rollout,
     simulate,
     times,
 )
+from .closure import Closure, fit_closure
 from .compress import FITS
-from .sindy import Roles, fit_sindy
+from .sindy import Roles, SINDy, fit_sindy
 from .ude import fit_ude
 
 # --- 設定 ------------------------------------------------------------------------
@@ -56,7 +60,8 @@ class Group:
     gates: list[str]
     compressor: str  # "pca" | "ae" | "kam" (学習しない KAM 縮約。rhs も "kam")
     d: int  # 潜在次元
-    rhs: str = "sindy"  # "sindy" | "ude" | "kam"
+    # "sindy" | "ude" | "kam" | "closure" (Galerkin + 補正) | "galerkin" (補正なし)
+    rhs: str = "sindy"
     compressor_params: dict = field(default_factory=dict)
     rhs_params: dict = field(default_factory=dict)
 
@@ -116,6 +121,10 @@ class Config:
                 raise ValueError("kam は 2 つ以上のゲートを d=1 の ψ にまとめる hybrid")
             if not kam and self.data is None:
                 raise ValueError("KAM でない群は学習データから学習する")
+            if group.rhs in ("closure", "galerkin") and (
+                group.compressor != "pca" or self.form != "hybrid"
+            ):
+                raise ValueError("closure・galerkin は PCA の向きへ射影するので pca の hybrid")
         if self.form == "sindy" and (
             len(self.groups) != 1 or learned != self.cell_type.states
         ):
@@ -246,7 +255,80 @@ def _own_rates(group: Group, params: dict) -> dict:
     return {**params, "library_specs": specs}
 
 
+def _fit_closure(config: Config, group: Group, compressor, data: xr.Dataset) -> Closure:
+    """閉包の右辺を学習する。学習の入力のネットの targets (既定は学習区画) を置き換え、
+    窓 window_ms ごとに元のモデルの状態から走らせ、置き換えた区画の膜電位を合わせる。
+
+    窓の頭の状態は、置き換えた区画の潜在を元のゲートの encode で、ほかを元のモデルの
+    値で埋める。補正の項ライブラリは SINDy と同じ (library_specs)。
+    """
+    assert config.data is not None
+    params = dict(group.rhs_params)
+    specs = _own_rates(group, params)["library_specs"]
+    params.pop("library_specs")
+    targets = params.pop("targets", None) or [config.train_node().name]
+    window_ms = float(params.pop("window_ms", 20.0))
+    d, names = group.d, latent_names(group.d)
+    correction = SINDy(
+        xi=np.zeros((d, 0)),
+        targets=[sp.Symbol(n) for n in names],
+        inputs=[sp.Symbol("V")],
+        library_specs=specs,
+        roles=Roles(V=d, g=list(range(d))),
+    )
+    zeros = np.zeros((d, len(correction.feature_exprs)))
+    base = Closure(
+        config.cell, list(group.gates), compressor.components, correction, zeros
+    )
+    run = config.data.run_input()
+
+    def replaced(xi) -> RunInput:
+        return replace(
+            Surrogate(config, [(compressor, base.with_xi(xi))]), run, targets
+        )
+
+    net = replaced(zeros).net
+    index, _ = layout(net)
+    target_ids = [net.index(t) for t in targets]
+    original = data["vars"].to_numpy()
+    column = {
+        (int(c), str(v)): k for k, (c, v, _) in enumerate(data.indexes["features"])
+    }
+    latent = {name: k for k, name in enumerate(group_latents(group))}
+    positions = config.positions(group)
+    encoded = {
+        i: np.asarray(compressor.encode(gate_matrix(data, i)[:, positions]))
+        for i in target_ids
+    }
+    states = np.stack(
+        [
+            encoded[int(c)][:, latent[v]]
+            if v in latent
+            else original[:, column[(int(c), str(v))]]
+            for c, v, _ in index
+        ],
+        axis=1,
+    )
+    width = max(2, round(window_ms / run.dt))
+    heads = np.arange(0, len(states) - width, width)
+    window = heads[:, None] + np.arange(width)
+    volts = np.stack([potential(data, i) for i in target_ids], axis=1)
+
+    def voltages(xi, x0, current):
+        trajectory = rollout(replaced(xi).net, run.stim_idx, run.dt)
+        return trajectory(x0, current)[:, target_ids]
+
+    return fit_closure(
+        base, voltages, states[heads], run.current[window], volts[window], **params
+    )
+
+
 def _fit_rhs(config: Config, group: Group, compressor, data):
+    if group.rhs == "galerkin":
+        names = list(group.gates)
+        return Closure(config.cell, names, compressor.components, None, None)
+    if group.rhs == "closure":
+        return _fit_closure(config, group, compressor, data)
     if group.rhs == "ude":
         gates = _group_gates(config, group, data)
         volts = [potential(data, i) for i in config.train_ids()]
@@ -316,8 +398,8 @@ def fit(config_dict: dict) -> Surrogate:
 
 
 def _rhs_fn(rhs):
-    """(z, V, 状態の名前 → 値, params) → dz/dt。KAM だけが状態と params を読む。"""
-    if isinstance(rhs, KamRhs):
+    """(z, V, 状態の名前 → 値, params) → dz/dt。状態と params は KAM と閉包が読む。"""
+    if isinstance(rhs, KamRhs | Closure):
         return rhs.rhs()
     if hasattr(rhs, "rhs"):
         f = rhs.rhs()
@@ -697,8 +779,15 @@ def rhs_field(
     v_grid = np.linspace(*_padded(float(volts.min()), float(volts.max())), _FIELD_V)
     mean_state = dict(zip(cell.states, states.mean(0), strict=True))
     mean_z = latents.mean(0)
-    learned_fn = jax.jit(jax.vmap(lambda z, v: _rhs_fn(rhs)(z, v, {}, params)))
     derivs = cell.derivs
+
+    def learned_at(z, v):
+        """学習器の右辺。状態は学習データの平均に、群のゲートは decode した値に置く。"""
+        st = {name: jnp.asarray(value) for name, value in mean_state.items()}
+        st.update(zip(group.gates, compressor.decode(z), strict=True))
+        return _rhs_fn(rhs)(z, v, st, params)
+
+    learned_fn = jax.jit(jax.vmap(learned_at))
 
     def original_x_dot(x: np.ndarray, v: np.ndarray) -> np.ndarray:
         """群のゲート x (点 × ゲート) と膜電位 v での、元のゲートの式の ẋ。"""
@@ -758,8 +847,8 @@ def describe_group(
     KAM は右辺を学習しないので書かない)、
     compressor/own.json と rhs/own.json は圧縮器と右辺に固有の中身 (PCA は向きと
     平均も、KAM の圧縮器は式(10)の左辺だけ、KAM の右辺は kind だけ)。学習しない KAM は
-    学習データを読まず、ψ の範囲で曲線を描き、学習区画も CompFit も持たない。学習する学習器は、学習データの上の
-    潜在の範囲と平均で曲線を描く。
+    学習データを読まず、ψ の範囲で曲線を描き、学習区画も CompFit も持たない。
+    学習する学習器は、学習データの上の潜在の範囲と平均で曲線を描く。
     """
     compressor, rhs = part
     latent_names = group_latents(group)

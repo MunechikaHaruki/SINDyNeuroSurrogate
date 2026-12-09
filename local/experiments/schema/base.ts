@@ -101,7 +101,7 @@ const PartsFile = z.strictObject({
     gates: FILLED,
     compressor: z.enum(['pca', 'ae', 'kam']),
     d: z.number().int().positive(),
-    rhs: z.enum(['sindy', 'ude', 'kam']),
+    rhs: z.enum(['sindy', 'ude', 'kam', 'closure', 'galerkin']),
     compressor_params: z.record(z.string(), z.unknown()),
     rhs_params: z.looseObject({
       library_specs: z.array(z.strictObject({ type: z.string(), gates: z.string().optional() })).optional(),
@@ -139,7 +139,7 @@ const FIT = config('sim.fit.json');
 const TRAIN_REPLACE = parsed(FitFile, 'config/sim.fit.json', FIT).model.replace_targets;
 
 /** 学習器を値にする。parts.json に差分 parts を、sim.fit.json に学習の電流への差分 train を、models.json に差分 models を当てて形を確かめる。where は誤りの文に出す場所、label は学習器を指す語。
- * 圧縮器と右辺の組み合わせもここで確かめる：KAM は両方が kam、UDE は AE と一緒に学習するので圧縮器は ae、SINDy でない右辺は項ライブラリを持たない。 */
+ * 圧縮器と右辺の組み合わせもここで確かめる：KAM は両方が kam、UDE は AE と一緒に学習するので圧縮器は ae、閉包と Galerkin は PCA の向きへ射影するので圧縮器は pca、SINDy と閉包でない右辺は項ライブラリを持たない。 */
 export function partOf(parts: Patch, train: Patch[] = [], where = '', label = '基準', models: Patch = {}): Part {
   const at = `${where}学習器 ${label}`;
   const model = parsed(ModelsFile, `${at} のモデル${shown(models, [])}`, patched(MODELS, models));
@@ -152,7 +152,9 @@ export function partOf(parts: Patch, train: Patch[] = [], where = '', label = '�
     throw new Error(`${at}：KAM は compressor と rhs の両方を kam にする`);
   if (group.rhs === 'ude' && group.compressor !== 'ae')
     throw new Error(`${at}：UDE は AE を一緒に学習するので compressor は ae`);
-  if (group.rhs !== 'sindy' && group.rhs_params.library_specs !== undefined)
+  if ((group.rhs === 'closure' || group.rhs === 'galerkin') && group.compressor !== 'pca')
+    throw new Error(`${at}：閉包と Galerkin は PCA の向きへ射影するので compressor は pca`);
+  if (group.rhs !== 'sindy' && group.rhs !== 'closure' && group.rhs_params.library_specs !== undefined)
     throw new Error(`${at}：rhs ${group.rhs} は項ライブラリを持たない（rhs_params.library_specs を null で消す）`);
   const { cell, form, absorbed } = model;
   return { cell, form, group, train_comp: part.train_comp, data: fit.input.spec, ...(absorbed ? { absorbed } : {}) };

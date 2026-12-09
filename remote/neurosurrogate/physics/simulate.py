@@ -7,6 +7,7 @@
 あとに、区画ごとの状態が続く。
 """
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any, Self
 
@@ -130,30 +131,50 @@ def _deriv(laplacian, areas, stim_idx, offsets, groups):
     return deriv
 
 
-def _euler(init, current, dt, laplacian, areas, stim_idx, offsets, groups):
-    deriv = _deriv(laplacian, areas, stim_idx, offsets, groups)
+def _state_offsets(net: Net) -> np.ndarray:
+    """区画ごとの状態の開始位置 (_layout と同じ並び。初期値は作らない)。"""
+    n = len(net.nodes)
+    offsets = np.full(n, -1, dtype=np.int32)
+    offset = n
+    for i, comp in enumerate(net.nodes):
+        if comp.type.states:
+            offsets[i] = offset
+            offset += len(comp.type.states)
+    return offsets
 
-    def step(x, u_t):
-        return x + deriv(x, u_t) * dt, x
 
-    final, history = jax.lax.scan(step, jnp.array(init), jnp.array(current)[:-1])
-    return np.array(jnp.concatenate([history, final[None]], axis=0))
+def layout(net: Net) -> tuple[pd.MultiIndex, np.ndarray]:
+    """features の座標と初期値。"""
+    index, init, _ = _layout(net)
+    return index, init
+
+
+def rollout(net: Net, stim_idx: Any, dt: float) -> Callable[[Any, Any], jnp.ndarray]:
+    """前進 Euler を、微分できる形 (jnp のまま返す関数) で組む。
+
+    返すのは (初期値, 注入電流) → 軌道 (時刻 × features、並びは layout)。区画の式が
+    閉じ込めた値 (学習中の係数など) も JAX の変換を通る。初期値は作らないので、
+    変換の中で組んでよい。
+    """
+    offsets = _state_offsets(net)
+    deriv = _deriv(_laplacian(net), _areas(net), stim_idx, offsets, _groups(net))
+
+    def run(x0, current):
+        def step(x, u_t):
+            return x + deriv(x, u_t) * dt, x
+
+        final, history = jax.lax.scan(step, jnp.asarray(x0), jnp.asarray(current)[:-1])
+        return jnp.concatenate([history, final[None]], axis=0)
+
+    return run
 
 
 def simulate(run: RunInput) -> xr.Dataset:
     """前進 Euler で解いた波形。"""
-    index, init, offsets = _layout(run.net)
+    index, init = layout(run.net)
+    trajectory = rollout(run.net, run.stim_idx, run.dt)
     laplacian, areas = _laplacian(run.net), _areas(run.net)
-    raw = _euler(
-        init,
-        run.current,
-        run.dt,
-        laplacian,
-        areas,
-        run.stim_idx,
-        offsets,
-        _groups(run.net),
-    )
+    raw = np.array(trajectory(init, run.current))
     ds = waves_dataset(raw, run.current, index, run.dt)
     i_ext = np.zeros((len(run.current), len(run.net.nodes)), dtype=np.float64)
     i_ext[:, run.stim_idx] = run.current

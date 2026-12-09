@@ -61,6 +61,18 @@ export const TEST_DECLARATIONS: Record<
     grouping: 'n+h_a+c',
     group: { compressor: 'kam', rhs: 'kam', rhs_params: { library_specs: null } },
   },
+  /** Galerkin に補正を足し、膜電位の窓で係数を決める経路。速さのため単一区画で、窓と回数を切り詰める。 */
+  _test_traub_closure: {
+    grouping: 'n+h',
+    train: { input: { spec: { target: 'traub1' } } },
+    group: { rhs: 'closure', rhs_params: { steps: 3, window_ms: 1, batch: 4 } },
+  },
+  /** 補正を持たない Galerkin だけの右辺。学習するのは PCA だけ。 */
+  _test_traub_galerkin: {
+    grouping: 'n+h',
+    train: { input: { spec: { target: 'traub1' } } },
+    group: { rhs: 'galerkin', rhs_params: { library_specs: null } },
+  },
   /** encoder・decoder と潜在方程式（NN）を同じロスで学習する経路。項ライブラリは持たない。 */
   _test_traub_ude: {
     grouping: 'm+n+c+a+h+b+s+r',

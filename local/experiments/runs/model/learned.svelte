@@ -158,7 +158,7 @@
   /** 学習器の中のタブ：圧縮器と右辺。 */
   const STAGES = ['compressor', 'rhs'] as const;
   /** 圧縮器と右辺の表示名。 */
-  const KIND: Record<string, string> = { pca: 'PCA', ae: 'AE', sindy: 'SINDy', ude: 'UDE' };
+  const KIND: Record<string, string> = { pca: 'PCA', ae: 'AE', sindy: 'SINDy', ude: 'UDE', closure: 'Galerkin + 補正', galerkin: 'Galerkin' };
 
   const compressor = $derived(r.compressor);
   const rhs = $derived(r.rhs);
@@ -347,8 +347,9 @@
 
   {:else}
   <p class="note !my-0">z の動きを式で表せるか。状態 <span class="font-mono">{r.io.rhs.state.join(', ')}</span>、与える <span class="font-mono">{r.io.rhs.given.join(', ')}</span> → 当てる <span class="font-mono">{r.io.rhs.target.join(', ')}</span>。</p>
-  {#if rhs.kind === 'sindy'}
-    <Card kicker="右辺" title="学習した係数" subtitle={`0 でない係数 ${rhs.nnz} / ${rhs.size}`} moreLabel="式で見る">
+  {#if rhs.kind === 'sindy' || rhs.kind === 'closure'}
+    {#if rhs.kind === 'closure'}<p class="note !my-0">Galerkin の項（z から戻したゲートを元の式で動かし、PCA の向きへ射影したもの）に、下の係数の補正を足す。窓ごとの膜電位の損失：Galerkin だけ {rhs.losses.galerkin?.toFixed(4)} → 補正後 {rhs.losses.closure?.toFixed(4)}。</p>{/if}
+    <Card kicker="右辺" title={rhs.kind === 'closure' ? '補正の係数' : '学習した係数'} subtitle={`0 でない係数 ${rhs.nnz} / ${rhs.size}`} moreLabel="式で見る">
       {@const grid = coefficientTables(rhs.equations, r.gates.map(g => g.toLowerCase()))}
       {@const paint = coefficientColor(Math.max(grid.limit, 1e-12))}
       <div class="not-prose flex flex-wrap gap-8 overflow-x-auto">

@@ -24,7 +24,7 @@ export type Group = {
   compressor: 'pca' | 'ae' | 'kam';
   /** 潜在次元。 */
   d: number;
-  rhs: 'sindy' | 'ude' | 'kam';
+  rhs: 'sindy' | 'ude' | 'kam' | 'closure' | 'galerkin';
   compressor_params: Record<string, unknown>;
   /** sindy は library_specs と optimizer、ude は学習の hyperparams。 */
   rhs_params: { library_specs?: LibrarySpec[]; [key: string]: unknown };

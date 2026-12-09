@@ -392,6 +392,79 @@
     ],
     "train_comp": "soma"
   },
+  "_test_traub_closure": {
+    "cell": "Traub",
+    "form": "hybrid",
+    "data": {
+      "target": "traub1",
+      "current_type": "train",
+      "dt": 0.01,
+      "current_params": {
+        "duration": 180
+      }
+    },
+    "groups": [
+      {
+        "gates": [
+          "N",
+          "H"
+        ],
+        "compressor": "pca",
+        "d": 1,
+        "rhs": "closure",
+        "compressor_params": {},
+        "rhs_params": {
+          "library_specs": [
+            {
+              "type": "traub_gate_forward"
+            },
+            {
+              "type": "traub_gate_backward"
+            },
+            {
+              "type": "traub_gate_forward_product"
+            },
+            {
+              "type": "traub_gate_backward_product"
+            },
+            {
+              "type": "basis"
+            }
+          ],
+          "steps": 3,
+          "window_ms": 1,
+          "batch": 4
+        }
+      }
+    ],
+    "train_comp": "soma"
+  },
+  "_test_traub_galerkin": {
+    "cell": "Traub",
+    "form": "hybrid",
+    "data": {
+      "target": "traub1",
+      "current_type": "train",
+      "dt": 0.01,
+      "current_params": {
+        "duration": 180
+      }
+    },
+    "groups": [
+      {
+        "gates": [
+          "N",
+          "H"
+        ],
+        "compressor": "pca",
+        "d": 1,
+        "rhs": "galerkin",
+        "compressor_params": {},
+        "rhs_params": {}
+      }
+    ],
+    "train_comp": "soma"
+  },
   "_test_traub_ude": {
     "cell": "Traub",
     "form": "hybrid",
