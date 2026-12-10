@@ -472,7 +472,19 @@ PCA + SINDyは64ヘルツで、わずかに低いものの、元のモデルの�
 
 </div>
 
-<p style="font-size: 0.9em;">係数 $\xi_k$：7 区画の細胞で置き換えて走らせた膜電位 $V(t)$ が元のモデルに重なるように、シミュレーションを通して微分し勾配法で決める（前回は各点の $d\textcolor{#3333b3}{z}/dt$ に最小二乗）</p>
+<p style="font-size: 0.9em;">UDE（Universal Differential Equations）：既知の式に学習する項を足す<br />Galerkin 射影は固定し、補正の係数 $\xi_k$ だけを学ぶ</p>
+
+---
+
+## UDE：補正の係数 $\xi_k$ を推定する
+
+<div style="width: 100%; margin: 0 auto;">
+
+<Diagram name="pipeline/train-ude" />
+
+</div>
+
+<p style="font-size: 0.9em;">元のモデルの軌道を 20 ms の窓に切り、窓ごとに置き換えた細胞を走らせて $V(t)$ を重ねる<br />$\xi_k$ の初期値は 0（Galerkin 射影そのもの）、Adam（学習率 $10^{-4}$、300 回、1 回に 32 窓）</p>
 
 ---
 

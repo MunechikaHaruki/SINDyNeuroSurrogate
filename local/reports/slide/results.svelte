@@ -80,6 +80,9 @@
   /** name の図が読む入力の答え（頼んだ順）。 */
   let inputs = $state.raw<InputsReply[] | string>();
   let model = $state.raw<ModelReply | string>();
+  /** net と closure で隠した線の名前（元のモデルは「元のモデル」、ほかはモデルの名前）。表の名前を押すと出し入れする。 */
+  let hidden = $state<string[]>([]);
+  const toggle = (label: string) => (hidden = hidden.includes(label) ? hidden.filter(h => h !== label) : [...hidden, label]);
   $effect(() => {
     if (name === 'vram') {
       ask('bench', { experiment: GPU }).then(
@@ -214,9 +217,10 @@
 
   /** 掃引の点 SHOWN_CURRENT の、元のモデルと列の膜電位を重ねた線（元は実線、列は破線。色は i-f カーブと同じ順）。 */
   /** headroom は縦軸の上に足す余白の、線の幅に対する割合（右上に凡例の箱を重ねるとき、線が箱の下に収まるように）。 */
-  function voltageChart(size: Size, r: InputsReply, k: number, labels: string[], window?: [number, number], headroom = 0): Element {
+  /** skip に名前のある線は描かない（色は labels の順のまま）。 */
+  function voltageChart(size: Size, r: InputsReply, k: number, labels: string[], window?: [number, number], headroom = 0, skip: string[] = []): Element {
     const traces = [];
-    for (const v of r.points[k].voltages) traces.push({ label: v.model ?? '元のモデル', points: v.points, dashed: v.model !== null });
+    for (const v of r.points[k].voltages) if (!skip.includes(v.model ?? '元のモデル')) traces.push({ label: v.model ?? '元のモデル', points: v.points, dashed: v.model !== null });
     const xDomain = shownWindow(r, window);
     let yDomain: [number, number] | undefined;
     if (headroom > 0) {
@@ -419,7 +423,7 @@
         {#each NET_SHAPES as shape, i (shape.input)}
           {@const r = inputs[i]}
           <div>
-            <div {@attach fitted(size => voltageChart(size, r, 0, labels, KISTLER_WINDOW), 360, 150)}></div>
+            <div {@attach fitted(size => voltageChart(size, r, 0, labels, KISTLER_WINDOW, 0, hidden), 360, 150)}></div>
             <div style="width: 16cqw; margin: 0.3cqw auto 0;"><Cell used={shape.used} replaced={shape.replaced} /></div>
             {shape.title}
             <!-- 行はモデルで、名前に線の見本を付けてこのページの凡例にする -->
@@ -431,7 +435,15 @@
                 </tr>
                 {#each netRows(r) as row, j (row.label)}
                   <tr>
-                    <th style="padding: 0 0.8cqw; font-weight: normal; text-align: left;"><span style="display: inline-flex; align-items: center; gap: 0.5cqw; white-space: nowrap;">{@render swatch(j)}{labelOf(row.label)}</span></th>
+                    <th style="padding: 0 0.8cqw; font-weight: normal; text-align: left;"
+                      ><button
+                        type="button"
+                        title="膜電位の線を出し入れする"
+                        onclick={() => toggle(row.label)}
+                        style="display: inline-flex; align-items: center; gap: 0.5cqw; white-space: nowrap; padding: 0; border: none; background: none; font: inherit; color: inherit; cursor: pointer; opacity: {hidden.includes(row.label) ? 0.35 : 1};"
+                        >{@render swatch(j)}{labelOf(row.label)}</button
+                      ></th
+                    >
                     <td style="padding: 0 0.8cqw;">{row.stuck.toFixed(0)}</td>
                     <td style="padding: 0 0.8cqw;">{row.gamma === null ? '—' : row.gamma.toFixed(2)}</td>
                     <td style="padding: 0 0.8cqw;">{row.count}</td>
