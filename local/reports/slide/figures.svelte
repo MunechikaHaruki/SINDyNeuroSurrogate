@@ -15,12 +15,12 @@
 
   /** スライドごとの図の並び（左から）。 */
   const FIGURES: Record<string, Picture[]> = {
-    response: [{ file: 'traub_experiment.png', caption: 'モルモットCA3 錐体細胞の膜電位（Traub et al. 1991 fig 4B）', height: 21 }],
+    response: [{ file: 'traub_experiment.png', caption: 'モルモットCA3 錐体細胞の膜電位（Traub et al. 1991 fig 4B）', height: 19 }],
     brain: [
       { file: 'embodied_2.png', caption: 'Kuniyoshi et al. 2023', height: 19 },
     ],
-    neuron: [{ file: 'pyramidal.png', caption: 'モルモットの CA3 錐体細胞（NeuroMorpho.Org）', height: 15 }],
-    compartments: [{ file: 'traub_comp.png', caption: '19 区画のモデル（Traub et al. 1991）', height: 9 }],
+    neuron: [{ file: 'pyramidal.png', caption: 'モルモットの CA3 錐体細胞（NeuroMorpho.Org）', height: 11 }],
+    compartments: [{ file: 'traub_comp.png', caption: '19 区画のモデル（Traub et al. 1991）', height: 7 }],
     rate: [],
   };
 
@@ -34,15 +34,15 @@
   /** 段（上から）。label は縦軸の名前、height は描く高さ [px]、domain は縦軸の範囲、ticks は目盛り。 */
   type Row = { label: string; height: number; domain: [number, number]; ticks: number[]; lines: { y: (s: ResponseSample) => number }[] };
   const ROWS: Row[] = [
-    { label: 'V (mV)', height: 115, domain: [-85, 35], ticks: [-60, 0], lines: [{ y: s => s.v }] },
+    { label: 'V (mV)', height: 100, domain: [-85, 35], ticks: [-60, 0], lines: [{ y: s => s.v }] },
     {
       label: 'ゲート',
-      height: 115,
+      height: 100,
       domain: [-0.1, 1.1],
       ticks: [0, 1],
       lines: GATES.map(gate => ({ y: (s: ResponseSample) => s.gates[gate] })),
     },
-    { label: 'χ', height: 85, domain: [-12, 125], ticks: [0, 100], lines: [{ y: s => s.chi }] },
+    { label: 'χ', height: 75, domain: [-12, 125], ticks: [0, 100], lines: [{ y: s => s.chi }] },
   ];
 
   /** Traub の単一区画の全状態（膜電位、ゲート 9 つ、Ca 濃度 χ）を段に分けて並べた図。 */
@@ -127,14 +127,14 @@
         <span style="height: {picture.height}cqw; display: flex; align-items: center;">（図：{picture.file}）</span>
       {/if}
       {#if picture.caption}
-        <figcaption style="font-size: 1.6cqw; text-align: center;">{picture.caption}</figcaption>
+        <figcaption style="font-size: 2.1cqw; text-align: center;">{picture.caption}</figcaption>
       {/if}
     </figure>
   {/each}
   {#if name === 'response'}
     <figure style="margin: 0; display: flex; flex-direction: column; align-items: center; gap: 0.6cqw;">
       <div style="width: 34cqw;" {@attach traubResponse}></div>
-      <figcaption style="font-size: 1.6cqw; text-align: center;">左のニューロンのシミュレーション</figcaption>
+      <figcaption style="font-size: 2.1cqw; text-align: center;">左のニューロンのシミュレーション</figcaption>
     </figure>
   {/if}
   {#if name === 'rate'}

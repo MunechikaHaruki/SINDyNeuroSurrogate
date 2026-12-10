@@ -3,7 +3,7 @@
 #import "@preview/fletcher:0.5.8" as fletcher: diagram, edge, node
 #import "../parts/style.typ": style
 #show: style
-#set text(size: 16pt)
+#set text(size: 28pt)
 
 #let red = rgb("#d62728")
 #let blue = rgb("#3333b3")
@@ -11,10 +11,10 @@
 
 #let block(pos, body, name, ..args) = node(
   pos,
-  body,
+  pad(y: 5pt, body),
   name: name,
   stroke: 1pt,
-  inset: 8pt,
+  inset: 7pt,
   shape: rect,
   ..args,
 )
@@ -28,47 +28,47 @@
 )
 
 #align(center, stack(
-  spacing: 4mm,
+  spacing: 8mm,
   diagram(
-    spacing: (10mm, 8mm),
+    spacing: (6mm, 8mm),
     edge-stroke: 1pt,
     node((0, 0), text(fill: blue, $z(t)$), name: <zin>),
     node((0, 2.6), $V(t)$, name: <vin>),
     node(
       (0, 4),
-      [$x(t)$ \ #text(size: 12pt)[残りの状態 \ $m, a, b, dots$]],
+      [$x(t)$ \ #text(size: 24pt)[残りの状態 \ $m, a, b, dots$]],
       name: <xin>,
     ),
 
     // 補正（学習する）
     block(
       (3, -1),
-      [補正 \ #text(size: 13pt)[$sum_k xi_k thin theta_k (V, z)$]],
+      [補正 \ #text(size: 24pt)[$sum_k xi_k thin theta_k (V, z)$]],
       <cor>,
       stroke: 1pt + red,
     ),
     // Galerkin 射影：戻して、元の式で動かして、圧縮し直す
-    node((3, 0.3), text(size: 12pt)[Galerkin 射影]),
+    node((3, 0.3), text(size: 24pt)[Galerkin 射影]),
     block(
       (2, 1),
-      [復元（PCA） \ #text(size: 12pt)[$z -> #hnc$]],
+      [復元（PCA） \ #text(size: 24pt)[$z -> #hnc$]],
       <dec>,
       stroke: 1pt + red,
       shape: fletcher.shapes.trapezium.with(dir: left, angle: 25deg),
-      height: 14mm,
+      inset: 8pt,
     ),
     block(
       (3, 1),
-      [元のゲートの式 \ #text(size: 12pt)[#hnc $->$ #text(fill: blue, $dot(h), dot(n), dot(c)$)]],
+      [元のゲートの式 \ #text(size: 24pt)[#hnc $->$ #text(fill: blue, $dot(h), dot(n), dot(c)$)]],
       <gate>,
     ),
     block(
       (4, 1),
-      [圧縮（PCA） \ #text(size: 12pt)[#text(fill: blue, $dot(h), dot(n), dot(c)$) $->$ #text(fill: blue, $dot(z)$)]],
+      [圧縮（PCA） \ #text(size: 24pt)[#text(fill: blue, $dot(h), dot(n), dot(c)$) $->$ #text(fill: blue, $dot(z)$)]],
       <enc>,
       stroke: 1pt + red,
       shape: fletcher.shapes.trapezium.with(dir: right, angle: 25deg),
-      height: 14mm,
+      inset: 8pt,
     ),
     node((5, 0), $+$, name: <sum>, shape: circle, stroke: 1pt, inset: 3pt),
 
@@ -84,7 +84,7 @@
     ),
     block(
       (6, 2),
-      [前進 Euler \ #text(size: 12pt)[$Delta t = 0.01 "ms"$]],
+      [前進 Euler \ #text(size: 24pt)[$Delta t = 0.01 "ms"$]],
       <ode>,
       enclose: ((6, 0), (6, 4)),
     ),
@@ -120,6 +120,6 @@
     edge((6, 4), <xout>, "-|>", snap-to: (<ode>, auto)),
   ),
   text(
-    size: 13pt,
+    size: 28pt,
   )[黒：Traub の式のまま　#text(fill: blue)[青：圧縮するゲート $h, n, c$ と、まとめた $z$]　#text(fill: red)[赤：学習するモデル]],
 ))

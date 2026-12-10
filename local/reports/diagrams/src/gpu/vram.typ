@@ -3,7 +3,7 @@
 #import "@preview/fletcher:0.5.8" as fletcher: diagram, edge, node
 #import "../parts/style.typ": style
 #show: style
-#set text(size: 16pt)
+#set text(size: 24pt)
 
 #let red = rgb("#d62728")
 

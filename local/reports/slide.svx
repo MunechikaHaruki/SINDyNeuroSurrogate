@@ -137,7 +137,7 @@ Traubモデルに対して代理モデルを構築。
 ## 代理モデルの構成
 
 
-<div style="width: 90%; margin: 0 auto;">
+<div style="width: 95%; margin: 0 auto;">
 
 <Diagram name="pipeline/step-hnc" />
 
@@ -168,7 +168,7 @@ $\dot x = \alpha_x(V)(1 - x) - \beta_x(V)x (x=h,n,c)$ の右辺の項の線形�
 
 <Diagram name="metric/gamma" />
 
-<p style="font-size: 0.8em; text-align: center;">一致率 Γ（Kistler et al. 1997）</p>
+<p style="font-size: 0.9em; text-align: center;">一致率 Γ（Kistler et al. 1997）</p>
 
 <p style="text-align: center; margin: 2cqw 0 1cqw;">$\Gamma \approx \dfrac{\text{窓に入った発火の数} - \text{偶然でも入る数}}{\text{発火の数}}$</p>
 
@@ -188,12 +188,12 @@ $\dot x = \alpha_x(V)(1 - x) - \beta_x(V)x (x=h,n,c)$ の右辺の項の線形�
 
 <Results name="space" />
 
-<p style="font-size: 0.8em; text-align: center; white-space: nowrap;">$\textcolor{#3333b3}{h, n, c}$ → PCA の 1 軸 $\textcolor{#3333b3}{z}$<br />学習データを圧縮した際の寄与率：99%</p>
+<p style="font-size: 0.9em; text-align: center; white-space: nowrap;">$\textcolor{#3333b3}{h, n, c}$ → PCA の 1 軸 $\textcolor{#3333b3}{z}$<br />学習データを圧縮した際の寄与率：99%</p>
 
 </div>
 <div>
 
-<p style="font-size: 0.8em; text-align: center; white-space: nowrap;">学習した $dz/dt$ の係数</p>
+<p style="font-size: 0.9em; text-align: center; white-space: nowrap;">学習した $dz/dt$ の係数</p>
 
 <Results name="coef" />
 
@@ -204,7 +204,7 @@ $\dot x = \alpha_x(V)(1 - x) - \beta_x(V)x (x=h,n,c)$ の右辺の項の線形�
 
 ## テスト電流を与えた場合
 
-<div style="position: absolute; top: 2.5cqw; right: 5cqw; width: 30cqw; font-size: 0.6em; text-align: center;">
+<div style="position: absolute; top: 2.5cqw; right: 5cqw; width: 30cqw; font-size: 0.8em; text-align: center;">
 <Cell used={['soma']} replaced={['soma']} />
 <span style="white-space: nowrap;">soma だけを取り出して置き換え</span>
 </div>
@@ -215,7 +215,7 @@ $\dot x = \alpha_x(V)(1 - x) - \beta_x(V)x (x=h,n,c)$ の右辺の項の線形�
 
 ## 定常電流を与えた場合
 
-<div style="position: absolute; top: 2.5cqw; right: 5cqw; width: 30cqw; font-size: 0.6em; text-align: center;">
+<div style="position: absolute; top: 2.5cqw; right: 5cqw; width: 30cqw; font-size: 0.8em; text-align: center;">
 <Cell used={['soma']} replaced={['soma']} />
 <span style="white-space: nowrap;">soma だけを取り出して置き換え</span>
 </div>
@@ -237,7 +237,7 @@ $\dot x = \alpha_x(V)(1 - x) - \beta_x(V)x (x=h,n,c)$ の右辺の項の線形�
 
 ## GPU のメモリ
 
-<div style="position: absolute; top: 2.5cqw; right: 5cqw; width: 30cqw; font-size: 0.6em; text-align: center;">
+<div style="position: absolute; top: 2.5cqw; right: 5cqw; width: 30cqw; font-size: 0.8em; text-align: center;">
 <Cell replaced={['c05', 'c07', 'soma', 'c09', 'c11']} />
 <span style="white-space: nowrap;">19 区画のうち 5 区画を置き換え</span>
 </div>
@@ -265,11 +265,11 @@ $\dot x = \alpha_x(V)(1 - x) - \beta_x(V)x (x=h,n,c)$ の右辺の項の線形�
 <div class="cols" style="grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 2cqw; align-items: center;">
 <div>
 
-<p style="font-size: 0.8em; text-align: center;">Galerkin 射影（学習しない）</p>
+<p style="font-size: 0.9em; text-align: center;">Galerkin 射影（学習しない）</p>
 
 <Diagram name="pipeline/galerkin" />
 
-<p style="font-size: 0.75em; text-align: right;">①〜③ を各 $(V, \textcolor{#3333b3}{z})$ で計算して色にしたのが右上 →<br />色：$d\textcolor{#3333b3}{z}/dt$、破線：$d\textcolor{#3333b3}{z}/dt = 0$</p>
+<p style="font-size: 0.85em; text-align: right;">①〜③ を各 $(V, \textcolor{#3333b3}{z})$ で計算して色にしたのが右上 →<br />色：$d\textcolor{#3333b3}{z}/dt$、破線：$d\textcolor{#3333b3}{z}/dt = 0$</p>
 
 右の上下がほぼ同じ → 射影以上は学んでいない
 
@@ -285,13 +285,13 @@ $\dot x = \alpha_x(V)(1 - x) - \beta_x(V)x (x=h,n,c)$ の右辺の項の線形�
 
 ## UDE：Galerkin 射影に学習する補正を足す
 
-<div style="width: 92%; margin: 0 auto;">
+<div style="width: 100%; margin: 0 auto;">
 
 <Diagram name="pipeline/step-ude" />
 
 </div>
 
-<p style="font-size: 0.8em;">係数 $\xi_k$：7 区画の細胞で置き換えて走らせた膜電位 $V(t)$ が元のモデルに重なるように、シミュレーションを通して微分し勾配法で決める（前回は各点の $d\textcolor{#3333b3}{z}/dt$ に最小二乗）</p>
+<p style="font-size: 0.9em;">係数 $\xi_k$：7 区画の細胞で置き換えて走らせた膜電位 $V(t)$ が元のモデルに重なるように、シミュレーションを通して微分し勾配法で決める（前回は各点の $d\textcolor{#3333b3}{z}/dt$ に最小二乗）</p>
 
 ---
 

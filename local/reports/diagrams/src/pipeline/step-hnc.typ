@@ -3,7 +3,7 @@
 #import "@preview/fletcher:0.5.8" as fletcher: diagram, edge, node
 #import "../parts/style.typ": style
 #show: style
-#set text(size: 16pt)
+#set text(size: 28pt)
 
 #let red = rgb("#d62728")
 #let blue = rgb("#3333b3")
@@ -12,10 +12,10 @@
 
 #let block(pos, body, name, ..args) = node(
   pos,
-  body,
+  pad(y: 5pt, body),
   name: name,
   stroke: 1pt,
-  inset: 8pt,
+  inset: 7pt,
   shape: rect,
   ..args,
 )
@@ -29,19 +29,19 @@
 )
 
 #align(center, stack(
-  spacing: 4mm,
+  spacing: 8mm,
   diagram(
-  spacing: (10mm, 8mm),
+  spacing: (6mm, 4mm),
   edge-stroke: 1pt,
   node((0, 0), text(fill: blue, $z(t)$), name: <zin>),
   node((0, 2), $V(t)$, name: <vin>),
   node(
     (0, 4),
-    [$x(t)$ \ #text(size: 12pt)[残りの状態 \ $m, a, b, dots$]],
+    [$x(t)$ \ #text(size: 24pt)[残りの状態 \ $m, a, b, dots$]],
     name: <xin>,
   ),
 
-  node((5, 0.8), text(fill: red, size: 13pt)[ODE そのものを学習（SINDy）]),
+  node((5, 0.95), text(fill: red, size: 24pt)[ODE そのものを学習（SINDy）]),
   block(
     (5, 0),
     $display((d z) / (d t) = sum_k xi_k thin theta_k (V, z))$,
@@ -50,17 +50,17 @@
   ),
   block(
     (3, 3),
-    [復元（PCA） \ #text(size: 12pt)[$z -> #hnc$]],
+    [復元（PCA） \ #text(size: 24pt)[$z -> #hnc$]],
     <dec>,
     stroke: 1pt + red,
     shape: fletcher.shapes.trapezium.with(dir: left, angle: 25deg),
-    height: 14mm,
+    inset: 8pt,
   ),
   block((5, 2), $display(C (d V) / (d t) = -I_"ion" (V, #hnc, x) + I_"inj")$, <dv>),
   block((5, 4), $display((d x) / (d t) = alpha_x (V)(1 - x) - beta_x (V) x)$, <dx>),
   block(
     (7, 2),
-    [前進 Euler \ #text(size: 12pt)[$Delta t = 0.01 "ms"$]],
+    [前進 Euler \ #text(size: 24pt)[$Delta t = 0.01 "ms"$]],
     <ode>,
     enclose: ((7, 0), (7, 4)),
   ),
@@ -73,7 +73,7 @@
   edge((1, 0), (1, 3), <dec>, "-|>"),
   edge(<vin>, <dv>, "-|>", crossing: true, crossing-thickness: 16),
   dot((4, 2)),
-  edge((4, 2), (4, 0.3), (4.6, 0.3), "-|>"),
+  edge((4, 2), (4, 0.3), (5, 0.3), "-|>", snap-to: (none, <dz>)),
   edge(
     <dec>,
     (5, 3),
@@ -92,5 +92,5 @@
   edge((7, 2), <vout>, "-|>", snap-to: (<ode>, auto)),
   edge((7, 4), <xout>, "-|>", snap-to: (<ode>, auto)),
   ),
-  text(size: 13pt)[黒：Traub の式のまま　#text(fill: blue)[青：圧縮するゲート $h, n, c$ と、まとめた $z$]　#text(fill: red)[赤：学習するモデル]],
+  text(size: 28pt)[黒：Traub の式のまま　#text(fill: blue)[青：圧縮するゲート $h, n, c$ と、まとめた $z$]　#text(fill: red)[赤：学習するモデル]],
 ))

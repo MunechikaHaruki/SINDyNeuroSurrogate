@@ -314,7 +314,7 @@
     <p>（図を読めない：{bench}）</p>
   {:else if bench}
     {@const r = bench}
-    <div style="display: flex; gap: 2cqw; justify-content: center; font-size: 1.6cqw;">
+    <div style="display: flex; gap: 2cqw; justify-content: center; font-size: 2.1cqw;">
       {#each [STATE, KERNEL] as part, i (part)}
         <span style="display: inline-flex; align-items: center; gap: 0.5cqw;"
           ><svg width="14" height="14" viewBox="0 0 14 14"><rect width="14" height="14" fill={SERIES[i]} /></svg>{part}</span
@@ -330,7 +330,7 @@
     <p>（図を読めない：{inputs}）</p>
   {:else if inputs}
     {@const labels = ['元のモデル', ...inputs[0].columns.map(c => c.model)]}
-    <div style="display: flex; gap: 2cqw; justify-content: center; font-size: 1.6cqw;">
+    <div style="display: flex; gap: 2cqw; justify-content: center; font-size: 2.1cqw;">
       {#each labels as label, i (label)}
         <span style="display: inline-flex; align-items: center; gap: 0.5cqw;">
           <svg width="28" height="10" viewBox="0 0 28 10"><line x1="0" y1="5" x2="28" y2="5" stroke={SERIES[i % SERIES.length]} stroke-width="3" stroke-dasharray={i > 0 ? '6 4' : undefined} /></svg>
@@ -343,7 +343,7 @@
       {@const s = inputs[1]}
       {@const k = r.input.values.indexOf(SHOWN_CURRENT)}
       <!-- 左は切り替えの立ち上がり、右は定常電流の続く発火。左右とも同じ幅で描き、同じ縮尺にする -->
-      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 3cqw; font-size: 1.6cqw; text-align: center; align-items: start;">
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 3cqw; font-size: 2.1cqw; text-align: center; align-items: start;">
         <div>
           <div {@attach fitted(size => currentChart(size, s, 0, SWITCH_WINDOW), 360, 65)}></div>
           <div {@attach fitted(size => voltageChart(size, s, 0, labels, SWITCH_WINDOW), 360, 165)}></div>
@@ -362,7 +362,7 @@
         { r: inputs[0], k: inputs[0].input.values.indexOf(KISTLER_SIGMA), window: KISTLER_WINDOW, title: 'Kistler et al. 1997', formula: KISTLER_FORMULA },
         { r: inputs[1], k: 0, window: undefined, title: 'cf. Kepler et al. 1992 fig 8', formula: QUASI_FORMULA },
       ]}
-      <div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2cqw; font-size: 1.6cqw; text-align: center; align-items: start;">
+      <div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2cqw; font-size: 2.1cqw; text-align: center; align-items: start;">
         {#each shown as c (c.title)}
           <div>
             <div {@attach fitted(size => currentChart(size, c.r, c.k, c.window), 360, 60)}></div>
@@ -373,11 +373,11 @@
       </div>
     {:else if name === 'closure'}
       <!-- 形ごとに電流の平均が違うので、電流の図は置かず、形の名前に添える -->
-      <div style="display: grid; grid-template-columns: 1fr 1fr; column-gap: 3cqw; row-gap: 1cqw; font-size: 1.3cqw; text-align: center; align-items: start;">
+      <div style="display: grid; grid-template-columns: 1fr 1fr; column-gap: 3cqw; row-gap: 1cqw; font-size: 2cqw; text-align: center; align-items: start;">
         {#each CLOSURE_SHAPES as shape, i (shape.input)}
           {@const r = inputs[i]}
           <div>
-            <div {@attach fitted(size => voltageChart(size, r, 0, labels, KISTLER_WINDOW), 360, 100)}></div>
+            <div {@attach fitted(size => voltageChart(size, r, 0, labels, KISTLER_WINDOW), 360, 85)}></div>
             {shape.title}<br />{gammaText(r, 0)}
           </div>
         {/each}
@@ -385,17 +385,17 @@
     {:else}
       {@const first = inputs[0]}
       <!-- どの形にも同じ電流を入れるので、電流はほかのページの区画の図と同じ右上に 1 本だけ置く -->
-      <div style="position: absolute; top: 1.5cqw; right: 5cqw; width: 30cqw; font-size: 1.1cqw; text-align: center;">
+      <div style="position: absolute; top: 1.5cqw; right: 5cqw; width: 30cqw; font-size: 1.8cqw; text-align: center;">
         <div {@attach fitted(size => currentChart(size, first, 0, KISTLER_WINDOW), 360, 60)}></div>
         <span style="white-space: nowrap;">どの形にも入れる電流（Kistler σ = 20）</span>
       </div>
-      <div style="display: grid; grid-template-columns: 1fr 1fr; column-gap: 3cqw; row-gap: 1.5cqw; font-size: 1.4cqw; text-align: center; align-items: start;">
+      <div style="display: grid; grid-template-columns: 1fr 1fr; column-gap: 3cqw; row-gap: 1.5cqw; font-size: 2cqw; text-align: center; align-items: start;">
         {#each SHAPES as shape, i (shape.input)}
           {@const r = inputs[i]}
           <div>
-            <div {@attach fitted(size => voltageChart(size, r, 0, labels, KISTLER_WINDOW), 360, 110)}></div>
-            <div style="width: 20cqw; margin: 0.3cqw auto 0;"><Cell used={shape.used} replaced={shape.replaced} /></div>
-            {shape.title}（{gammaText(r, 0)}）
+            <div {@attach fitted(size => voltageChart(size, r, 0, labels, KISTLER_WINDOW), 360, 80)}></div>
+            <div style="width: 16cqw; margin: 0.3cqw auto 0;"><Cell used={shape.used} replaced={shape.replaced} /></div>
+            {shape.title}<br />{gammaText(r, 0)}
           </div>
         {/each}
       </div>
@@ -416,7 +416,7 @@
     )}
     {@const paint = coefficientColor(Math.max(grid.limit, 1e-12))}
     {#each grid.tables as table (table.target)}
-      <table style="font-size: 1.7cqw; border-collapse: collapse; margin: 0 auto;">
+      <table style="font-size: 2.1cqw; border-collapse: collapse; margin: 0 auto;">
         <thead>
           <tr>
             <th style="padding-right: 1cqw; font-weight: normal;">{@html math('x')}</th>
@@ -434,7 +434,7 @@
           {/each}
         </tbody>
       </table>
-      <div style="font-size: 1.5cqw; margin: 0.8cqw 0 0;">{@html math(equationTex(table), true)}</div>
+      <div style="font-size: 2cqw; margin: 0.8cqw 0 0;">{@html math(equationTex(table), true)}</div>
     {/each}
   {:else if name === 'space'}
     <Space3d space={simpleSpace(r.space)} labels={r.gates.map(g => g.toLowerCase())} box="h-[30cqw]" ends small="text-[1.1cqw]" large="text-[1.3cqw]" />
@@ -444,7 +444,7 @@
       <div
         style="display: grid; grid-template-columns: {stacked ? '250fr 45fr' : '250fr 250fr 45fr'}; gap: {stacked
           ? '0.5cqw 1.5cqw'
-          : '1.5cqw'}; width: 100%; margin: 0 auto; font-size: 1.9cqw; text-align: center; align-items: start;"
+          : '1.5cqw'}; width: 100%; margin: 0 auto; font-size: 2.1cqw; text-align: center; align-items: start;"
       >
         {#snippet learned()}<div><div {@attach fitted(size => fieldPanel(size, field.V, entry, 'learned'), 250, 190)}></div>SINDy による {@html math('dz/dt')}</div>{/snippet}
         {#snippet projected()}<div><div {@attach fitted(size => fieldPanel(size, field.V, entry, 'original'), 250, 190)}></div>Galerkin 射影</div>{/snippet}

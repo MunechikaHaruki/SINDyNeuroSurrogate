@@ -4,7 +4,7 @@
 #import "../parts/style.typ": style
 #import "../parts/signals.typ": *
 #show: style
-#set text(size: 16pt)
+#set text(size: 24pt)
 
 #let red = rgb("#d62728")
 #let hnc = text(fill: blue, $h, n, c$)
@@ -42,9 +42,9 @@
 )
 
 // 上段の見出し。列の幅を広げないように図の外に置く
-#align(center, text(size: 12pt)[
+#align(center, text(size: 19pt)[
   教師データ：元のモデルに学習電流を入れた軌道 \
-  #text(size: 11pt)[学習電流：9000 ms、20 ms ごとに振幅を ${-5, 1.3, 6.3, 20}$ μA/cm² から選ぶステップ電流]
+  #text(size: 18pt)[学習電流：9000 ms、20 ms ごとに振幅を ${-5, 1.3, 6.3, 20}$ μA/cm² から選ぶステップ電流]
 ])
 #v(-2mm)
 #diagram(
@@ -56,7 +56,7 @@
   // 下段：まとめて、式を同定する
   block(
     (0, 1),
-    [PCA \ #text(size: 12pt)[#hnc $->$ #text(fill: blue, $z$)]],
+    [PCA \ #text(size: 19pt)[#hnc $->$ #text(fill: blue, $z$)]],
     <pca>,
     stroke: 1pt + red,
     shape: fletcher.shapes.trapezium.with(dir: right, angle: 20deg),
@@ -72,7 +72,7 @@
   ),
   block(
     (2, 1),
-    [SINDy \ #text(size: 13pt)[$display((d z) / (d t) = sum_k xi_k thin theta_k (V, z))$]],
+    [SINDy \ #text(size: 20pt)[$display((d z) / (d t) = sum_k xi_k thin theta_k (V, z))$]],
     <sindy>,
     stroke: 1pt + red,
   ),
@@ -82,10 +82,10 @@
       spacing: 2mm,
       text(
         fill: red,
-        size: 13pt,
+        size: 20pt,
       )[教師データの $d z \/ d t$ に合うように、\ 係数 $xi_k$ を最小二乗で決める],
       text(
-        size: 13pt,
+        size: 20pt,
       )[$theta_k in {alpha_x (V), thin alpha_x (V) z, thin beta_x (V), thin beta_x (V) z mid(|) x in {#hnc}}$],
     ),
   ),
