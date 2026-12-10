@@ -42,9 +42,9 @@
 )
 
 // 上段の見出し。列の幅を広げないように図の外に置く
-#align(center, text(size: 19pt)[
-  教師データ：元のモデルに学習電流を入れた軌道 \
-  #text(size: 18pt)[学習電流：9000 ms、20 ms ごとに振幅を ${-5, 1.3, 6.3, 20}$ μA/cm² から選ぶステップ電流]
+#align(center, text(size: 24pt)[
+  教師データ：Traub モデルに学習電流を入れた軌道 \
+  #text(size: 20pt)[学習電流：9000 ms 間の幅 20 ms のステップ電流の組み合わせ]
 ])
 #v(-2mm)
 #diagram(
@@ -76,18 +76,12 @@
     <sindy>,
     stroke: 1pt + red,
   ),
+  // SINDy の候補の項：元のゲートの式に出てくる項をそのまま使う
   node(
-    (2, 1.72),
-    stack(
-      spacing: 2mm,
-      text(
-        fill: red,
-        size: 20pt,
-      )[教師データの $d z \/ d t$ に合うように、\ 係数 $xi_k$ を最小二乗で決める],
-      text(
-        size: 20pt,
-      )[$theta_k in {alpha_x (V), thin alpha_x (V) z, thin beta_x (V), thin beta_x (V) z mid(|) x in {#hnc}}$],
-    ),
+    (2, 1.6),
+    text(
+      size: 20pt,
+    )[$theta_k in {alpha_x (V), thin alpha_x (V) z, thin beta_x (V), thin beta_x (V) z mid(|) x in {#hnc}}$],
   ),
   // ゲートは左下の PCA へ、膜電位は右下の SINDy へ
   edge(<gates>, (0.55, 0.55), (0, 0.55), <pca>, "-|>"),
