@@ -20,7 +20,9 @@ export function relay(): (body: TalkRequest) => TalkReply {
       commands = [];
       return { slide, age: 0, version: deck?.version ?? null, deck: null, commands: taken };
     }
-    if (body.command === 'next' || body.command === 'prev') commands = [...commands, body.command].slice(-QUEUE);
+    const command = body.command;
+    if (command === 'next' || command === 'prev' || (Number.isInteger(command) && (command as number) >= 0))
+      commands = [...commands, command as TalkCommand].slice(-QUEUE);
     const version = deck?.version ?? null;
     return {
       slide,

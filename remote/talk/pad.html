@@ -1,8 +1,10 @@
 <!doctype html>
 <!--
   iPad の発表者の画面。Mac で発表（F）している間、今のスライドの原稿を大きく出し、読み上げている文に色を付ける。下のボタンで Mac のスライドをめくる。
-  中継は計算する機械の API の口 talk（./talk.ts）。0.7 秒ごとに読み直す。全部の原稿は一度受け取って手元に持ち、中継か Mac から 3 秒届かなければ、
-  手元の原稿をボタンで iPad の中だけめくる（Mac は Mac のキーでめくる）。届くようになったら Mac の位置に戻る。字の大きさは A− A+ で変え、この iPad に覚えておく。
+  上のシークバーはスライドを話す予定の長さの比で並べ、今のスライドを濃く、経過時間が予定のどこに当たるかを赤い線で示す。押せばそのスライドへ飛ぶ。
+  目標の時間（押して分で直す。この iPad に覚えておく）に合わせて予定の長さを伸び縮みさせ、予定より遅れているか早いかと、今のスライドにかけた時間を出す。
+  中継は計算する機械の API の口 talk（./talk.ts）。0.7 秒ごとに読み直す。全部の原稿と予定の長さは一度受け取って手元に持ち、中継か Mac から 3 秒届かなければ、
+  手元の原稿をボタンとシークバーで iPad の中だけめくる（Mac は Mac のキーでめくる）。届くようになったら Mac の位置に戻る。字の大きさは A− A+ で変える。
 -->
 <html lang="ja">
   <head>
@@ -15,6 +17,7 @@
         --subtle: #6e7781;
         --line: #d0d7de;
         --mark: #fff1b8;
+        --late: #cf222e;
         --size: 26px;
       }
       * {
@@ -39,8 +42,7 @@
         display: flex;
         align-items: baseline;
         gap: 16px;
-        padding: 14px 20px 10px;
-        border-bottom: 1px solid var(--line);
+        padding: 12px 20px 8px;
       }
       #where {
         font-variant-numeric: tabular-nums;
@@ -56,13 +58,69 @@
         text-overflow: ellipsis;
         white-space: nowrap;
       }
-      #clock {
-        font-variant-numeric: tabular-nums;
-        font-size: 24px;
-      }
       #state {
         font-size: 15px;
         color: var(--subtle);
+      }
+      #clock {
+        font-variant-numeric: tabular-nums;
+        font-size: 24px;
+        white-space: nowrap;
+      }
+      #target {
+        font: inherit;
+        color: var(--subtle);
+        background: none;
+        border: none;
+        border-bottom: 1px dashed var(--line);
+        padding: 0;
+      }
+      #target-edit {
+        width: 4.5em;
+        font: inherit;
+        font-size: 22px;
+      }
+      .seek {
+        position: relative;
+        margin: 0 20px;
+        height: 30px;
+        display: flex;
+        gap: 2px;
+      }
+      .seek button {
+        flex: 1 1 0;
+        min-width: 6px;
+        padding: 0;
+        border: none;
+        border-radius: 2px;
+        background: var(--line);
+      }
+      .seek button.done {
+        background: #8c959f;
+      }
+      .seek button.now {
+        background: var(--ink);
+      }
+      #due {
+        position: absolute;
+        top: -4px;
+        bottom: -4px;
+        width: 3px;
+        margin-left: -1px;
+        background: var(--late);
+        pointer-events: none;
+      }
+      #pace {
+        display: flex;
+        gap: 24px;
+        padding: 8px 20px 10px;
+        border-bottom: 1px solid var(--line);
+        font-size: 18px;
+        color: var(--subtle);
+        font-variant-numeric: tabular-nums;
+      }
+      #pace .late {
+        color: var(--late);
       }
       main {
         flex: 1;
@@ -99,14 +157,14 @@
         display: flex;
         gap: 12px;
       }
-      button {
+      footer button {
         font: inherit;
         color: var(--ink);
         background: #f6f8fa;
         border: 1px solid var(--line);
         border-radius: 8px;
       }
-      button:active {
+      footer button:active {
         background: #e6e9ed;
       }
       .size {
@@ -125,8 +183,10 @@
       <span id="where">— / —</span>
       <span id="title">Mac で発表（F）を始めると、ここに原稿が出る</span>
       <span id="state"></span>
-      <span id="clock">0:00</span>
+      <span id="clock"><span id="elapsed">0:00</span> / <button type="button" id="target" title="目標の時間を分で直す">—</button></span>
     </header>
+    <div class="seek" id="seek"><span id="due" hidden></span></div>
+    <div id="pace"><span id="ahead"></span><span id="here"></span></div>
     <main id="lines"></main>
     <footer>
       <div id="next"></div>
@@ -138,21 +198,26 @@
       </div>
     </footer>
     <script>
-      /** 読み直す間隔 [ms]、Mac から届いていないとみなす長さ [ms]、中継を待つ長さ [ms]。 */
+      /** 読み直す間隔 [ms]、Mac から届いていないとみなす長さ [ms]、中継を待つ長さ [ms]、遅れを赤くする長さ [s]。 */
       const EVERY = 700;
       const STALE = 3000;
       const WAIT = 2000;
+      const LATE = 30;
       const $ = id => document.getElementById(id);
-      /** 手元に持つ原稿（中継が落ちても消さない）。 */
+      /** 手元に持つ原稿と予定の長さ（中継が落ちても消さない）。 */
       let deck = null;
       /** Mac から最後に届いた位置と、それを受けた時刻。 */
       let synced = null;
       let heard = 0;
-      /** 今見せている位置。Mac とつながっている間は Mac に合わせ、届かない間は iPad のボタンで動かす。 */
+      /** 今見せている位置と、そのスライドになった時刻。Mac とつながっている間は Mac に合わせ、届かない間は iPad のボタンで動かす。 */
       let at = 0;
       let line = null;
+      let since = Date.now();
       let size = Number(localStorage.getItem('talk-size')) || 26;
+      /** 目標の時間 [分]。無ければ予定の合計を分に切り上げたもの。 */
+      let target = Number(localStorage.getItem('talk-target')) || null;
       let drawn = '';
+      let barred = '';
 
       function setSize(next) {
         size = Math.min(Math.max(next, 16), 48);
@@ -163,7 +228,7 @@
       /** 口 talk へ送る（この画面と同じ場所の /talk）。待ちすぎない。 */
       async function send(command) {
         const body = { from: 'pad', have: deck ? deck.version : null };
-        if (command) body.command = command;
+        if (command !== undefined) body.command = command;
         const response = await fetch('/talk', {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
@@ -175,10 +240,69 @@
       }
 
       const live = () => synced !== null && Date.now() - heard < STALE;
-      const clock = ms => {
-        const s = Math.max(0, Math.floor(ms / 1000));
-        return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+      const clock = s => {
+        const t = Math.max(0, Math.round(s));
+        return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
       };
+      const total = () => (deck ? deck.seconds.reduce((a, b) => a + b, 0) : 0);
+      /** 目標の時間 [s]。 */
+      const goal = () => (target ? target * 60 : Math.ceil(total() / 60) * 60);
+      /** 目標に合わせた、i 枚目の予定の始まりと長さ [s]。 */
+      function plan(i) {
+        const scale = goal() / (total() || 1);
+        const start = deck.seconds.slice(0, i).reduce((a, b) => a + b, 0) * scale;
+        return { start, length: deck.seconds[i] * scale };
+      }
+
+      /** シークバー。スライドを予定の長さの比で並べ、済んだものを灰色、今のものを黒にする。 */
+      function drawBar() {
+        const key = `${deck.version}/${at}`;
+        if (key === barred) return;
+        const seek = $('seek');
+        seek.querySelectorAll('button').forEach(b => b.remove());
+        deck.seconds.forEach((s, i) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.style.flexGrow = String(Math.max(s, 1));
+          b.className = i < at ? 'done' : i === at ? 'now' : '';
+          b.title = `${i + 1}. ${deck.titles[i]}`;
+          b.addEventListener('click', () => press(i));
+          seek.insertBefore(b, $('due'));
+        });
+        barred = key;
+      }
+
+      /** 時計と、予定との差と、今のスライドにかけた時間。Mac が発表を始めていなければ予定だけ。 */
+      function drawClock() {
+        if (!deck) return;
+        // 目標を直している間は欄に置き換わっているので触らない
+        if ($('target')) $('target').textContent = clock(goal());
+        const { start, length } = plan(at);
+        const spent = (Date.now() - since) / 1000;
+        $('here').textContent = `このスライド ${clock(spent)} / ${clock(length)}`;
+        if (!synced) {
+          $('elapsed').textContent = '0:00';
+          $('ahead').textContent = '発表を始めると、予定との差が出る';
+          $('due').hidden = true;
+          return;
+        }
+        const elapsed = (Date.now() - synced.started) / 1000;
+        $('elapsed').textContent = clock(elapsed);
+        const due = $('due');
+        due.hidden = false;
+        due.style.left = `${Math.min(elapsed / goal(), 1) * 100}%`;
+        const ahead = $('ahead');
+        if (elapsed > start + length) {
+          ahead.textContent = `予定より ${clock(elapsed - start - length)} 遅れ`;
+          ahead.className = elapsed - start - length > LATE ? 'late' : '';
+        } else if (elapsed < start) {
+          ahead.textContent = `予定より ${clock(start - elapsed)} 早い`;
+          ahead.className = '';
+        } else {
+          ahead.textContent = '予定どおり';
+          ahead.className = '';
+        }
+      }
 
       /** 今の位置を描く。めくったら上へ戻し、読んでいる文が変わったらそこへ寄せる。 */
       function draw() {
@@ -188,6 +312,7 @@
         at = Math.min(Math.max(at, 0), count - 1);
         const lines = deck.lines[at] ?? [];
         const key = `${deck.version}/${at}`;
+        if (`/${at}` !== drawn.slice(drawn.lastIndexOf('/'))) since = Date.now();
         $('where').textContent = `${at + 1} / ${count}`;
         $('title').textContent = deck.titles[at] || '（見出しなし）';
         $('next').textContent = at + 1 < count ? `次：${deck.titles[at + 1] || '（見出しなし）'}` : '最後のスライド';
@@ -207,14 +332,15 @@
           }
           box.scrollTop = 0;
         }
-        const ps = box.querySelectorAll('p');
         const lit = live() ? line : null;
-        ps.forEach((p, i) => {
+        box.querySelectorAll('p').forEach((p, i) => {
           const now = i === lit;
           if (now && !p.classList.contains('now') && key === drawn) p.scrollIntoView({ block: 'center', behavior: 'smooth' });
           p.classList.toggle('now', now);
         });
         drawn = key;
+        drawBar();
+        drawClock();
       }
 
       /** 中継に問い合わせ、原稿が新しければ受け取り、Mac とつながっていれば Mac の位置に合わせる。 */
@@ -234,22 +360,47 @@
         draw();
       }
 
-      /** ボタン。Mac とつながっていれば Mac をめくり、届かなければ iPad の中だけでめくる。 */
+      /** ボタンとシークバー。Mac とつながっていれば Mac をめくり、届かなければ iPad の中だけでめくる。command は next・prev か、飛ぶ先の番号。 */
       function press(command) {
         if (live()) return void tick(command);
-        at += command === 'next' ? 1 : -1;
+        at = command === 'next' ? at + 1 : command === 'prev' ? at - 1 : command;
         line = null;
         draw();
       }
+
+      /** 目標の時間を分で直す。空にすれば予定の合計に戻す。 */
+      $('target').addEventListener('click', () => {
+        const button = $('target');
+        const input = document.createElement('input');
+        input.id = 'target-edit';
+        input.type = 'number';
+        input.inputMode = 'decimal';
+        input.min = '1';
+        input.step = '0.5';
+        input.value = String(goal() / 60);
+        let closed = false;
+        const done = () => {
+          if (closed) return;
+          closed = true;
+          const minutes = Number(input.value);
+          target = minutes > 0 ? minutes : null;
+          if (target) localStorage.setItem('talk-target', String(target));
+          else localStorage.removeItem('talk-target');
+          input.replaceWith(button);
+          drawClock();
+        };
+        input.addEventListener('change', done);
+        input.addEventListener('blur', done);
+        button.replaceWith(input);
+        input.focus();
+      });
 
       setSize(size);
       for (const button of document.querySelectorAll('[data-size]'))
         button.addEventListener('click', () => setSize(size + Number(button.dataset.size)));
       for (const button of document.querySelectorAll('[data-command]'))
         button.addEventListener('click', () => press(button.dataset.command));
-      setInterval(() => {
-        if (synced) $('clock').textContent = clock(Date.now() - synced.started);
-      }, 500);
+      setInterval(drawClock, 500);
       let busy = false;
       setInterval(async () => {
         if (busy) return;

@@ -4,7 +4,7 @@
   1 枚目が # の題で始まれば表紙（中央寄せ）にする。本文のスライドは ## を左上の見出しにし、右下に番号を置く（表紙には置かない）。飾りは置かない。<div class="cols"> で 2 段組み、<strong> は beamer の alert の赤。
   F で全画面の発表になり、← → でめくる。URL の #<名前>/<番号>（1 始まり）で何枚目かを指す。PDF は reports/slide/export.ts がスライドを 1 枚ずつ撮って綴じる。
   原稿は、スライドごとに <aside> の中に書く（前後に空行）。スライドには出さず、すぐ下の欄（./script.svelte）に並べ、置いた画面に口があればそこで直せて、手を止めると svx に書き戻す（../app/scripts.svelte.ts）。欄のボタンはその 1 枚だけを、全画面にせずに読む。
-  発表している間は、今の位置を計算する機械の API の口 talk へ送り続け（全部の原稿は変わったときだけ）、iPad の発表者の画面（remote/talk/pad.html）で押された「次へ・前へ」でめくる。iPad は原稿を手元に持つので、途中で中継が落ちても原稿は消えない。
+  発表している間は、今の位置を計算する機械の API の口 talk へ送り続け（全部の原稿は変わったときだけ）、iPad の発表者の画面（remote/talk/pad.html）で押された「次へ・前へ」とシークバーで選んだスライドへめくる。iPad は原稿と話す予定の長さを手元に持つので、途中で中継が落ちても原稿は消えない。
   V で全画面にして、frontmatter の voice の声（VOICEVOX。../app/voice.ts、設定の欄は ./voice.svelte）が今のスライドから原稿を読み、字幕を出し、読み終えたらめくる。読んでいる間は ← → が 1 文ずつ前後へ移り（スライドもまたぐ）、空白で一時停止と再開（止めた文の頭から）、PageUp・PageDown がめくる。E か字幕のクリックで止めて今の文を字幕の場所で直し、Enter で書き戻してその文から読み直す（Shift+Enter は改行、Tab は直さずに戻る）。
   区切りの前には空行を置く（--- の直前が文の行だと、Markdown は見出しにしてしまう）。
 -->
@@ -29,6 +29,8 @@
   const MEASURE_AFTER = 400;
   /** 発表している間に、今のスライドを iPad へ送り、押されたものを受け取る間隔 [ms]。 */
   const TALK_EVERY = 700;
+  /** 読み上げで長さを測れないときの、原稿 1 字あたりの話す長さの見積もり [s]（今の声と速さで測った値に合わせた）。 */
+  const SECONDS_PER_CHAR = 0.14;
 
   /** name は report の名前（URL の # の頭）、voice は原稿を読み上げる声（無ければ読み上げない）、children は svx の本文。 */
   let { name, voice, children }: { name: string; voice?: Voice; children: Snippet } = $props();
@@ -352,11 +354,21 @@
     for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193);
     return (h >>> 0).toString(16);
   }
-  /** iPad へ渡す、全部のスライドの見出しと原稿の文。 */
+  /** iPad へ渡す、全部のスライドの見出しと原稿の文と、話す予定の長さ（測った読む長さ、無ければ字数からの見積もりに、めくる間を足したもの。原稿が無ければ SILENT）。 */
   function talkDeck(): TalkDeck {
     const titles = slides.map((_, at) => titleOf(at));
     const lines = slides.map((_, at) => linesOf(at).map(s => s.text));
-    return { version: mark(JSON.stringify([titles, lines])), titles, lines };
+    const planned = lines.map((texts, at) => {
+      if (texts.length === 0) return SILENT / 1000;
+      const spoken = seconds[at] || texts.join('').length * SECONDS_PER_CHAR;
+      return Math.round(spoken + (at > 0 ? (reader?.flip ?? 0) : 0));
+    });
+    return { version: mark(JSON.stringify([titles, lines, planned])), titles, lines, seconds: planned };
+  }
+  /** at 枚目（0 始まり）へ飛ぶ。読み上げていれば、そこから読み直す。 */
+  function goTo(at: number): void {
+    index = Math.min(Math.max(Math.round(at), 0), count - 1);
+    if (reading) void narrate();
   }
   /** 発表している間、今の位置を送り続け、iPad で押された「次へ・前へ」でめくる。原稿は、中継の持つ印が違うときだけ添える。届かなくても発表は止めない。 */
   $effect(() => {
@@ -373,7 +385,11 @@
         const slide: TalkSlide = { at: index, line: reading && now?.at === index ? now.line : null, started };
         const reply = await call('talk', { from: 'deck', slide, version: deck.version, ...(held === deck.version ? {} : { deck }) });
         held = reply.version;
-        for (const command of reply.commands) go(command === 'next' ? 1 : -1);
+        for (const command of reply.commands) {
+          if (command === 'next') go(1);
+          else if (command === 'prev') go(-1);
+          else goTo(command);
+        }
       } catch {
         // iPad の中継に届かなくても、Mac の発表はそのまま続ける
         held = null;
