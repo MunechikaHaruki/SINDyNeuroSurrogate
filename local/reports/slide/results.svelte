@@ -22,8 +22,12 @@
   import Space3d from '../../lib/draw/space3d.svelte';
   import Cell from './cell.svelte';
 
-  /** children は図に添える文（if だけが切り替えの図の下に置く）。 */
-  let { name, children }: { name: 'vram' | 'if' | 'tests' | 'net' | 'coef' | 'space' | 'field'; children?: Snippet } = $props();
+  /** children は図に添える文（if だけが切り替えの図の下に置く）。stacked は field の 2 枚を縦に積む（左に別の図を置くとき）。 */
+  let {
+    name,
+    children,
+    stacked = false,
+  }: { name: 'vram' | 'if' | 'tests' | 'net' | 'coef' | 'space' | 'field'; children?: Snippet; stacked?: boolean } = $props();
 
   /** 図にする実験とモデルと入力。 */
   const EXPERIMENT = 'limits-by-current';
@@ -405,10 +409,23 @@
   {:else if name === 'field' && r.field}
     {@const field = r.field}
     {#each field.latents as entry (entry.latent)}
-      <div style="display: grid; grid-template-columns: 250fr 250fr 45fr; gap: 1.5cqw; width: 100%; margin: 0 auto; font-size: 1.9cqw; text-align: center; align-items: start;">
-        <div><div {@attach fitted(size => fieldPanel(size, field.V, entry, 'learned'), 250, 190)}></div>学習した {@html math('dz/dt')}</div>
-        <div><div {@attach fitted(size => fieldPanel(size, field.V, entry, 'original'), 250, 190)}></div>元の式から出した {@html math('dz/dt')}</div>
-        <div {@attach fitted(size => fieldLegend(size, entry), 45, 190)}></div>
+      <div
+        style="display: grid; grid-template-columns: {stacked ? '250fr 45fr' : '250fr 250fr 45fr'}; gap: {stacked
+          ? '0.5cqw 1.5cqw'
+          : '1.5cqw'}; width: 100%; margin: 0 auto; font-size: 1.9cqw; text-align: center; align-items: start;"
+      >
+        {#snippet learned()}<div><div {@attach fitted(size => fieldPanel(size, field.V, entry, 'learned'), 250, 190)}></div>SINDy による {@html math('dz/dt')}</div>{/snippet}
+        {#snippet projected()}<div><div {@attach fitted(size => fieldPanel(size, field.V, entry, 'original'), 250, 190)}></div>Galerkin 射影</div>{/snippet}
+        {#if stacked}
+          <!-- 縦に積むときは Galerkin 射影を上、SINDy を下に置き、凡例は右に 2 段ぶち抜く -->
+          {@render projected()}
+          <div style="grid-row: span 2;" {@attach fitted(size => fieldLegend(size, entry), 45, 190)}></div>
+          {@render learned()}
+        {:else}
+          {@render learned()}
+          {@render projected()}
+          <div {@attach fitted(size => fieldLegend(size, entry), 45, 190)}></div>
+        {/if}
       </div>
     {/each}
   {/if}

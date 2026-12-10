@@ -258,12 +258,26 @@ $$
 
 ---
 
-## SINDyの学習結果の妥当性
+## SINDy は Galerkin 射影を学んでいた
 
-<Results name="field" />
+<div class="cols" style="grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 2cqw; align-items: center;">
+<div>
 
-右図の(V,z)の値は、zを復号し、ゲートのODEを計算することで得られた速度ベクトル(m',h',c')を再びPCAで圧縮したもの
-(Galerkin射影)
+<p style="font-size: 0.8em; text-align: center;">Galerkin 射影（学習しない）</p>
+
+<Diagram name="pipeline/galerkin" />
+
+<p style="font-size: 0.75em; text-align: right;">①〜③ を各 $(V, \textcolor{#1f6fd1}{z})$ で計算して色にしたのが右上 →<br />色：$d\textcolor{#1f6fd1}{z}/dt$、破線：$d\textcolor{#1f6fd1}{z}/dt = 0$</p>
+
+右の上下がほぼ同じ → 射影以上は学んでいない
+
+</div>
+<div>
+
+<Results name="field" stacked />
+
+</div>
+</div>
 
 ---
 
