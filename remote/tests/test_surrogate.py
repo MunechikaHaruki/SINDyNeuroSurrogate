@@ -5,6 +5,7 @@
 (宣言は読まない)。
 """
 
+import dataclasses
 import io
 import json
 import os
@@ -12,13 +13,14 @@ from functools import cache
 from pathlib import Path
 from typing import Any
 
+import jax
 import jax.numpy as jnp
 import numpy as np
 import pytest
 from sympy.core.function import AppliedUndef
 
 from neurosurrogate.physics.cells import CELLS, NETS, OpCost, column_cell
-from neurosurrogate.physics.kam import absorbed
+from neurosurrogate.physics.kam import KamCompressor, KamRhs, absorbed
 from neurosurrogate.physics.simulate import (
     EvalSeries,
     SimSpec,
@@ -609,3 +611,75 @@ def test_galerkin_is_the_closure_without_its_correction() -> None:
     assert np.allclose(np.asarray(rhs.rhs()(z, v, st, params)), np.asarray(zero))
     run = replace(s, _dc("traub1", value=5.0).run_input(), ["soma"])
     assert np.all(np.isfinite(simulate(run)["vars"].to_numpy()))
+
+
+def test_galerkin_weighted_by_current_projects_like_kam() -> None:
+    """膜電位への効きで重み付けた射影は、Σ D_i ẋ_i / Σ D_i w_i (KAM の式(6) の向き)。"""
+    s = fit_declared("_test_traub_galerkin")
+    compressor, plain = s.parts[0]
+    rhs = dataclasses.replace(plain, projection="current")
+    assert rhs.describe() == {"kind": "galerkin", "projection": "current"}
+    node = s.config.train_node()
+    z, v = jnp.asarray([0.1]), jnp.asarray(-50.0)
+    full = dict(zip(CELLS["Traub"].states, node.init[1:], strict=True))
+    st = {**full, **dict(zip(rhs.gates, compressor.decode(z), strict=True))}
+    p = node.resolved_params
+    derivs, dv = CELLS["Traub"].derivs, CELLS["Traub"].dv
+    assert derivs is not None and dv is not None
+    rates = np.array([float(derivs[g](p, v, st)) for g in rhs.gates])
+    d = np.array(
+        [
+            float(jax.grad(lambda x, g=g: dv(p, 0.0, v, {**st, g: x}))(st[g]))
+            for g in rhs.gates
+        ]
+    )
+    want = d @ rates / (d @ np.asarray(rhs.components)[0])
+    assert np.allclose(np.asarray(rhs.rhs()(z, v, st, p)), [want])
+
+
+def test_kam_closure_starts_from_kam() -> None:
+    """KAM ＋ 補正は、係数 0 なら KAM の dψ/dt そのもの。学習しても有限に解ける。"""
+    s = fit_declared("_test_traub_kam_closure")
+    compressor, rhs = s.parts[0]
+    assert isinstance(compressor, KamCompressor) and isinstance(rhs, Closure)
+    assert rhs.base == "kam" and rhs.components is None
+    assert all(np.isfinite(v) for v in rhs.losses.values())
+    node = s.config.train_node()
+    z, v = jnp.asarray([-60.0]), jnp.asarray(-50.0)
+    full = dict(zip(CELLS["Traub"].states, node.init[1:], strict=True))
+    st = {**full, **dict(zip(rhs.gates, compressor.decode(z), strict=True))}
+    p = node.resolved_params
+    zero = rhs.with_xi(np.zeros_like(rhs.xi)).rhs()(z, v, st, p)
+    kam = KamRhs("Traub", rhs.gates).rhs()(z, v, st, p)
+    assert np.allclose(np.asarray(zero), np.asarray(kam))
+    run = replace(s, _dc("traub1", value=5.0).run_input(), ["soma"])
+    assert np.all(np.isfinite(simulate(run)["vars"].to_numpy()))
+
+
+def test_closure_learning_the_pca_keeps_it_orthonormal() -> None:
+    """PCA の向きも学ぶ閉包は、学んだ向きが単位の長さで、閉包の射影と同じ向きを使う。"""
+    s = fit_declared("_test_traub_closure_learn")
+    compressor, rhs = s.parts[0]
+    w = np.asarray(compressor.components)
+    assert np.allclose(w @ w.T, np.eye(len(w)), atol=1e-5)
+    assert np.allclose(np.asarray(rhs.components), w)
+    assert all(np.isfinite(v) for v in rhs.losses.values())
+    run = replace(s, _dc("traub1", value=5.0).run_input(), ["soma"])
+    assert np.all(np.isfinite(simulate(run)["vars"].to_numpy()))
+
+
+def test_anchored_kam_closure_vanishes_where_psi_equals_v() -> None:
+    """補正に (ψ − V) を掛けた KAM ＋ 補正は、ψ = V で係数によらず KAM と同じ dψ/dt。"""
+    s = fit_declared("_test_traub_kam_anchor")
+    compressor, rhs = s.parts[0]
+    assert rhs.anchor and rhs.describe()["anchor"] is True
+    node = s.config.train_node()
+    p = node.resolved_params
+    full = dict(zip(CELLS["Traub"].states, node.init[1:], strict=True))
+    kam = KamRhs("Traub", rhs.gates).rhs()
+    some = rhs.with_xi(np.ones_like(rhs.xi)).rhs()
+    for psi, v in [(-50.0, -50.0), (-60.0, -50.0)]:
+        z, vj = jnp.asarray([psi]), jnp.asarray(v)
+        st = {**full, **dict(zip(rhs.gates, compressor.decode(z), strict=True))}
+        same = np.allclose(np.asarray(some(z, vj, st, p)), np.asarray(kam(z, vj, st, p)))
+        assert same == (psi == v)

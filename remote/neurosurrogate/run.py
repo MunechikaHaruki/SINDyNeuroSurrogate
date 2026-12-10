@@ -326,8 +326,8 @@ def _sim(root: Path, spec: dict) -> dict:
         _logger.warning("置換系の電位が発散 (%s): %s", point.current_type, broken)
     _write_waves(root / "waves", [ds], _names(series))
     net = point.net
-    # KAM の 1 組は元のモデルの波形と decoder だけで描くので、射影と傾きは学習した学習器だけ
-    learned = any(g.compressor != "kam" for g in surrogate.config.groups)
+    # 右辺も KAM の 1 組は元のモデルの波形と decoder だけで描くので、射影と傾きは学習した学習器だけ
+    learned = any(g.rhs != "kam" for g in surrogate.config.groups)
     for comp in targets if learned else []:
         projected = _project(surrogate, original, net.index(comp))
         _write_waves(root / "projected" / comp, [projected], current=False)

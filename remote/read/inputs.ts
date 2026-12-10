@@ -92,7 +92,7 @@ export function inputs(ctx: Context, request: InputsRequest): InputsReply {
       meta: metas[k],
     };
     // KAM と学習した学習器を混ぜたモデルは組まないので、系統はモデルに 1 つ
-    const kam = modelOf(plan, paired.model).config.groups.every(g => g.compressor === 'kam');
+    const kam = modelOf(plan, paired.model).config.groups.every(g => g.rhs === 'kam');
     pair = kam ? kamPairOf(ctx, at, span, request.pair.zoom) : learnedPairOf(ctx, at, span, request.pair.zoom);
   }
   const whole = request.whole
@@ -118,6 +118,7 @@ export function inputs(ctx: Context, request: InputsRequest): InputsReply {
         c.model,
         (metrics.crossings[c.model] ?? []).map((row, k) => ({
           count: row.count,
+          stuck: row.stuck,
           gamma: row.gamma,
           peak: row.peak,
           lastShift: row.lastShift,

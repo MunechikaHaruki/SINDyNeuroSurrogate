@@ -67,6 +67,24 @@ export const TEST_DECLARATIONS: Record<
     train: { input: { spec: { target: 'traub1' } } },
     group: { rhs: 'closure', rhs_params: { steps: 3, window_ms: 1, batch: 4 } },
   },
+  /** KAM の右辺に補正を足し、膜電位の窓で係数を決める経路（KAM ＋ 補正）。 */
+  _test_traub_kam_closure: {
+    grouping: 'n+h',
+    train: { input: { spec: { target: 'traub1' } } },
+    group: { compressor: 'kam', rhs: 'closure', rhs_params: { steps: 3, window_ms: 1, batch: 4 } },
+  },
+  /** KAM ＋ 補正で、補正に (ψ − V) を掛けて落ち着いた状態で 0 にする経路。 */
+  _test_traub_kam_anchor: {
+    grouping: 'n+h',
+    train: { input: { spec: { target: 'traub1' } } },
+    group: { compressor: 'kam', rhs: 'closure', rhs_params: { steps: 3, window_ms: 1, batch: 4, anchor: true } },
+  },
+  /** 閉包の補正の係数と一緒に、PCA の向きと中心も膜電位の窓で学ぶ経路。 */
+  _test_traub_closure_learn: {
+    grouping: 'n+h',
+    train: { input: { spec: { target: 'traub1' } } },
+    group: { rhs: 'closure', rhs_params: { steps: 3, window_ms: 1, batch: 4, learn_compressor: true } },
+  },
   /** 補正を持たない Galerkin だけの右辺。学習するのは PCA だけ。 */
   _test_traub_galerkin: {
     grouping: 'n+h',

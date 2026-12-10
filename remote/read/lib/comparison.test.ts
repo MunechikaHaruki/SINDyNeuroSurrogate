@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { type TraceFeatures, coincidence, compare, crossingDiff, crossings, distance, diverged, efel, equivalentOf, rheobase, seriesMetrics, shape } from './comparison.ts';
+import { type TraceFeatures, coincidence, compare, crossingDiff, crossings, distance, diverged, efel, equivalentOf, rheobase, seriesMetrics, shape, stuck } from './comparison.ts';
 
 /** 山を 2 つ持つ波形（dt = 0.5 ms で 2 ms の窓は ±4 点）。 */
 const v = new Float64Array([
@@ -40,6 +40,15 @@ test('a NaN or a runaway potential counts as diverged and gives no distance', ()
   expect(distance(v, broken).rmse).toBeNull();
 });
 
+test('stuck adds the stretches that stay above −40 mV longer than 5 ms, not the spikes', () => {
+  const dt = 1;
+  const spike = [-65, -20, 20, -20, -65];
+  const plateau = Array.from({ length: 8 }, () => 0);
+  expect(stuck([...spike, ...plateau, -65, ...spike], dt)).toBe(8);
+  expect(stuck([...spike, ...spike], dt)).toBe(0);
+  expect(stuck(plateau, dt)).toBe(8);
+});
+
 test('eFEL runs once over several traces and finds no spike in a flat one', () => {
   const dt = 0.1;
   const spiking = new Float64Array(2000).map((_, i) => (i % 200 < 10 ? 30 : -65));
@@ -60,12 +69,14 @@ const spiking: TraceFeatures = {
   crossings: { times: [2.5, 7], peaks: [30, 30] },
   shape: [-65, -65, -65, 0, 30, 0, -65, -65, -65],
   diverged: false,
+  stuck: 0,
 };
 const silent: TraceFeatures = {
   spikes: { peak_indices: [], ISI_values: [], time_to_first_spike: [] },
   crossings: { times: [], peaks: [] },
   shape: null,
   diverged: false,
+  stuck: 0,
 };
 
 test('a surrogate identical to the original has no error and the same spike shape', () => {

@@ -1,0 +1,11 @@
+{
+  "format": 15,
+  "device": "cpu",
+  "kind": "model",
+  "cell": "Traub",
+  "form": "hybrid",
+  "parts": [
+    "77a4ba049b96",
+    "8fb493cb23cd"
+  ]
+}

@@ -109,7 +109,7 @@ export function build(where: string, id: string, setting: Setting): Plan {
   for (const entry of entries) {
     for (const fit of fits) {
       const part = learnerOf(withFit(entry, fit), fit['sim.fit'] ? [fit['sim.fit']] : [], `${where}：`);
-      const kam = part.group.compressor === 'kam';
+      const kam = part.group.rhs === 'kam';
       if (kam && fit !== fits[0]) continue;
       const method = fits.length > 1 && !kam && !isBase(entry, part, where) ? `${learnerName(part)}-fit-${part.data.target}-${part.train_comp ?? 'all'}` : learnerName(part);
       if (methods.includes(method))

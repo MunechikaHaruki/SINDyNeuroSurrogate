@@ -8,6 +8,7 @@ kernel・初期値・演算コストは、群と区画の式から組む。学�
 """
 
 from dataclasses import dataclass, field
+from dataclasses import replace as replace_dc
 from functools import cached_property
 from typing import Any
 
@@ -46,7 +47,7 @@ from ..physics.simulate import (
     times,
 )
 from .closure import Closure, fit_closure
-from .compress import FITS
+from .compress import FITS, PCA, fill_fit_results
 from .sindy import Roles, SINDy, fit_sindy
 from .ude import fit_ude
 
@@ -58,7 +59,7 @@ class Group:
     """1 つの群: 圧縮する状態と、圧縮器と右辺。params は各 fit 関数の引数へ展開する。"""
 
     gates: list[str]
-    compressor: str  # "pca" | "ae" | "kam" (学習しない KAM 縮約。rhs も "kam")
+    compressor: str  # "pca" | "ae" | "kam" (KAM 縮約。rhs は "kam" か、補正を足す "closure")
     d: int  # 潜在次元
     # "sindy" | "ude" | "kam" | "closure" (Galerkin + 補正) | "galerkin" (補正なし)
     rhs: str = "sindy"
@@ -115,16 +116,20 @@ class Config:
             if group.rhs == "ude" and group.compressor != "ae":
                 raise ValueError("ude は encoder・decoder を更新するので compressor=ae")
             kam = group.compressor == "kam"
-            if kam != (group.rhs == "kam"):
-                raise ValueError("kam は圧縮器と右辺の両方を kam にする")
+            if group.rhs == "kam" and not kam:
+                raise ValueError("右辺 kam は圧縮器も kam にする")
+            if kam and group.rhs not in ("kam", "closure"):
+                raise ValueError("圧縮器 kam の右辺は kam か closure (KAM ＋ 補正)")
             if kam and (group.d != 1 or len(group.gates) < 2 or self.form != "hybrid"):
                 raise ValueError("kam は 2 つ以上のゲートを d=1 の ψ にまとめる hybrid")
-            if not kam and self.data is None:
-                raise ValueError("KAM でない群は学習データから学習する")
+            if group.rhs != "kam" and self.data is None:
+                raise ValueError("右辺が kam でない群は学習データから学習する")
             if group.rhs in ("closure", "galerkin") and (
-                group.compressor != "pca" or self.form != "hybrid"
+                group.compressor not in ("pca", "kam") or self.form != "hybrid"
             ):
-                raise ValueError("closure・galerkin は PCA の向きへ射影するので pca の hybrid")
+                raise ValueError("closure・galerkin は pca か kam の hybrid")
+            if group.rhs == "galerkin" and kam:
+                raise ValueError("kam の補正なしは右辺 kam そのもの")
         if self.form == "sindy" and (
             len(self.groups) != 1 or learned != self.cell_type.states
         ):
@@ -255,17 +260,31 @@ def _own_rates(group: Group, params: dict) -> dict:
     return {**params, "library_specs": specs}
 
 
-def _fit_closure(config: Config, group: Group, compressor, data: xr.Dataset) -> Closure:
+def _fit_closure(
+    config: Config, group: Group, compressor, data: xr.Dataset
+) -> tuple[Any, Closure]:
     """閉包の右辺を学習する。学習の入力のネットの targets (既定は学習区画) を置き換え、
     窓 window_ms ごとに元のモデルの状態から走らせ、置き換えた区画の膜電位を合わせる。
 
     窓の頭の状態は、置き換えた区画の潜在を元のゲートの encode で、ほかを元のモデルの
-    値で埋める。補正の項ライブラリは SINDy と同じ (library_specs)。
+    値で埋める。補正の項ライブラリは SINDy と同じ (library_specs)。圧縮器が KAM なら
+    土台は KAM の右辺。learn_compressor なら PCA の向きと中心も同じ損失で学び (向きは
+    行を正規直交にして使う)、窓の頭の潜在もその圧縮で encode し直す。anchor なら
+    補正に (ψ − V) を掛ける (KAM だけ)。
+    返すのは (圧縮器, 右辺)。
     """
     assert config.data is not None
     params = dict(group.rhs_params)
     specs = _own_rates(group, params)["library_specs"]
     params.pop("library_specs")
+    projection = _projection(group, params.pop("projection", "pca"))
+    learn = bool(params.pop("learn_compressor", False))
+    anchor = bool(params.pop("anchor", False))
+    kam = group.compressor == "kam"
+    if learn and kam:
+        raise ValueError("learn_compressor は PCA の向きと中心を学ぶので pca だけ")
+    if anchor and not kam:
+        raise ValueError("anchor は ψ = V で補正を 0 にするので kam だけ")
     targets = params.pop("targets", None) or [config.train_node().name]
     window_ms = float(params.pop("window_ms", 20.0))
     d, names = group.d, latent_names(group.d)
@@ -278,16 +297,37 @@ def _fit_closure(config: Config, group: Group, compressor, data: xr.Dataset) -> 
     )
     zeros = np.zeros((d, len(correction.feature_exprs)))
     base = Closure(
-        config.cell, list(group.gates), compressor.components, correction, zeros
+        config.cell,
+        list(group.gates),
+        None if kam else compressor.components,
+        correction,
+        zeros,
+        projection=projection,
+        base="kam" if kam else "galerkin",
+        anchor=anchor,
     )
+    init: dict[str, Any] = {"xi": zeros}
+    if learn:
+        init |= {"components": compressor.components, "mean": compressor.mean}
     run = config.data.run_input()
 
-    def replaced(xi) -> RunInput:
-        return replace(
-            Surrogate(config, [(compressor, base.with_xi(xi))]), run, targets
-        )
+    def parts(theta) -> tuple[Any, Closure]:
+        """係数の木から (圧縮器, 右辺)。PCA の向きは行を正規直交にする。"""
+        if not learn:
+            return compressor, base.with_xi(theta["xi"])
+        q, _ = jnp.linalg.qr(theta["components"].T)
+        sign = jnp.sign(jnp.sum(q.T * theta["components"], axis=1, keepdims=True))
+        components = q.T * sign
+        pca = PCA(components, theta["mean"], compressor.explained_variance_ratio,
+                  compressor.full_explained_variance_ratio)
+        pca.gate_inits = compressor.gate_inits
+        closure = replace_dc(base, components=components, xi=theta["xi"])
+        return pca, closure
 
-    net = replaced(zeros).net
+    def replaced(theta) -> RunInput:
+        return replace(Surrogate(config, [parts(theta)]), run, targets)
+
+    net = replaced(init).net
     index, _ = layout(net)
     target_ids = [net.index(t) for t in targets]
     original = data["vars"].to_numpy()
@@ -296,10 +336,8 @@ def _fit_closure(config: Config, group: Group, compressor, data: xr.Dataset) -> 
     }
     latent = {name: k for k, name in enumerate(group_latents(group))}
     positions = config.positions(group)
-    encoded = {
-        i: np.asarray(compressor.encode(gate_matrix(data, i)[:, positions]))
-        for i in target_ids
-    }
+    raw = {i: gate_matrix(data, i)[:, positions] for i in target_ids}
+    encoded = {i: np.asarray(compressor.encode(raw[i])) for i in target_ids}
     states = np.stack(
         [
             encoded[int(c)][:, latent[v]]
@@ -309,26 +347,69 @@ def _fit_closure(config: Config, group: Group, compressor, data: xr.Dataset) -> 
         ],
         axis=1,
     )
+    # 置き換えた区画の潜在の列 (区画 × 潜在)
+    cols = np.array(
+        [
+            [k for k, (c, v, _) in enumerate(index) if int(c) == i and v == name]
+            for i in target_ids
+            for name in group_latents(group)
+        ]
+    ).reshape(len(target_ids), d)
     width = max(2, round(window_ms / run.dt))
     heads = np.arange(0, len(states) - width, width)
     window = heads[:, None] + np.arange(width)
     volts = np.stack([potential(data, i) for i in target_ids], axis=1)
+    gates_at = np.stack([raw[i] for i in target_ids], axis=1)  # 時刻 × 区画 × ゲート
 
-    def voltages(xi, x0, current):
-        trajectory = rollout(replaced(xi).net, run.stim_idx, run.dt)
+    def voltages(theta, head, current):
+        pca, _ = parts(theta)
+        x0 = head["states"]
+        if learn:
+            z = (head["gates"] - pca.mean) @ pca.components.T
+            x0 = x0.at[cols].set(z)
+        trajectory = rollout(replaced(theta).net, run.stim_idx, run.dt)
         return trajectory(x0, current)[:, target_ids]
 
-    return fit_closure(
-        base, voltages, states[heads], run.current[window], volts[window], **params
+    starts = {"states": states[heads], "gates": gates_at[heads]}
+    learned, losses = fit_closure(
+        init, voltages, starts, run.current[window], volts[window], **params
     )
+    pca, closure = parts(learned)
+    closure = replace_dc(
+        closure,
+        components=None if kam else np.asarray(closure.components),
+        xi=np.asarray(closure.xi),
+        losses=losses,
+    )
+    if learn:
+        pca = PCA(np.asarray(pca.components), np.asarray(pca.mean),
+                  compressor.explained_variance_ratio,
+                  compressor.full_explained_variance_ratio)
+        fill_fit_results(pca, np.concatenate(_group_gates(config, group, data)))
+    return pca, closure
+
+
+def _projection(group: Group, projection: str) -> str:
+    """閉包と Galerkin の射影の向き。膜電位への効きで重み付けるのは潜在 1 本だけ。"""
+    if projection not in ("pca", "current"):
+        raise ValueError(f"projection は pca か current: {projection}")
+    if projection == "current" and group.d != 1:
+        raise ValueError("projection current は潜在 1 本だけ")
+    return projection
 
 
 def _fit_rhs(config: Config, group: Group, compressor, data):
     if group.rhs == "galerkin":
         names = list(group.gates)
-        return Closure(config.cell, names, compressor.components, None, None)
-    if group.rhs == "closure":
-        return _fit_closure(config, group, compressor, data)
+        projection = _projection(group, group.rhs_params.get("projection", "pca"))
+        return Closure(
+            config.cell,
+            names,
+            compressor.components,
+            None,
+            None,
+            projection=projection,
+        )
     if group.rhs == "ude":
         gates = _group_gates(config, group, data)
         volts = [potential(data, i) for i in config.train_ids()]
@@ -367,11 +448,17 @@ def fit_group(config: Config, group: Group, data: xr.Dataset | None) -> tuple[An
     if group.compressor == "kam":
         params = config.cell_type.param_cls()  # type: ignore[misc]
         kam = KamCompressor(config.cell, group.gates, params)
-        return kam, KamRhs(config.cell, group.gates)
+        if group.rhs == "kam":
+            return kam, KamRhs(config.cell, group.gates)
     if data is None:
-        raise ValueError(f"{group.compressor} の群は学習データから学習する")
-    gates = np.concatenate(_group_gates(config, group, data), axis=0)
-    compressor = FITS[group.compressor](gates, group.d, **group.compressor_params)
+        raise ValueError(f"{group.compressor}-{group.rhs} の群は学習データから学習する")
+    if group.compressor == "kam":
+        compressor = kam
+    else:
+        gates = np.concatenate(_group_gates(config, group, data), axis=0)
+        compressor = FITS[group.compressor](gates, group.d, **group.compressor_params)
+    if group.rhs == "closure":
+        return _fit_closure(config, group, compressor, data)
     return compressor, _fit_rhs(config, group, compressor, data)
 
 
@@ -865,7 +952,7 @@ def describe_group(
         }
 
     if data is None:
-        if group.compressor != "kam":
+        if group.rhs != "kam":
             raise ValueError(f"{group.compressor} の群は学習データの上で書き出す")
         low, high = compressor.psi_range
         files["compressor/decode.json"] = decode(

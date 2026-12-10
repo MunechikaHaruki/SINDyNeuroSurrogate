@@ -106,8 +106,8 @@ export type FitJson = { comps: string[] };
 export type RhsJson =
   | { kind: 'sindy'; targets: string[]; features: string[]; xi: number[][] }
   | { kind: 'ude'; layers: number[][]; losses: Record<string, number | null> }
-  | { kind: 'closure'; targets: string[]; features: string[]; xi: number[][]; losses: Record<string, number | null> }
-  | { kind: 'galerkin' }
+  | { kind: 'closure'; targets: string[]; features: string[]; xi: number[][]; losses: Record<string, number | null>; projection?: 'current'; base?: 'kam'; anchor?: true }
+  | { kind: 'galerkin'; projection?: 'current' }
   | { kind: 'kam' };
 
 /** GPU の実測の run の中身。細胞の数ごとのディレクトリ `<細胞の数>/` に、使ったツールの出力を加工せずにツールごとのファイルで置く（remote/neurosurrogate/bench.py と揃える）。

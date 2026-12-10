@@ -139,7 +139,7 @@ const FIT = config('sim.fit.json');
 const TRAIN_REPLACE = parsed(FitFile, 'config/sim.fit.json', FIT).model.replace_targets;
 
 /** 学習器を値にする。parts.json に差分 parts を、sim.fit.json に学習の電流への差分 train を、models.json に差分 models を当てて形を確かめる。where は誤りの文に出す場所、label は学習器を指す語。
- * 圧縮器と右辺の組み合わせもここで確かめる：KAM は両方が kam、UDE は AE と一緒に学習するので圧縮器は ae、閉包と Galerkin は PCA の向きへ射影するので圧縮器は pca、SINDy と閉包でない右辺は項ライブラリを持たない。 */
+ * 圧縮器と右辺の組み合わせもここで確かめる：右辺 kam は圧縮器も kam、圧縮器 kam の右辺は kam か閉包（KAM ＋ 補正）、UDE は AE と一緒に学習するので圧縮器は ae、Galerkin は PCA の向きへ射影するので圧縮器は pca、閉包は pca か kam、SINDy と閉包でない右辺は項ライブラリを持たない。 */
 export function partOf(parts: Patch, train: Patch[] = [], where = '', label = '基準', models: Patch = {}): Part {
   const at = `${where}学習器 ${label}`;
   const model = parsed(ModelsFile, `${at} のモデル${shown(models, [])}`, patched(MODELS, models));
@@ -148,12 +148,13 @@ export function partOf(parts: Patch, train: Patch[] = [], where = '', label = '�
   if (fit.model.replace_targets.join('+') !== TRAIN_REPLACE.join('+'))
     throw new Error(`${at}：学習の系列の置き換える区画は config/sim.fit.json で決める`);
   const { gates: _, ...group } = part.group;
-  if ((group.compressor === 'kam') !== (group.rhs === 'kam'))
-    throw new Error(`${at}：KAM は compressor と rhs の両方を kam にする`);
+  if (group.rhs === 'kam' && group.compressor !== 'kam') throw new Error(`${at}：rhs kam は compressor も kam にする`);
+  if (group.compressor === 'kam' && group.rhs !== 'kam' && group.rhs !== 'closure')
+    throw new Error(`${at}：compressor kam の rhs は kam か closure（KAM ＋ 補正）`);
   if (group.rhs === 'ude' && group.compressor !== 'ae')
     throw new Error(`${at}：UDE は AE を一緒に学習するので compressor は ae`);
-  if ((group.rhs === 'closure' || group.rhs === 'galerkin') && group.compressor !== 'pca')
-    throw new Error(`${at}：閉包と Galerkin は PCA の向きへ射影するので compressor は pca`);
+  if (group.rhs === 'galerkin' && group.compressor !== 'pca') throw new Error(`${at}：Galerkin は PCA の向きへ射影するので compressor は pca`);
+  if (group.rhs === 'closure' && group.compressor === 'ae') throw new Error(`${at}：閉包の compressor は pca か kam`);
   if (group.rhs !== 'sindy' && group.rhs !== 'closure' && group.rhs_params.library_specs !== undefined)
     throw new Error(`${at}：rhs ${group.rhs} は項ライブラリを持たない（rhs_params.library_specs を null で消す）`);
   const { cell, form, absorbed } = model;
@@ -170,11 +171,16 @@ export function learnerOf(entry: ModelPatch, train: Patch[] = [], where = ''): P
   return partOf(parts, train, where, JSON.stringify(entry), models);
 }
 
-/** 学習器の名前。中身から付ける：`<圧縮器>-<右辺>[-d<潜在>][-absorb-<ゲート>]`（圧縮器と右辺が同じなら 1 語、潜在が 1 なら d を省く。例 kam、kam-absorb-m、pca-sindy、ae-sindy-d5）。
+/** 右辺の設定のうち名前に出すもの：射影を膜電位への効きで重み付けた閉包と Galerkin は -current、PCA の向きと中心も学ぶ閉包は -learn、補正に (ψ − V) を掛ける KAM の閉包は -anchor。 */
+export function rhsTag(rhsParams: Record<string, unknown>): string {
+  return `${rhsParams.projection === 'current' ? '-current' : ''}${rhsParams.learn_compressor ? '-learn' : ''}${rhsParams.anchor ? '-anchor' : ''}`;
+}
+
+/** 学習器の名前。中身から付ける：`<圧縮器>-<右辺>[-current][-learn][-anchor][-d<潜在>][-absorb-<ゲート>]`（圧縮器と右辺が同じなら 1 語、右辺の設定は rhsTag、潜在が 1 なら d を省く。例 kam、kam-absorb-m、kam-closure、pca-sindy、pca-galerkin-current、pca-closure-learn、ae-sindy-d5）。
  * 名前に出ない設定（学習の長さ、項ライブラリなど）だけが違う学習器は同じ名前になり、実験の中で重なれば落ちる。 */
 export function learnerName(part: Part): string {
-  const { compressor, rhs, d } = part.group;
-  const method = compressor === rhs ? compressor : `${compressor}-${rhs}`;
+  const { compressor, rhs, d, rhs_params } = part.group;
+  const method = `${compressor === rhs ? compressor : `${compressor}-${rhs}`}${rhsTag(rhs_params)}`;
   const latent = d === 1 ? '' : `-d${d}`;
   const absorbed = part.absorbed ? `-absorb-${part.absorbed.map(g => g.toLowerCase()).join('+')}` : '';
   return `${method}${latent}${absorbed}`;

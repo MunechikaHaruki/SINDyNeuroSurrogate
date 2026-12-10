@@ -41,15 +41,34 @@ experiments:
       - { input: { spec: { <<: *kistler-20, comps: [c05, c06, c07, soma, c09, c10, c11] } }, model: { replace_targets: [c05, c07, soma, c09, c11] } }
       - { input: { spec: *kistler-20 }, model: { replace_targets: [c05, c07, soma, c09, c11] } }
   closure-by-net:
-    description: "右辺の形を 3 つ並べる。各点の dz/dt に合わせる SINDy、Galerkin の項（z から戻したゲートを元の式で動かし PCA の向きへ射影したもの）だけで学習しないもの、Galerkin の項に SINDy と同じ項ライブラリの補正を足し、補正の係数を置き換えたネットの膜電位の軌道に合わせて決める閉包。教師は基準（19 区画の soma に学習電流）と、Na と DR を持つ区画を含む 7 区画に同じ電流を入れたもので、閉包はどちらでも Na と DR を持つ 5 区画を置き換えて走らせ、その膜電位を合わせる。テストは limits-by-net と同じ細胞の形と電流。"
+    description: "右辺の形を 3 つ並べる。各点の dz/dt に合わせる SINDy、Galerkin の項（z から戻したゲートを元の式で動かし PCA の向きへ射影したもの）だけで学習しないものと、その射影を KAM と同じく各ゲートの膜電位への効きで重み付けたもの、Galerkin の項に SINDy と同じ項ライブラリの補正を足し、補正の係数を置き換えたネットの膜電位の軌道に合わせて決める閉包と、その閉包で PCA の向きと中心も同じ軌道で学ぶもの、Galerkin の項の代わりに KAM の右辺に同じ補正を足すもの（圧縮も KAM）と、その補正に (ψ − V) を掛けて落ち着いた状態では KAM と同じにするもの。教師は基準（19 区画の soma に学習電流）と、Na と DR を持つ区画を含む 7 区画に同じ電流を入れたもので、閉包はどちらでも Na と DR を持つ 5 区画を置き換えて走らせ、その膜電位を合わせる。テストは limits-by-net と同じ細胞の形と電流に、7 区画と 19 区画へ同じ揺らぎの平均を 15 μA/cm² にずらして入れたもの（元のモデルが soma だけの形と同じくらい発火する強さ）と、i-f カーブを読む limits-by-current と同じ soma の単一区画の定常電流の掃引を足す。"
     models:
       - *kam
       - *pca
       - { parts: { group: { compressor: pca, rhs: galerkin, rhs_params: { library_specs: null } } } }
+      - { parts: { group: { compressor: pca, rhs: galerkin, rhs_params: { library_specs: null, projection: current } } } }
       - { parts: { group: { compressor: pca, rhs: closure, rhs_params: { targets: [c05, c07, soma, c09, c11], lr: 0.0001 } } } }
+      - { parts: { group: { compressor: pca, rhs: closure, rhs_params: { targets: [c05, c07, soma, c09, c11], lr: 0.0001, learn_compressor: true } } } }
+      - { parts: { group: { compressor: kam, rhs: closure, rhs_params: { targets: [c05, c07, soma, c09, c11], lr: 0.0001 } } } }
+      - { parts: { group: { compressor: kam, rhs: closure, rhs_params: { targets: [c05, c07, soma, c09, c11], lr: 0.0001, anchor: true } } } }
     fits: [{}, { sim.fit: { input: { spec: { comps: [c05, c06, c07, soma, c09, c10, c11] } } } }]
     groupings: [h+n+c]
-    sim: *by-net
+    sim:
+      - input: { spec: { <<: *kistler-20, comps: [soma] } }
+      - { input: { spec: { <<: *kistler-20, comps: [c07], stim: c07 } }, model: { replace_targets: [c07] } }
+      - { input: { spec: { <<: *kistler-20, comps: [c09], stim: c09 } }, model: { replace_targets: [c09] } }
+      - { input: { spec: { <<: *kistler-20, comps: [c07, soma] } }, model: { replace_targets: [c07, soma] } }
+      - { input: { spec: { <<: *kistler-20, comps: [soma, c09] } }, model: { replace_targets: [soma, c09] } }
+      - { input: { spec: { <<: *kistler-20, comps: [c05, c06, c07, soma, c09, c10, c11] } }, model: { replace_targets: [c05, c07, soma, c09, c11] } }
+      - { input: { spec: *kistler-20 }, model: { replace_targets: [c05, c07, soma, c09, c11] } }
+      - { input: { spec: { <<: &kistler-15 { target: traub19, current_type: random&kistler, current_params: { duration: 2000, mean: 15, seed: 0, sigma: 20 } }, comps: [c05, c06, c07, soma, c09, c10, c11] } }, model: { replace_targets: [c05, c07, soma, c09, c11] } }
+      - { input: { spec: *kistler-15 }, model: { replace_targets: [c05, c07, soma, c09, c11] } }
+      - *steady
+  kam-groupings-if:
+    description: "KAM の i-f カーブが束ね方でどう変わるかを見る。減らす状態が 2 本の束ね方のうち、h+n+c と、c を h・n と別に束ねる h+a+c・h+n_a+c の KAM を、limits-by-current と同じ soma の単一区画の定常電流の掃引で回す。KAM は学習しない。"
+    models: [*kam]
+    groupings: [h+n+c, h+a+c, h+n_a+c]
+    sim: [*steady]
   limits-by-fit:
     description: "h+n+c の PCA と SINDy の代理モデルの教師（学習データ）だけを変え、テストは limits-by-net と同じ細胞の形と電流で見る。教師は、基準（学習電流を 19 区画の soma に入れ、その soma の軌道で学習）と、学習電流を soma の単一区画に入れた軌道と、19 区画の樹状突起 c07 の軌道。区画間の電流が入った軌道で学習することと、学習した区画と違う区画に当てることが効くかを見る。KAM は学習しないので基準として 1 つだけ並べる。"
     models: [*kam, *pca]

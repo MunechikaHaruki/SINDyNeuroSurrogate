@@ -1,0 +1,23 @@
+{
+  "format": 25,
+  "device": "gpu",
+  "kind": "part",
+  "cell": "Traub",
+  "form": "hybrid",
+  "group": {
+    "gates": [
+      "H",
+      "N",
+      "C"
+    ],
+    "compressor": "pca",
+    "d": 1,
+    "rhs": "galerkin",
+    "compressor_params": {},
+    "rhs_params": {
+      "projection": "current"
+    }
+  },
+  "input": "c455f48aa458",
+  "train_comp": "soma"
+}

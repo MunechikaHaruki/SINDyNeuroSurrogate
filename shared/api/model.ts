@@ -30,12 +30,12 @@ export type CompressorOwn =
   | { kind: 'pca'; ratios: number[]; kept: number; explained: number; components: number[][]; mean: number[] }
   | { kind: 'ae'; hidden: number }
   | { kind: 'kam'; criterion: number };
-/** 右辺に固有の中身（rhs/own.json）。SINDy は項ライブラリ、ほかの設定、0 でない係数の数と全係数の数、対象ごとの式。閉包（Galerkin + 補正）は SINDy と同じ形で補正の係数を持ち、losses に Galerkin だけと補正後の窓の損失。UDE は層の形と学習の損失。 */
+/** 右辺に固有の中身（rhs/own.json）。SINDy は項ライブラリ、ほかの設定、0 でない係数の数と全係数の数、対象ごとの式。閉包（Galerkin + 補正）は SINDy と同じ形で補正の係数を持ち、losses に Galerkin だけと補正後の窓の損失。Galerkin と閉包の projection は、射影を膜電位への効きで重み付けたもの（無ければ PCA の向き）。閉包の base は土台の項で、kam なら KAM の右辺（無ければ Galerkin の項）。anchor は補正に (ψ − V) を掛けたもの。UDE は層の形と学習の損失。 */
 export type RhsOwn =
   | { kind: 'sindy'; library: string[]; settings: string[]; nnz: number; size: number; equations: SindyEquation[] }
   | { kind: 'ude'; layers: number[][]; losses: Record<string, number | null> }
-  | { kind: 'galerkin' }
-  | { kind: 'closure'; library: string[]; settings: string[]; nnz: number; size: number; equations: SindyEquation[]; losses: Record<string, number | null> }
+  | { kind: 'galerkin'; projection?: 'current' }
+  | { kind: 'closure'; library: string[]; settings: string[]; nnz: number; size: number; equations: SindyEquation[]; losses: Record<string, number | null>; projection?: 'current'; base?: 'kam'; anchor?: true }
   | { kind: 'kam' };
 /** 学習器の右辺を関数として見るもの（rhs/field.json）。V は膜電位の格子 [mV]、latents は潜在ごとに、z の格子と、学習器の右辺 learned と元のモデルの潜在の速さ original の
  * (V, z) の格子（z の行 × V の列、有限でなければ null。元のモデルは群のゲートを decoder の曲線の上に置き、元のゲートの式で動かしたもの）。潜在が 2 本以上ならほかの潜在を学習データの平均に置いた断面。

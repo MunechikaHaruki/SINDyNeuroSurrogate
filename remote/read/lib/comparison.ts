@@ -1,5 +1,5 @@
 // 比べ。run は生データ（波形）だけを持つので、波形から先の量は全部ここが頼まれるたびに純粋関数で計算する：
-// 波形 1 本の特徴量（eFEL・0 mV の上向きの横切り・山の平均の形・発散）、原系と置き換えた列の点ごとの指標（rmse・mae、ISI の統計、周期の差、形の相関、横切りで数えた差、
+// 波形 1 本の特徴量（eFEL・0 mV の上向きの横切り・山の平均の形・発散・張り付き）、原系と置き換えた列の点ごとの指標（rmse・mae、ISI の統計、周期の差、形の相関、横切りで数えた差、
 // coincidence factor Γ）と、列ごとのまとめ（発火の始まり）。eFEL は Python（neurosurrogate/spikes.py）を子プロセスで起こし、波形を標準入力で渡す。
 // 物差しの値（Γ の許容幅 Δ）は COINCIDENCE_WINDOW。run は書き換わらないので、特徴量は run・区画ごとに、答えは頼み方ごとに覚えておく。
 import type { Coincidence, ColumnSummary, SpikeTrain } from '../../../shared/api/inputs.ts';
@@ -16,16 +16,17 @@ export type PairMetrics = {
   scalars: Record<string, number | null>;
   diverged: boolean;
 };
-/** 1 点の原系との差。count は 0 mV の横切りで数えた発火回数 [原系, 置換系]、peak は山の平均の差（置換系 − 原系）、lastShift は両方にある最後の山の時刻の差の大きさ、gamma は Γ とその式の各項。 */
+/** 1 点の原系との差。count は 0 mV の横切りで数えた発火回数 [原系, 置換系]、stuck は張り付いていた時間の合計 [ms]（[原系, 置換系]、stuck の関数）、peak は山の平均の差（置換系 − 原系）、lastShift は両方にある最後の山の時刻の差の大きさ、gamma は Γ とその式の各項。 */
 export type CrossingRow = {
   count: [number, number];
+  stuck: [number, number];
   peak: number | null;
   lastShift: number | null;
   gamma: Coincidence | null;
 };
 
 /** 元のモデルとの差（Γ を除く）。 */
-export type CrossingDiff = Omit<CrossingRow, 'gamma'>;
+export type CrossingDiff = Omit<CrossingRow, 'gamma' | 'stuck'>;
 /** 系列 1 つの、原系と置き換えた列の 1 区画の指標の頼み方。originals は点ごとの原系の run の id、columns は列の名前 → 点ごとの run の id（どちらも掃引の点の順。run 1 本が点 1 つ）、
  * delta は Γ の許容幅 Δ [ms]、values は掃引の値（発火の始まりを決める。掃引しなければ空）。 */
 export type SeriesRequest = {
@@ -50,7 +51,7 @@ export type Spikes = Record<string, (number | null)[]>;
 /** 0 mV を上向きにまたいだ時刻 [ms] と、そのスパイクの山 [mV]。 */
 export type Crossings = { times: number[]; peaks: number[] };
 /** 波形 1 本の特徴量。shape は山ごとに ±2 ms を切り出して平均した形（切り出せる山が無ければ null）。 */
-export type TraceFeatures = { spikes: Spikes; crossings: Crossings; shape: number[] | null; diverged: boolean };
+export type TraceFeatures = { spikes: Spikes; crossings: Crossings; shape: number[] | null; diverged: boolean; stuck: number };
 /** 原系と置き換えた列の、1 点の膜電位の差。値が決まらなければ（nan）null。 */
 export type Distance = { rmse: number | null; mae: number | null };
 
@@ -72,6 +73,10 @@ const DIVERGE_V = 1e3;
 /** スパイクの形を切り出す窓の半幅 [ms]。 */
 const HALF_WINDOW = 2.0;
 
+/** 張り付きとみなす電位 [mV] と、続く長さ [ms]。発火 1 回がこの電位を越えている時間は 1〜2 ms なので、STUCK_MS を越えて続けば発火でなく張り付き。 */
+const STUCK_V = -40;
+const STUCK_MS = 5;
+
 /** 有限でない値は null にする（JSON の nan と同じ扱い）。 */
 function finite(value: number): number | null {
   return Number.isFinite(value) ? value : null;
@@ -81,6 +86,21 @@ function finite(value: number): number | null {
 export function diverged(v: Float64Array): boolean {
   for (const x of v) if (!Number.isFinite(x) || Math.abs(x) > DIVERGE_V) return true;
   return false;
+}
+
+/** 張り付いていた時間の合計 [ms]。膜電位が STUCK_V を越えたまま STUCK_MS より長く続いた区間の長さを足す（崩れた縮約が発火のあと高い電位に留まるのを数える）。 */
+export function stuck(v: ArrayLike<number>, dt: number): number {
+  let total = 0;
+  let run = 0;
+  for (let i = 0; i <= v.length; i++) {
+    if (i < v.length && v[i] > STUCK_V) {
+      run++;
+      continue;
+    }
+    if (run * dt > STUCK_MS) total += run * dt;
+    run = 0;
+  }
+  return total;
 }
 
 /** 0 mV を上向きにまたいだ時刻 [ms] と、そのスパイクの山 [mV]。eFEL を通さないので、TS の縮約モデルにも同じ物差しを当てられる。 */
@@ -277,6 +297,7 @@ export function seriesMetrics(
     // 原系か列が発散した点の Γ は、発散するまでの発火で数えても比べにならないので決まらない（null）とする
     const rows: CrossingRow[] = features.map((f, k) => ({
       ...crossingDiff(original[k].crossings, f.crossings),
+      stuck: [original[k].stuck, f.stuck],
       gamma:
         f.diverged || original[k].diverged
           ? null
@@ -334,6 +355,7 @@ export function seriesComparison(files: RunFiles): (request: SeriesRequest) => S
           crossings: crossings(v, dt),
           shape: shape(v, found[i].peak_indices ?? [], dt),
           diverged: diverged(v),
+          stuck: stuck(v, dt),
         });
       });
     }
