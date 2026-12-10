@@ -52,6 +52,8 @@
   const QUASI_FORMULA = String.raw`I(t) = 5 + \tfrac{5}{1.5}\left[\sin\tfrac{2\pi t}{80} + \tfrac{1}{2}\sin\tfrac{2\sqrt{2}\,\pi t}{80}\right]`;
   /** 2000 ms の揺らぐ電流のうち、膜電位を描く範囲 [ms]（Γ は全区間の値）。 */
   const KISTLER_WINDOW: [number, number] = [0, 520];
+  /** テスト電流のページで描く範囲 [ms]。初見で追える長さに絞る（Γ は全区間の値）。 */
+  const TESTS_WINDOW: [number, number] = [0, 200];
 
   /** 細胞の形を変える実験と、見せる 4 つの形（入力、使った区画、置き換えた区画、呼び名）。電流はどれも Kistler の σ=20。 */
   const NET = 'limits-by-net';
@@ -117,8 +119,8 @@
       out.push(ask('inputs', { experiment: EXPERIMENT, input: STEADY, models }));
       out.push(ask('inputs', { experiment: EXPERIMENT, input: SWITCH, models, window: SWITCH_WINDOW }));
     } else if (name === 'tests') {
-      out.push(ask('inputs', { experiment: EXPERIMENT, input: KISTLER, models, window: KISTLER_WINDOW }));
-      out.push(ask('inputs', { experiment: EXPERIMENT, input: QUASI, models }));
+      out.push(ask('inputs', { experiment: EXPERIMENT, input: KISTLER, models, window: TESTS_WINDOW }));
+      out.push(ask('inputs', { experiment: EXPERIMENT, input: QUASI, models, window: TESTS_WINDOW }));
     } else if (name === 'closure') {
       for (const shape of CLOSURE_SHAPES) out.push(ask('inputs', { experiment: CLOSURE, input: shape.input, models, window: KISTLER_WINDOW }));
     } else {
@@ -359,8 +361,8 @@
       </div>
     {:else if name === 'tests'}
       {@const shown = [
-        { r: inputs[0], k: inputs[0].input.values.indexOf(KISTLER_SIGMA), window: KISTLER_WINDOW, title: 'Kistler et al. 1997', formula: KISTLER_FORMULA },
-        { r: inputs[1], k: 0, window: undefined, title: 'cf. Kepler et al. 1992 fig 8', formula: QUASI_FORMULA },
+        { r: inputs[0], k: inputs[0].input.values.indexOf(KISTLER_SIGMA), window: TESTS_WINDOW, title: 'Kistler et al. 1997', formula: KISTLER_FORMULA },
+        { r: inputs[1], k: 0, window: TESTS_WINDOW, title: 'cf. Kepler et al. 1992 fig 8', formula: QUASI_FORMULA },
       ]}
       <div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2cqw; font-size: 2.1cqw; text-align: center; align-items: start;">
         {#each shown as c (c.title)}
@@ -437,7 +439,7 @@
       <div style="font-size: 2cqw; margin: 0.8cqw 0 0;">{@html math(equationTex(table), true)}</div>
     {/each}
   {:else if name === 'space'}
-    <Space3d space={simpleSpace(r.space)} labels={r.gates.map(g => g.toLowerCase())} box="h-[30cqw]" ends small="text-[1.1cqw]" large="text-[1.3cqw]" />
+    <Space3d space={simpleSpace(r.space)} labels={r.gates.map(g => g.toLowerCase())} box="h-[26cqw]" ends small="text-[1.1cqw]" large="text-[1.3cqw]" />
   {:else if name === 'field' && r.field}
     {@const field = r.field}
     {#each field.latents as entry (entry.latent)}

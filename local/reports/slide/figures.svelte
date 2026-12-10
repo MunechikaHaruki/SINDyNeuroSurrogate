@@ -10,12 +10,12 @@
   /** ref/ の図のファイル名 → URL（無いファイルは載らない）。 */
   const files = import.meta.glob('./ref/*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 
-  /** 図 1 枚。file は ref/ の中の名前、caption は下に添える出典、height はスライドの幅に対する高さ [cqw]。 */
+  /** 図 1 枚。file は ref/ の中の名前、caption は下に添える出典（\n で改行）、height はスライドの幅に対する高さ [cqw]。 */
   type Picture = { file: string; caption: string; height: number };
 
   /** スライドごとの図の並び（左から）。 */
   const FIGURES: Record<string, Picture[]> = {
-    response: [{ file: 'traub_experiment.png', caption: 'モルモットCA3 錐体細胞の膜電位（Traub et al. 1991 fig 4B）', height: 19 }],
+    response: [{ file: 'traub_experiment.png', caption: 'モルモット CA3 錐体細胞の膜電位\n（Traub et al. 1991 fig 4B）', height: 19 }],
     brain: [
       { file: 'embodied_2.png', caption: 'Kuniyoshi et al. 2023', height: 19 },
     ],
@@ -127,7 +127,7 @@
         <span style="height: {picture.height}cqw; display: flex; align-items: center;">（図：{picture.file}）</span>
       {/if}
       {#if picture.caption}
-        <figcaption style="font-size: 2.1cqw; text-align: center;">{picture.caption}</figcaption>
+        <figcaption style="font-size: 2.1cqw; text-align: center; white-space: pre-line;">{picture.caption}</figcaption>
       {/if}
     </figure>
   {/each}
