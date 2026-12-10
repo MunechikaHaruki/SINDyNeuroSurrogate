@@ -321,6 +321,31 @@ cの行は、ほとんど0です。
 
 ---
 
+## GPU のメモリ
+
+<div style="position: absolute; top: 2.5cqw; right: 5cqw; width: 30cqw; font-size: 0.8em; text-align: center;">
+<Cell replaced={['c05', 'c07', 'soma', 'c09', 'c11']} />
+<span style="white-space: nowrap;">19 区画のうち 5 区画を置き換え</span>
+</div>
+
+<div class="cols" style="grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 3cqw; align-items: center;">
+<div>
+
+<Results name="vram" />
+
+</div>
+<div>
+
+- 置き換えた区画の状態：<br />11 → 9 個（$\textcolor{#3333b3}{h, n, c} \to \textcolor{#3333b3}{z}$）
+- 1 細胞の状態：<br />972 → 892 B（−8 %）
+- KAM も同じ削減<br />（まとめるゲートが同じ）
+- レジスタからの溢れ：<br />どのモデルも 0 B
+
+</div>
+</div>
+
+---
+
 ## テスト電流を与えた場合
 
 <div style="position: absolute; top: 2.5cqw; right: 5cqw; width: 30cqw; font-size: 0.8em; text-align: center;">
@@ -350,31 +375,6 @@ cの行は、ほとんど0です。
 ## 細胞の形を変えた場合
 
 <Results name="net" />
-
----
-
-## GPU のメモリ
-
-<div style="position: absolute; top: 2.5cqw; right: 5cqw; width: 30cqw; font-size: 0.8em; text-align: center;">
-<Cell replaced={['c05', 'c07', 'soma', 'c09', 'c11']} />
-<span style="white-space: nowrap;">19 区画のうち 5 区画を置き換え</span>
-</div>
-
-<div class="cols" style="grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 3cqw; align-items: center;">
-<div>
-
-<Results name="vram" />
-
-</div>
-<div>
-
-- GPU に細胞を並べて測る
-- 1 細胞あたりの VRAM<br />＝ (状態＋カーネル)÷細胞数
-- 状態：972 → 892 B（−8 %）
-- 細胞が多いと<br />**状態の削減だけが残る**
-
-</div>
-</div>
 
 ---
 
