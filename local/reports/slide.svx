@@ -175,11 +175,9 @@ $\dot x = \alpha_x(V)(1 - x) - \beta_x(V)x (x=h,n,c)$ の右辺の項の線形�
 <p style="text-align: center;">1：完全に一致　0：でたらめに打った発火と同じ</p>
 
 
-
-基準はKAM（Kepler et al. 1992）＝学習なしの解析的な縮約
-
-
 </div>
+代理モデルの評価には、一致率Γで元のモデルのスパイク発射タイミングとの一致を評価。
+比較対象として、学習なしの解析的な縮約であるKepler-Abbott-Marderモデル（Kepler et al. 1992）(以降KAMと略)
 
 ---
 
