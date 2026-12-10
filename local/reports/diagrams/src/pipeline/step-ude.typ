@@ -43,7 +43,7 @@
     // 補正（学習する）
     block(
       (3, -1),
-      [補正 \ #text(size: 24pt)[$sum_k xi_k thin theta_k (V, z)$]],
+      [補正 \ #text(size: 24pt)[$sum_k xi_k thin theta_k (V, z)$ \ $theta_k$：SINDy と同じ基底関数]],
       <cor>,
       stroke: 1pt + red,
     ),

@@ -472,7 +472,7 @@ PCA + SINDyは64ヘルツで、わずかに低いものの、元のモデルの�
 
 </div>
 
-<p style="font-size: 0.9em;">UDE（Universal Differential Equations）：既知の式に学習する項を足す<br />Galerkin 射影は固定し、補正の係数 $\xi_k$ だけを学ぶ</p>
+<p style="font-size: 0.9em;">UDE（Universal Differential Equations）：既知の式に学習する項を足す<br />Galerkin 射影は固定し、補正の係数 $\xi_k$ だけを学ぶ（基底関数 $\theta_k$ は SINDy と同じ）</p>
 
 ---
 
@@ -496,13 +496,14 @@ PCA + SINDyは64ヘルツで、わずかに低いものの、元のモデルの�
 
 ## まとめと今後
 
-- 手法：ゲート $\textcolor{#3333b3}{h, n, c}$ を PCA で $\textcolor{#3333b3}{z}$ 1 本にまとめ、$dz/dt$ を SINDy で同定
-- 精度：soma だけなら KAM と同程度か上回るが、Multi-Compにすると崩れる
-- 原因：SINDyは十分に隠れたダイナミクスを表現できているため、潜在表現の取り方に問題があるかも
-- メモリ：細胞が多いと、状態の削減（−8 %）がそのまま効く
+- 手法：ゲート $\textcolor{#3333b3}{h, n, c}$ を PCA で $\textcolor{#3333b3}{z}$ 1 本にまとめ、$d\textcolor{#3333b3}{z}/dt$ を SINDy で同定
+- soma だけ：KAM と同程度か上回り、メモリは状態が −8 %（KAM と同じ）
+- 区画を増やすと：PCA + SINDy は発火の後に高い電位へ張り付く
+- 原因：SINDy は Galerkin 射影を学んでいただけ → 補正を足す（UDE）
+- UDE：張り付きは消えたが、一致率は上がらない
 
 ### 今後
 
-- 区画を増やしても崩れない学習の仕方を探す(学習電流をKistlerのノイズ電流にするなど)
-- KAMのような解析ベースでのモデルでは再現できない入出力パターンの探索
-- 現状では、SINDyを使うメリットがなく、Galerkin射影で十分
+- 複数の細胞の形を同時に教師にし、形を変えても崩れない補正にする
+- 補正の学習が足りているかを確かめる
+- KAM では再現できない入出力パターンの探索
