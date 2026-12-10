@@ -17,7 +17,7 @@
   const FIGURES: Record<string, Picture[]> = {
     response: [{ file: 'traub_experiment.png', caption: 'モルモットCA3 錐体細胞の膜電位（Traub et al. 1991 fig 4B）', height: 21 }],
     brain: [
-      { file: 'embodied_2.png', caption: 'Kuniyoshi et al. 2023', height: 22 },
+      { file: 'embodied_2.png', caption: 'Kuniyoshi et al. 2023', height: 19 },
     ],
     neuron: [{ file: 'pyramidal.png', caption: 'モルモットの CA3 錐体細胞（NeuroMorpho.Org）', height: 15 }],
     compartments: [{ file: 'traub_comp.png', caption: '19 区画のモデル（Traub et al. 1991）', height: 9 }],

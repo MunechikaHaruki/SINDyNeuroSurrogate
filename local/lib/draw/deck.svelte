@@ -9,8 +9,7 @@
 -->
 <script lang="ts">
   import { onMount, type Snippet } from 'svelte';
-  import { hash as readHash } from '../app/hash.svelte.ts';
-  import { Scripts } from '../app/scripts.svelte.ts';
+    import { Scripts } from '../app/scripts.svelte.ts';
   import { narrator, sentences, type Sentence, type Voice } from '../app/voice.ts';
   import { PALETTE } from './palette.ts';
   import ScriptRow from './script.svelte';
@@ -86,9 +85,10 @@
     slides = made.slides;
     count = slides.length;
     void scripts.start(made.texts);
-    // URL の番号のスライドへ
-    const wanted = (Number(readHash().split('/')[1]) || 1) - 1;
-    if (wanted > 0) slides[Math.min(wanted, count - 1)]?.scrollIntoView({ block: 'start' });
+    // URL の番号のスライドへ。描き直し（svx を直したとき）では、組み直す間に縮んだページのまま下の方に残らないよう、1 枚目でも合わせる
+    const wanted = Math.min((Number(decodeURIComponent(location.hash.slice(1)).split('/')[1]) || 1) - 1, count - 1);
+    index = wanted;
+    slides[wanted]?.scrollIntoView({ block: 'start' });
     // スクロールで一番よく見えているスライドを今のスライドにする
     /** スライドごとの見えている割合（slides と同じ並び）。 */
     const seen: number[] = [];
@@ -123,7 +123,7 @@
     };
   });
 
-  /** 発表中は今のスライドだけを出す。URL の番号をそろえる。 */
+  /** 発表中は今のスライドだけを出す。URL の番号をそろえる。スクロールのたびに変わるので、# を見ている画面を動かさないよう URL だけを書き換え、描き直したときは location.hash を直に読む。 */
   $effect(() => {
     slides.forEach((s, i) => s.classList.toggle('current', i === index));
     if (count > 0) history.replaceState(history.state, '', `#${name}/${index + 1}`);
@@ -267,6 +267,13 @@
     if (reading) void narrate();
   }
   const present = () => void stage.requestFullscreen();
+  /** 番号の欄で n 枚目（1 始まり）へ飛ぶ。範囲の外は端に寄せる。 */
+  function jump(n: number): void {
+    if (!Number.isFinite(n) || count === 0) return;
+    const to = Math.min(Math.max(Math.round(n), 1), count) - 1;
+    index = to;
+    slides[to]?.scrollIntoView({ block: 'start' });
+  }
   /** 読み上げを始めるか止める。始めるときは全画面にする。 */
   async function toggle(): Promise<void> {
     if (reading) return stop();
@@ -293,6 +300,21 @@
 <div class="flex flex-col gap-3">
   <div class="deck-controls flex flex-wrap items-center gap-x-3 gap-y-2 bg-paper text-sm">
     <button type="button" onclick={present}>発表（F）</button>
+    <label class="inline-flex items-center gap-1">
+      <input
+        type="number"
+        min="1"
+        max={count}
+        value={index + 1}
+        class="w-14 text-right"
+        aria-label="何枚目へ飛ぶか"
+        onkeydown={event => {
+          if (event.key === 'Enter') jump(Number(event.currentTarget.value));
+        }}
+        onchange={event => jump(Number(event.currentTarget.value))}
+      />
+      / {count}
+    </label>
     {#if reader}
       <button type="button" onclick={toggle}>読み上げ（V）</button>
       {#if total > 0}<span class="font-mono text-subtle">原稿 {clock(total)}</span>{/if}

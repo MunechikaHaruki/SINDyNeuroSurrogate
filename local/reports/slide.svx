@@ -41,9 +41,8 @@ Biophysical ニューロンモデルに対する代理モデル
 
 <Figures name="response" />
 
-- ニューロンの膜電位応答は連立の常微分方程式を解くことで知れる
-- 膜電位以外の変数は隠れ変数
-
+ニューロン(脳細胞の一種)は、外部からの入力に応じ、内外の電位差(膜電位)が左図のように応答。
+ニューロンのシミュレーションはゲート変数を含む多くの状態変数が必要。
 <aside>
 
 まず、ニューロンというのは、脳を構成する情報素子で、外部からの電流入力に応じて、左図のようなスパイク状の応答を行います。
@@ -58,7 +57,7 @@ Biophysical ニューロンモデルに対する代理モデル
 
 ## 脳シミュレーションの問題
 
-<div class="cols" style="grid-template-columns: 2fr 3fr; gap: 2cqw; align-items: center;">
+<div class="cols" style="grid-template-columns: 1fr 1fr; gap: 2cqw; align-items: center;">
 <div>
 
 <Figures name="brain" />
@@ -70,10 +69,10 @@ Biophysical ニューロンモデルに対する代理モデル
 
 </div>
 </div>
+脳シミュレーションはニューロンを並列で計算することで行われる（左図がニューロンモデル）。
+GPU での脳シミュレーションは、ゲート変数が VRAM(GPU上のメモリ領域) を圧迫
 
-GPU で脳シミュレーションを行うと、ゲート変数が VRAM を圧迫する
-
-目的：膜電位応答を、より少ないメモリで再現する代理モデルを作る
+<p style="border: 0.15cqw solid var(--deck-accent); color: var(--deck-accent); padding: 0.5cqw 1.2cqw; margin: 0 auto; width: fit-content; text-align: center;">目的：膜電位応答を、より少ないメモリで再現する代理モデルを作る</p>
 
 <aside>
 
@@ -86,7 +85,6 @@ GPU で脳シミュレーションを行うと、ゲート変数が VRAM を圧�
 
 ## Traub モデル
 
-ニューロンが持つ空間形状を連結するコンパートメントとして扱うモデル（Compartment ごとに状態変数を持つ）
 
 <div class="cols" style="grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: 1cqw; align-items: center;">
 <div>
@@ -129,29 +127,35 @@ $$
 </div>
 </div>
 
+Traubモデルは、ニューロンが持つ空間形状(左上図)を連結するコンパートメント(左下図)として扱うモデル。
+Traubモデルに対して代理モデルを構築。
+
+
+
 ---
 
 ## 代理モデルの構成
 
-ゲート $\textcolor{#1f6fd1}{h, n, c}$ の代わりに1つの潜在変数 $\textcolor{#1f6fd1}{z}$ をVRAMに保持
 
-<div style="width: 92%; margin: 0 auto;">
+<div style="width: 90%; margin: 0 auto;">
 
 <Diagram name="pipeline/step-hnc" />
 
 </div>
 
+オリジナルのTraubモデルの計算の中から、ゲート変数 $\textcolor{#1f6fd1}{h, n, c}$ の時間発展と保存について、
+$\textcolor{#1f6fd1}{h, n, c}$ を圧縮したzの計算に置き換える。
+
 ---
 
 ## 学習方法
-
-PCAとSINDyを学習する
-
 <div style="width: 76%; margin: 0 auto;">
 
 <Diagram name="pipeline/train-hnc" />
 
 </div>
+
+zの計算は、PCAのdecoder部とSINDyが担う。
 
 ---
 
