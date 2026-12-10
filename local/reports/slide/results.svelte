@@ -211,10 +211,19 @@
   }
 
   /** 掃引の点 SHOWN_CURRENT の、元のモデルと列の膜電位を重ねた線（元は実線、列は破線。色は i-f カーブと同じ順）。 */
-  function voltageChart(size: Size, r: InputsReply, k: number, labels: string[], window?: [number, number]): Element {
+  /** headroom は縦軸の上に足す余白の、線の幅に対する割合（右上に凡例の箱を重ねるとき、線が箱の下に収まるように）。 */
+  function voltageChart(size: Size, r: InputsReply, k: number, labels: string[], window?: [number, number], headroom = 0): Element {
     const traces = [];
     for (const v of r.points[k].voltages) traces.push({ label: v.model ?? '元のモデル', points: v.points, dashed: v.model !== null });
-    return responseChart(size, { traces, labels, xDomain: shownWindow(r, window), xLabel: '時間 (ms)', yLabel: 'V (mV)' });
+    const xDomain = shownWindow(r, window);
+    let yDomain: [number, number] | undefined;
+    if (headroom > 0) {
+      const ys = traces.flatMap(t => t.points.filter(p => p.x >= xDomain[0] && p.x <= xDomain[1]).map(p => p.y));
+      const low = Math.min(...ys);
+      const high = Math.max(...ys);
+      yDomain = [low, high + (high - low) * headroom];
+    }
+    return responseChart(size, { traces, labels, xDomain, yDomain, xLabel: '時間 (ms)', yLabel: 'V (mV)' });
   }
 
   /** 棒の下に置く、モデルの短い呼び名。 */
@@ -332,14 +341,18 @@
     <p>（図を読めない：{inputs}）</p>
   {:else if inputs}
     {@const labels = ['元のモデル', ...inputs[0].columns.map(c => c.model)]}
-    <div style="display: flex; gap: 2cqw; justify-content: center; font-size: 2.1cqw;">
-      {#each labels as label, i (label)}
-        <span style="display: inline-flex; align-items: center; gap: 0.5cqw;">
-          <svg width="28" height="10" viewBox="0 0 28 10"><line x1="0" y1="5" x2="28" y2="5" stroke={SERIES[i % SERIES.length]} stroke-width="3" stroke-dasharray={i > 0 ? '6 4' : undefined} /></svg>
-          {labelOf(label)}
-        </span>
-      {/each}
-    </div>
+    {#snippet swatch(i: number)}<svg width="28" height="10" viewBox="0 0 28 10"><line x1="0" y1="5" x2="28" y2="5" stroke={SERIES[i % SERIES.length]} stroke-width="3" stroke-dasharray={i > 0 ? '6 4' : undefined} /></svg>{/snippet}
+    <!-- tests は凡例と Γ を図ごとの右上の箱に置くので、上の凡例は出さない -->
+    {#if name !== 'tests'}
+      <div style="display: flex; gap: 2cqw; justify-content: center; font-size: 2.1cqw;">
+        {#each labels as label, i (label)}
+          <span style="display: inline-flex; align-items: center; gap: 0.5cqw;">
+            {@render swatch(i)}
+            {labelOf(label)}
+          </span>
+        {/each}
+      </div>
+    {/if}
     {#if name === 'if'}
       {@const r = inputs[0]}
       {@const s = inputs[1]}
@@ -368,8 +381,19 @@
         {#each shown as c (c.title)}
           <div>
             <div {@attach fitted(size => currentChart(size, c.r, c.k, c.window), 360, 60)}></div>
-            <div {@attach fitted(size => voltageChart(size, c.r, c.k, labels, c.window), 360, 170)}></div>
-            <span style="font-size: 0.85em; white-space: nowrap;">{@html math(c.formula)}</span><br /><span style="font-size: 0.85em;">（{c.title}）</span><br />{gammaText(c.r, c.k)}
+            <!-- 膜電位の図の右上に、線の凡例と列ごとの Γ を箱で重ねる -->
+            <div style="position: relative;">
+              <div {@attach fitted(size => voltageChart(size, c.r, c.k, labels, c.window, 0.55), 360, 200)}></div>
+              <div style="position: absolute; top: 0.3cqw; right: 0.3cqw; padding: 0.2cqw 0.6cqw; border: 1px solid #bbb; background: white; font-size: 0.7em; text-align: left; line-height: 1.3;">
+                {#each labels as label, i (label)}
+                  {@const gamma = i > 0 ? c.r.crossings[label]?.[c.k]?.gamma : undefined}
+                  <div style="display: flex; align-items: center; gap: 0.5cqw; white-space: nowrap;">
+                    {@render swatch(i)}{labelOf(label)}{#if i > 0}（Γ = {gamma ? gamma.value.toFixed(2) : '—'}）{/if}
+                  </div>
+                {/each}
+              </div>
+            </div>
+            <span style="font-size: 0.85em; white-space: nowrap;">{@html math(c.formula)}</span><br /><span style="font-size: 0.85em;">（{c.title}）</span>
           </div>
         {/each}
       </div>
