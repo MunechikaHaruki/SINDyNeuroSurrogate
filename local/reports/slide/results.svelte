@@ -1,7 +1,7 @@
 <!--
   研究報告のスライド（../slide.svx）の結果の図。API（limits-by-current の h+n+c）から読んで、ビューアと同じ計算でスライド向けに描く。
   name で図を選ぶ：vram（gpu-memory の並列数ごとの 1 細胞あたりの VRAM）、if（過分極から脱分極への切り替えと、定常電流の電流 1 点の膜電位と i-f カーブ）、
-  tests（テスト電流の Kistler の揺らぐ電流と準周期の電流への応答）、net（limits-by-net の細胞の形を変えた応答）、coef（学習した係数の表）、space（ゲート空間の 3D）、field（(V, z) 平面の dz/dt の左右）。
+  tests（テスト電流の Kistler の揺らぐ電流と準周期の電流への応答）、net と closure（closure-by-net の区画を増やした 2 つの形の応答と、張り付き・Γ・発火の数の表。closure は補正を足したモデルも並べる）、coef（学習した係数の表）、space（ゲート空間の 3D）、field（(V, z) 平面の dz/dt の左右）。
   図は小さい幅で描いて SVG ごと引き伸ばすので、文字もスライドの幅に合わせて大きくなる。
 -->
 <script lang="ts">
@@ -55,32 +55,20 @@
   /** テスト電流のページで描く範囲 [ms]。初見で追える長さに絞る（Γ は全区間の値）。 */
   const TESTS_WINDOW: [number, number] = [0, 200];
 
-  /** 細胞の形を変える実験と、見せる 4 つの形（入力、使った区画、置き換えた区画、呼び名）。電流はどれも Kistler の σ=20。 */
-  const NET = 'limits-by-net';
-  const NET_KISTLER = 'kistler.duration=2000.mean=0.seed=0.sigma=20.silence_duration=10';
-  const NA_DR = ['c05', 'c07', 'soma', 'c09', 'c11'];
-  const SHAPES = [
-    { input: `traub19.soma-${NET_KISTLER}-in.soma-sub.soma`, used: ['soma'], replaced: ['soma'], title: 'soma だけ' },
-    { input: `traub19.c07-${NET_KISTLER}-in.c07-sub.c07`, used: ['c07'], replaced: ['c07'], title: '樹状突起 c07 だけ' },
-    { input: `traub19.c05+c06+c07+soma+c09+c10+c11-${NET_KISTLER}-in.soma-sub.c05+c07+soma+c09+c11`, used: ['c05', 'c06', 'c07', 'soma', 'c09', 'c10', 'c11'], replaced: NA_DR, title: 'soma を挟む 7 区画' },
-    { input: `traub19-${NET_KISTLER}-in.soma-sub.c05+c07+soma+c09+c11`, used: undefined, replaced: NA_DR, title: '19 区画全部' },
-  ];
-
-  /** 補正（UDE）を足したモデルを同じ 4 つの形で見る実験。7 区画と 19 区画は揺らぎの平均を 15 にずらす（平均 0 では元のモデルがほとんど発火しない）。 */
+  /** 細胞の形を変えた図と補正の図で見せる、区画を増やした 2 つの形（入力、使った区画、置き換えた Na と DR を持つ 5 区画、呼び名）。
+   * 電流はどちらも Kistler の揺らぐ電流（σ=20）の平均を 15 にずらしたもの（平均 0 では元のモデルがほとんど発火しない）を soma に入れる。補正と同じ入力なので、補正の実験から読む。 */
   const CLOSURE = 'closure-by-net';
-  const CLOSURE_KISTLER_15 = 'kistler.duration=2000.mean=15.seed=0.sigma=20.silence_duration=10';
-  const CLOSURE_SHAPES = [
-    SHAPES[0],
-    SHAPES[1],
-    { ...SHAPES[2], input: `traub19.c05+c06+c07+soma+c09+c10+c11-${CLOSURE_KISTLER_15}-in.soma-sub.c05+c07+soma+c09+c11`, title: 'soma を挟む 7 区画（平均 15）' },
-    { ...SHAPES[3], input: `traub19-${CLOSURE_KISTLER_15}-in.soma-sub.c05+c07+soma+c09+c11`, title: '19 区画全部（平均 15）' },
+  const KISTLER_15 = 'kistler.duration=2000.mean=15.seed=0.sigma=20.silence_duration=10';
+  const NA_DR = ['c05', 'c07', 'soma', 'c09', 'c11'];
+  const NET_SHAPES = [
+    { input: `traub19.c05+c06+c07+soma+c09+c10+c11-${KISTLER_15}-in.soma-sub.c05+c07+soma+c09+c11`, used: ['c05', 'c06', 'c07', 'soma', 'c09', 'c10', 'c11'], replaced: NA_DR, title: 'soma を挟む 7 区画' },
+    { input: `traub19-${KISTLER_15}-in.soma-sub.c05+c07+soma+c09+c11`, used: undefined, replaced: NA_DR, title: '19 区画全部' },
   ];
   /** 補正の図で並べる列と呼び名（補正は 7 区画の細胞で学んだもの）。 */
   const CLOSURE_LABELS: Record<string, string> = {
     'kam.h+n+c': 'KAM',
     'pca-sindy.h+n+c': 'PCA + SINDy',
     'pca-closure-fit-traub19-soma.h+n+c': 'Galerkin + 補正',
-    'kam-closure-anchor-fit-traub19-soma.h+n+c': 'KAM + 補正',
   };
   /** 列の呼び名。 */
   const labelOf = (m: string) => LABELS[m] ?? CLOSURE_LABELS[m] ?? m;
@@ -121,10 +109,8 @@
     } else if (name === 'tests') {
       out.push(ask('inputs', { experiment: EXPERIMENT, input: KISTLER, models, window: TESTS_WINDOW }));
       out.push(ask('inputs', { experiment: EXPERIMENT, input: QUASI, models, window: TESTS_WINDOW }));
-    } else if (name === 'closure') {
-      for (const shape of CLOSURE_SHAPES) out.push(ask('inputs', { experiment: CLOSURE, input: shape.input, models, window: KISTLER_WINDOW }));
     } else {
-      for (const shape of SHAPES) out.push(ask('inputs', { experiment: NET, input: shape.input, models, window: KISTLER_WINDOW }));
+      for (const shape of NET_SHAPES) out.push(ask('inputs', { experiment: CLOSURE, input: shape.input, models, window: KISTLER_WINDOW }));
     }
     return out;
   }
@@ -155,16 +141,6 @@
     const first = terms.slice(0, half).join(' ');
     const second = terms.slice(half).join(' ');
     return String.raw`\begin{aligned}\frac{dz}{dt} &= ${first} \\ &\quad ${second} + \cdots\end{aligned}`;
-  }
-
-  /** 掃引の点 k の、列ごとの Γ をキャプション用に並べる（Γ が出ない列は —）。 */
-  function gammaText(r: InputsReply, k: number): string {
-    const parts = [];
-    for (const c of r.columns) {
-      const gamma = r.crossings[c.model]?.[k]?.gamma;
-      parts.push(`${labelOf(c.model)} ${gamma ? gamma.value.toFixed(2) : '—'}`);
-    }
-    return `Γ：${parts.join('、')}`;
   }
 
   /** 図を幅 width・高さ height で描き、SVG を引き伸ばして置く（文字も同じ比で大きくなる）。 */
@@ -223,6 +199,17 @@
       peak: train?.features['peak_voltage']?.[0] ?? null,
     });
     return [row('元のモデル', s.spikes.original[0]), ...s.columns.map(c => row(c.model, s.spikes.columns[c.model]?.[0]))];
+  }
+
+  /** 形 1 つの表の行（元のモデルと列の順）。張り付き [ms]（−40 mV を越えたまま 5 ms より長く続いた時間の合計）、Γ（元のモデルは無し）、発火の数。 */
+  function netRows(r: InputsReply): { label: string; stuck: number; gamma: number | null; count: number }[] {
+    const first = r.crossings[r.columns[0]!.model]![0]!;
+    const rows = [{ label: '元のモデル', stuck: first.stuck[0], gamma: null as number | null, count: first.count[0] }];
+    for (const c of r.columns) {
+      const x = r.crossings[c.model]![0]!;
+      rows.push({ label: c.model, stuck: x.stuck[1], gamma: x.gamma?.value ?? null, count: x.count[1] });
+    }
+    return rows;
   }
 
   /** 掃引の点 SHOWN_CURRENT の、元のモデルと列の膜電位を重ねた線（元は実線、列は破線。色は i-f カーブと同じ順）。 */
@@ -357,17 +344,7 @@
   {:else if inputs}
     {@const labels = ['元のモデル', ...inputs[0].columns.map(c => c.model)]}
     {#snippet swatch(i: number)}<svg width="28" height="10" viewBox="0 0 28 10"><line x1="0" y1="5" x2="28" y2="5" stroke={SERIES[i % SERIES.length]} stroke-width="3" stroke-dasharray={i > 0 ? '6 4' : undefined} /></svg>{/snippet}
-    <!-- tests は凡例と Γ を図ごとの右上の箱に、if は左の表の列の名前に線の見本を付けて凡例にするので、上の凡例は出さない（下に一文を置く場所を空ける） -->
-    {#if name !== 'tests' && name !== 'if'}
-      <div style="display: flex; gap: 2cqw; justify-content: center; font-size: 2.1cqw;">
-        {#each labels as label, i (label)}
-          <span style="display: inline-flex; align-items: center; gap: 0.5cqw;">
-            {@render swatch(i)}
-            {labelOf(label)}
-          </span>
-        {/each}
-      </div>
-    {/if}
+    <!-- 凡例は上に置かず、tests は図ごとの右上の箱、if と net と closure は表の名前に線の見本を付けて兼ねる（下に一文を置く場所を空ける） -->
     {#if name === 'if'}
       {@const r = inputs[0]}
       {@const s = inputs[1]}
@@ -430,34 +407,42 @@
           </div>
         {/each}
       </div>
-    {:else if name === 'closure'}
-      <!-- 形ごとに電流の平均が違うので、電流の図は置かず、形の名前に添える -->
-      <div style="display: grid; grid-template-columns: 1fr 1fr; column-gap: 3cqw; row-gap: 1cqw; font-size: 2cqw; text-align: center; align-items: start;">
-        {#each CLOSURE_SHAPES as shape, i (shape.input)}
-          {@const r = inputs[i]}
-          <div>
-            <div {@attach fitted(size => voltageChart(size, r, 0, labels, KISTLER_WINDOW), 360, 85)}></div>
-            {shape.title}<br />{gammaText(r, 0)}
-          </div>
-        {/each}
-      </div>
     {:else}
       {@const first = inputs[0]}
-      <!-- どの形にも同じ電流を入れるので、電流はほかのページの区画の図と同じ右上に 1 本だけ置く -->
+      <!-- どちらの形にも同じ電流を入れるので、電流はほかのページの区画の図と同じ右上に 1 本だけ置く -->
       <div style="position: absolute; top: 1.5cqw; right: 5cqw; width: 30cqw; font-size: 1.8cqw; text-align: center;">
         <div {@attach fitted(size => currentChart(size, first, 0, KISTLER_WINDOW), 360, 60)}></div>
-        <span style="white-space: nowrap;">どの形にも入れる電流（Kistler σ = 20）</span>
+        <span style="white-space: nowrap;">soma に入れる電流（Kistler、平均 15）</span>
+        <div style="font-size: 0.85em; white-space: nowrap;">張り付き：−40 mV 超が 5 ms 以上続いた時間</div>
       </div>
-      <div style="display: grid; grid-template-columns: 1fr 1fr; column-gap: 3cqw; row-gap: 1.5cqw; font-size: 2cqw; text-align: center; align-items: start;">
-        {#each SHAPES as shape, i (shape.input)}
+      <div style="display: grid; grid-template-columns: 1fr 1fr; column-gap: 3cqw; font-size: 2cqw; text-align: center; align-items: start;">
+        {#each NET_SHAPES as shape, i (shape.input)}
           {@const r = inputs[i]}
           <div>
-            <div {@attach fitted(size => voltageChart(size, r, 0, labels, KISTLER_WINDOW), 360, 80)}></div>
+            <div {@attach fitted(size => voltageChart(size, r, 0, labels, KISTLER_WINDOW), 360, 150)}></div>
             <div style="width: 16cqw; margin: 0.3cqw auto 0;"><Cell used={shape.used} replaced={shape.replaced} /></div>
-            {shape.title}<br />{gammaText(r, 0)}
+            {shape.title}
+            <!-- 行はモデルで、名前に線の見本を付けてこのページの凡例にする -->
+            <table style="margin: 0.4cqw auto 0; border-collapse: collapse; font-size: 0.9em; line-height: 1.3;">
+              <tbody>
+                <tr>
+                  <th></th>
+                  {#each ['張り付き (ms)', 'Γ', '発火の数'] as head (head)}<th style="padding: 0 0.8cqw; font-weight: normal; white-space: nowrap;">{head}</th>{/each}
+                </tr>
+                {#each netRows(r) as row, j (row.label)}
+                  <tr>
+                    <th style="padding: 0 0.8cqw; font-weight: normal; text-align: left;"><span style="display: inline-flex; align-items: center; gap: 0.5cqw; white-space: nowrap;">{@render swatch(j)}{labelOf(row.label)}</span></th>
+                    <td style="padding: 0 0.8cqw;">{row.stuck.toFixed(0)}</td>
+                    <td style="padding: 0 0.8cqw;">{row.gamma === null ? '—' : row.gamma.toFixed(2)}</td>
+                    <td style="padding: 0 0.8cqw;">{row.count}</td>
+                  </tr>
+                {/each}
+              </tbody>
+            </table>
           </div>
         {/each}
       </div>
+      <div style="font-size: 2.3cqw; margin-top: 0.4cqw;">{@render children?.()}</div>
     {/if}
   {:else}
     <p>（図を読んでいる）</p>

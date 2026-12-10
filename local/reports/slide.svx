@@ -437,7 +437,7 @@ PCA + SINDyは64ヘルツで、わずかに低いものの、元のモデルの�
 
 ## 細胞の形を変えた場合
 
-<Results name="net" />
+<Results name="net">区画を増やすと、PCA + SINDy は発火の後に高い電位へ張り付く</Results>
 
 ---
 
@@ -478,7 +478,7 @@ PCA + SINDyは64ヘルツで、わずかに低いものの、元のモデルの�
 
 ## 補正を足した場合
 
-<Results name="closure" />
+<Results name="closure">7 区画の細胞で補正を学ぶと、張り付きが消える</Results>
 
 ---
 
