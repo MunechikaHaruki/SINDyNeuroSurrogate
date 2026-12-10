@@ -200,6 +200,9 @@ $\dot x = \alpha_x(V)(1 - x) - \beta_x(V)x (x=h,n,c)$ の右辺の項の線形�
 </div>
 </div>
 
+PCAで学習したzの軸はほぼhと並行(左図)なので、 dz/dt ≈ dh/dtとなる。<br />
+これはSINDy係数でhの式の項$(\alpha_h,\beta_h)$となることからも確かめれる
+
 ---
 
 ## テスト電流を与えた場合
