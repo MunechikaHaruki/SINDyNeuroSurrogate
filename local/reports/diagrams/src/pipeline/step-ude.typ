@@ -6,7 +6,7 @@
 #set text(size: 16pt)
 
 #let red = rgb("#d62728")
-#let blue = rgb("#1f6fd1")
+#let blue = rgb("#3333b3")
 #let hnc = text(fill: blue, $h, n, c$)
 
 #let block(pos, body, name, ..args) = node(

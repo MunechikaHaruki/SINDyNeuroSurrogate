@@ -6,7 +6,7 @@
 #set text(size: 16pt)
 
 #let red = rgb("#d62728")
-#let blue = rgb("#1f6fd1")
+#let blue = rgb("#3333b3")
 // 圧縮するゲート h, n, c（青。z と同じ色で、まとめる前と後をつなぐ）
 #let hnc = text(fill: blue, $h, n, c$)
 

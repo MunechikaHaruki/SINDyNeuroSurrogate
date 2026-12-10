@@ -7,7 +7,7 @@
 #let width = 110mm
 #let row = 10mm
 #let window = 4mm
-#let blue = rgb("#1f6fd1")
+#let blue = rgb("#3333b3")
 #let red = rgb("#d62728")
 #let green = rgb("#2e8b3a")
 

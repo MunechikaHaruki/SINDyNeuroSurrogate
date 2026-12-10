@@ -1,7 +1,7 @@
 // 図に置く波形の小さな絵。Typst の curve で描くので、fletcher のノードの中身にそのまま使える。
 // 点は横 0〜1、縦 0〜1 に正規化して渡し、幅 w・高さ h の箱に引き伸ばす。
 
-#let blue = rgb("#1f6fd1")
+#let blue = rgb("#3333b3")
 #let green = rgb("#2e8b3a")
 #let orange = rgb("#e8870e")
 

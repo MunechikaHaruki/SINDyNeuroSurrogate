@@ -5,7 +5,7 @@
 #show: style
 #set text(size: 16pt)
 
-#let blue = rgb("#1f6fd1")
+#let blue = rgb("#3333b3")
 #let gray = rgb("#888888")
 
 // 3 次元のベクトルの計算と、紙面への斜めの投影

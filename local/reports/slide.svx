@@ -98,14 +98,14 @@ GPU での脳シミュレーションは、ゲート変数が VRAM(GPU上のメ�
 
 $$
 \begin{aligned}
-C\frac{dV_i}{dt} &= -\bigl[\,\bar g_{\text{Na}}\, m_i^2 \textcolor{#1f6fd1}{h_i}\,(V_i - E_{\text{Na}}) + \bar g_{\text{DR}}\, \textcolor{#1f6fd1}{n_i}\,(V_i - E_{\text{K}}) \\
-&\qquad + \bar g_{\text{C}}\, \textcolor{#1f6fd1}{c_i} \min(1, \chi_i/250)\,(V_i - E_{\text{K}}) + \cdots\bigr] \\
+C\frac{dV_i}{dt} &= -\bigl[\,\bar g_{\text{Na}}\, m_i^2 \textcolor{#3333b3}{h_i}\,(V_i - E_{\text{Na}}) + \bar g_{\text{DR}}\, \textcolor{#3333b3}{n_i}\,(V_i - E_{\text{K}}) \\
+&\qquad + \bar g_{\text{C}}\, \textcolor{#3333b3}{c_i} \min(1, \chi_i/250)\,(V_i - E_{\text{K}}) + \cdots\bigr] \\
 &\quad + \sum_{j} g_{ij}(V_j - V_i) + I_{\text{inj}}
 \end{aligned}
 $$
 
 $$
-\frac{dx_i}{dt} = \alpha_x(V_i)(1-x_i) - \beta_x(V_i)\,x_i \quad (x = \textcolor{#1f6fd1}{h, n, c}, \ldots)
+\frac{dx_i}{dt} = \alpha_x(V_i)(1-x_i) - \beta_x(V_i)\,x_i \quad (x = \textcolor{#3333b3}{h, n, c}, \ldots)
 $$
 
 <div style="display: flex; align-items: center; justify-content: center; gap: 1cqw;">
@@ -113,8 +113,8 @@ $$
 
 $$
 \begin{aligned}
-\alpha_{\textcolor{#1f6fd1}{h}}(V) &= 0.128\, e^{-(V + 43)/18} \\
-\beta_{\textcolor{#1f6fd1}{h}}(V) &= \frac{4}{1 + e^{-(V + 20)/5}}
+\alpha_{\textcolor{#3333b3}{h}}(V) &= 0.128\, e^{-(V + 43)/18} \\
+\beta_{\textcolor{#3333b3}{h}}(V) &= \frac{4}{1 + e^{-(V + 20)/5}}
 \end{aligned}
 $$
 
@@ -143,8 +143,8 @@ Traubモデルに対して代理モデルを構築。
 
 </div>
 
-元のモデルの計算の中から、ゲート変数 $\textcolor{#1f6fd1}{h, n, c}$ の時間発展と保存について、
-$\textcolor{#1f6fd1}{h, n, c}$ を圧縮したzの計算に置き換える。
+元のモデルの計算の中から、ゲート変数 $\textcolor{#3333b3}{h, n, c}$ の時間発展と保存について、
+$\textcolor{#3333b3}{h, n, c}$ を圧縮したzの計算に置き換える。
 
 ---
 
@@ -188,7 +188,7 @@ $\dot x = \alpha_x(V)(1 - x) - \beta_x(V)x (x=h,n,c)$ の右辺の項の線形�
 
 <Results name="space" />
 
-<p style="font-size: 0.8em; text-align: center; white-space: nowrap;">$\textcolor{#1f6fd1}{h, n, c}$ → PCA の 1 軸 $\textcolor{#1f6fd1}{z}$<br />学習データを圧縮した際の寄与率：99%</p>
+<p style="font-size: 0.8em; text-align: center; white-space: nowrap;">$\textcolor{#3333b3}{h, n, c}$ → PCA の 1 軸 $\textcolor{#3333b3}{z}$<br />学習データを圧縮した際の寄与率：99%</p>
 
 </div>
 <div>
@@ -269,7 +269,7 @@ $\dot x = \alpha_x(V)(1 - x) - \beta_x(V)x (x=h,n,c)$ の右辺の項の線形�
 
 <Diagram name="pipeline/galerkin" />
 
-<p style="font-size: 0.75em; text-align: right;">①〜③ を各 $(V, \textcolor{#1f6fd1}{z})$ で計算して色にしたのが右上 →<br />色：$d\textcolor{#1f6fd1}{z}/dt$、破線：$d\textcolor{#1f6fd1}{z}/dt = 0$</p>
+<p style="font-size: 0.75em; text-align: right;">①〜③ を各 $(V, \textcolor{#3333b3}{z})$ で計算して色にしたのが右上 →<br />色：$d\textcolor{#3333b3}{z}/dt$、破線：$d\textcolor{#3333b3}{z}/dt = 0$</p>
 
 右の上下がほぼ同じ → 射影以上は学んでいない
 
@@ -291,7 +291,7 @@ $\dot x = \alpha_x(V)(1 - x) - \beta_x(V)x (x=h,n,c)$ の右辺の項の線形�
 
 </div>
 
-<p style="font-size: 0.8em;">係数 $\xi_k$：7 区画の細胞で置き換えて走らせた膜電位 $V(t)$ が元のモデルに重なるように、シミュレーションを通して微分し勾配法で決める（前回は各点の $d\textcolor{#1f6fd1}{z}/dt$ に最小二乗）</p>
+<p style="font-size: 0.8em;">係数 $\xi_k$：7 区画の細胞で置き換えて走らせた膜電位 $V(t)$ が元のモデルに重なるように、シミュレーションを通して微分し勾配法で決める（前回は各点の $d\textcolor{#3333b3}{z}/dt$ に最小二乗）</p>
 
 ---
 
@@ -303,7 +303,7 @@ $\dot x = \alpha_x(V)(1 - x) - \beta_x(V)x (x=h,n,c)$ の右辺の項の線形�
 
 ## まとめと今後
 
-- 手法：ゲート $\textcolor{#1f6fd1}{h, n, c}$ を PCA で $\textcolor{#1f6fd1}{z}$ 1 本にまとめ、$dz/dt$ を SINDy で同定
+- 手法：ゲート $\textcolor{#3333b3}{h, n, c}$ を PCA で $\textcolor{#3333b3}{z}$ 1 本にまとめ、$dz/dt$ を SINDy で同定
 - 精度：soma だけなら KAM と同程度か上回るが、Multi-Compにすると崩れる
 - 原因：SINDyは十分に隠れたダイナミクスを表現できているため、潜在表現の取り方に問題があるかも
 - メモリ：細胞が多いと、状態の削減（−8 %）がそのまま効く
