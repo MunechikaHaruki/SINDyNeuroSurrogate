@@ -170,17 +170,14 @@ $\dot x = \alpha_x(V)(1 - x) - \beta_x(V)x (x=h,n,c)$ の右辺の項の線形�
 
 <p style="font-size: 0.8em; text-align: center;">一致率 Γ（Kistler et al. 1997）</p>
 
-$$
-\Gamma = \frac{N_{\text{一致}} - \langle N_{\text{一致}} \rangle_{\text{偶然}}}{\tfrac{1}{2}(N_{\text{orig}} + N_{\text{model}})} \cdot \frac{1}{\mathcal{N}}
-$$
+<p style="text-align: center; margin: 2cqw 0 1cqw;">$\Gamma \approx \dfrac{\text{窓に入った発火の数} - \text{偶然でも入る数}}{\text{発火の数}}$</p>
 
-<p style="font-size: 0.8em;">$N_{\text{一致}}$：窓に入った発火の数、$\mathcal{N} = 1-2\nu\Delta$：最大を 1 にそろえる</p>
+<p style="text-align: center;">1：完全に一致　0：でたらめに打った発火と同じ</p>
 
-<p style="font-size: 0.8em;">$\langle\cdot\rangle_{\text{偶然}}$：同じ発火率 $\nu$ のでたらめな発火が窓に入る数（$=2\nu\Delta N_{\text{orig}}$）</p>
 
-<p style="font-size: 0.8em;">1 で完全に一致、0 で偶然と同じ</p>
 
-<p style="font-size: 0.8em;">基準：KAM（Kepler et al. 1992）＝学習なしの解析的な縮約</p>
+基準はKAM（Kepler et al. 1992）＝学習なしの解析的な縮約
+
 
 </div>
 
