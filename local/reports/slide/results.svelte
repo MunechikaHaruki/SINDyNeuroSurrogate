@@ -9,7 +9,7 @@
   import type { Snippet } from 'svelte';
   import type { Attachment } from 'svelte/attachments';
   import type { BenchReply } from '../../../shared/api/bench.ts';
-  import type { InputsReply } from '../../../shared/api/inputs.ts';
+  import type { InputsReply, SpikeTrain } from '../../../shared/api/inputs.ts';
   import type { GateSpace, ModelReply, RhsField } from '../../../shared/api/model.ts';
   import { ask } from '../../lib/app/api.ts';
   import { lineChart, responseChart, stimulusChart } from '../../lib/draw/charts.ts';
@@ -207,7 +207,22 @@
       xLabel: `注入電流 (${r.input.unit})`,
       yLabel: '発火率 (Hz)',
       legend: false,
+      sideLabel: true,
     });
+  }
+
+  /** 発火 1 本ごとの指標の表の行（元のモデルと列の順）。切り替えの入力 s の、脱分極へ切り替えてから最初の発火までの latency [ms] と、その山 [mV]（eFEL の peak_voltage）。 */
+  function spikeRows(s: InputsReply): { label: string; latency: number | null; peak: number | null }[] {
+    // 切り替えの時刻は、電流が初めて最大（脱分極の値）になった時刻
+    const current = s.points[0]!.current;
+    const high = Math.max(...current.map(p => p.y));
+    const onset = current.find(p => p.y >= high)?.x ?? 0;
+    const row = (label: string, train: SpikeTrain | undefined) => ({
+      label,
+      latency: train?.times[0] === undefined ? null : train.times[0] - onset,
+      peak: train?.features['peak_voltage']?.[0] ?? null,
+    });
+    return [row('元のモデル', s.spikes.original[0]), ...s.columns.map(c => row(c.model, s.spikes.columns[c.model]?.[0]))];
   }
 
   /** 掃引の点 SHOWN_CURRENT の、元のモデルと列の膜電位を重ねた線（元は実線、列は破線。色は i-f カーブと同じ順）。 */
@@ -342,8 +357,8 @@
   {:else if inputs}
     {@const labels = ['元のモデル', ...inputs[0].columns.map(c => c.model)]}
     {#snippet swatch(i: number)}<svg width="28" height="10" viewBox="0 0 28 10"><line x1="0" y1="5" x2="28" y2="5" stroke={SERIES[i % SERIES.length]} stroke-width="3" stroke-dasharray={i > 0 ? '6 4' : undefined} /></svg>{/snippet}
-    <!-- tests は凡例と Γ を図ごとの右上の箱に置くので、上の凡例は出さない -->
-    {#if name !== 'tests'}
+    <!-- tests は凡例と Γ を図ごとの右上の箱に、if は左の表の列の名前に線の見本を付けて凡例にするので、上の凡例は出さない（下に一文を置く場所を空ける） -->
+    {#if name !== 'tests' && name !== 'if'}
       <div style="display: flex; gap: 2cqw; justify-content: center; font-size: 2.1cqw;">
         {#each labels as label, i (label)}
           <span style="display: inline-flex; align-items: center; gap: 0.5cqw;">
@@ -357,19 +372,37 @@
       {@const r = inputs[0]}
       {@const s = inputs[1]}
       {@const k = r.input.values.indexOf(SHOWN_CURRENT)}
+      {@const rows = spikeRows(s)}
       <!-- 左は切り替えの立ち上がり、右は定常電流の続く発火。左右とも同じ幅で描き、同じ縮尺にする -->
       <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 3cqw; font-size: 2.1cqw; text-align: center; align-items: start;">
         <div>
           <div {@attach fitted(size => currentChart(size, s, 0, SWITCH_WINDOW), 360, 65)}></div>
           <div {@attach fitted(size => voltageChart(size, s, 0, labels, SWITCH_WINDOW), 360, 165)}></div>
-          過分極から脱分極への切り替え
+          最初の発火（cf. Kepler et al. 1992 fig 5）
+          <!-- 最初の発火の latency と山の高さ。列はモデルで、列の名前に線の見本を付けてこのページの凡例にする -->
+          <table style="margin: 0.6cqw auto 0; border-collapse: collapse; font-size: 0.85em; line-height: 1.3;">
+            <tbody>
+              <tr>
+                <th></th>
+                {#each rows as row, i (row.label)}<th style="padding: 0 0.6cqw; font-weight: normal; white-space: nowrap;">{@render swatch(i)} {labelOf(row.label)}</th>{/each}
+              </tr>
+              <tr>
+                <th style="padding: 0 0.8cqw; font-weight: normal; text-align: left;">latency (ms)</th>
+                {#each rows as row (row.label)}<td style="padding: 0 0.8cqw;">{row.latency === null ? '—' : row.latency.toFixed(1)}</td>{/each}
+              </tr>
+              <tr>
+                <th style="padding: 0 0.8cqw; font-weight: normal; text-align: left;">山の高さ (mV)</th>
+                {#each rows as row (row.label)}<td style="padding: 0 0.8cqw;">{row.peak === null ? '—' : row.peak.toFixed(1)}</td>{/each}
+              </tr>
+            </tbody>
+          </table>
           <div style="text-align: left; font-size: 1.15em;">{@render children?.()}</div>
         </div>
         <div>
           <div {@attach fitted(size => voltageChart(size, r, k, labels, STEADY_WINDOW), 360, 110)}></div>
-          {SHOWN_CURRENT} μA/cm² の定常電流での膜電位
+          定常電流の入力（{SHOWN_CURRENT} μA/cm²）
           <div {@attach fitted(size => rateChart(size, r), 360, 140)}></div>
-          定常電流の強さと発火の頻度
+          I-f カーブ
         </div>
       </div>
     {:else if name === 'tests'}

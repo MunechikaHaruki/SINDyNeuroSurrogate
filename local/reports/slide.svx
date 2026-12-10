@@ -334,19 +334,16 @@ cの行は、ほとんど0です。
 
 ---
 
-## 定常電流を与えた場合
+## 最初の発火と発火の頻度
 
 <div style="position: absolute; top: 2.5cqw; right: 5cqw; width: 30cqw; font-size: 0.8em; text-align: center;">
 <Cell used={['soma']} replaced={['soma']} />
 <span style="white-space: nowrap;">soma だけを取り出して置き換え</span>
 </div>
 
-<Results name="if">
+<Results name="if" />
 
-立ち上がりは若干KAMが良い
- PCA + SINDyは周期が近い
-
-</Results>
+元のモデルに近いのは、最初の発火では KAM、発火の頻度では PCA + SINDy
 
 ---
 

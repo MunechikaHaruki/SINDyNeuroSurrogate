@@ -29,6 +29,7 @@ export function lineChart(
     yScale = 'linear',
     guides = [],
     legend,
+    sideLabel = false,
   }: {
     traces: { label: string; points: Point[]; dashed?: boolean; color?: string; dash?: string; dots?: boolean }[];
     xDomain: [number, number];
@@ -39,6 +40,8 @@ export function lineChart(
     yScale?: 'linear' | 'log';
     guides?: Guide[];
     legend?: boolean;
+    /** 縦軸の名前を、responseChart と同じく軸の横に縦書きで置く（既定は左上に横書き）。 */
+    sideLabel?: boolean;
   },
 ): Element {
   const guide = guideMarks(guides, xDomain);
@@ -54,6 +57,7 @@ export function lineChart(
       domain: yDomain,
       label: yLabel,
       labelArrow: 'none',
+      ...(sideLabel ? { labelAnchor: 'center' as const, labelOffset: 50 } : {}),
       grid: true,
       tickFormat: yScale === 'log' ? '~g' : undefined,
     },
