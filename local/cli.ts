@@ -75,6 +75,25 @@ const COMMANDS: Record<string, Command> = {
       console.log(await (await import('./reports/slide/export.ts')).exportSlides(slides));
     },
   },
+  script: {
+    help: 'スライドの原稿を、1 枚ごとに番号と見出しを付けた文字にして ~/Downloads/slide.txt に書く（人に読んでもらうため）',
+    run: async () => {
+      const { readFileSync, writeFileSync } = await import('node:fs');
+      const { homedir } = await import('node:os');
+      const { plainScript } = await import('./reports/slide/script.ts');
+      const file = join(homedir(), 'Downloads/slide.txt');
+      writeFileSync(file, plainScript(readFileSync(join(import.meta.dirname, 'reports/slide.svx'), 'utf8')));
+      console.log(file);
+    },
+  },
+  video: {
+    help: 'スライドを、原稿の読み上げと焼き込んだ字幕の付いた MP4 にする（画面と API と VOICEVOX が動いている間だけ。ffmpeg を使う）',
+    run: async () => {
+      const { slides } = settings();
+      if (!slides) throw new Error(`${SETTINGS} に slides（スライドを開く URL）が無い`);
+      console.log(await (await import('./reports/slide/video.ts')).exportVideo(slides));
+    },
+  },
 };
 
 /** できることの一覧。 */

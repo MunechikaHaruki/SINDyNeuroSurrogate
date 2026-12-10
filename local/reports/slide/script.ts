@@ -40,6 +40,17 @@ export function readScript(source: string): Written {
   return { scripts: slides.map(i => ASIDE.exec(parts[i]!)?.[1] ?? ''), voice };
 }
 
+/** 原稿を人に読んでもらうための文字（1 枚ごとに番号と見出し、その下に原稿。原稿の無いスライドは見出しだけ）。 */
+export function plainScript(source: string): string {
+  const { parts, slides } = cut(source);
+  const blocks = slides.map((i, at) => {
+    const title = /^#{1,2}\s+(.+)$/m.exec(parts[i]!)?.[1]?.trim() ?? '';
+    const text = ASIDE.exec(parts[i]!)?.[1]?.trim() ?? '';
+    return [`[${at + 1} / ${slides.length}] ${title}`, text || '（原稿なし）'].join('\n');
+  });
+  return `${blocks.join('\n\n')}\n`;
+}
+
 /** at 枚目の原稿を from から to にした svx。to が空なら <aside> ごと消す。 */
 export function withScript(source: string, at: number, from: string, to: string): string {
   const text = to.trim();

@@ -86,16 +86,19 @@ export function narrator(voice: Voice) {
     const params = new URLSearchParams({ text: spoken(text, voice.readings), speaker: String(await style('')) });
     return paced((await (await ask(`audio_query?${params}`, { method: 'POST' })).json()) as Query, voice);
   });
-  const sound = remember(async (text: string) => {
+  const wave = remember(async (text: string) => {
     const body = JSON.stringify(await query(text));
     const init = { method: 'POST', headers: { 'Content-Type': 'application/json' }, body };
-    return URL.createObjectURL(await (await ask(`synthesis?speaker=${await style('')}`, init)).blob());
+    return await (await ask(`synthesis?speaker=${await style('')}`, init)).arrayBuffer();
   });
+  const sound = remember(async (text: string) => URL.createObjectURL(new Blob([await wave(text)], { type: 'audio/wav' })));
   return {
     /** めくってから読み始めるまでに足す休み [s]。文の前後の無音（合わせて pause）の分を引く。 */
     flip: Math.max(0, voice.slidePause - voice.pause),
     /** 文の音（ブラウザの中の URL）。 */
     sound,
+    /** 文の音そのもの（WAV）。動画に綴じるときに使う。 */
+    wave,
     /** 文の並びを読む長さ [s]。音は作らないので速い。 */
     async seconds(texts: string[]): Promise<number> {
       let sum = 0;

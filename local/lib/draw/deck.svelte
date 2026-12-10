@@ -4,12 +4,13 @@
   1 枚目が # の題で始まれば表紙（中央寄せ）にする。本文のスライドは ## を左上の見出しにし、右下に番号を置く（表紙には置かない）。飾りは置かない。<div class="cols"> で 2 段組み、<strong> は beamer の alert の赤。
   F で全画面の発表になり、← → でめくる。URL の #<名前>/<番号>（1 始まり）で何枚目かを指す。PDF は reports/slide/export.ts がスライドを 1 枚ずつ撮って綴じる。
   原稿は、スライドごとに <aside> の中に書く（前後に空行）。スライドには出さず、すぐ下の欄（./script.svelte）に並べ、置いた画面に口があればそこで直せて、手を止めると svx に書き戻す（../app/scripts.svelte.ts）。欄のボタンはその 1 枚だけを、全画面にせずに読む。
-  V で全画面にして、frontmatter の voice の声（VOICEVOX。../app/voice.ts、設定の欄は ./voice.svelte）が今のスライドから原稿を読み、字幕を出し、読み終えたらめくる。
+  V で全画面にして、frontmatter の voice の声（VOICEVOX。../app/voice.ts、設定の欄は ./voice.svelte）が今のスライドから原稿を読み、字幕を出し、読み終えたらめくる。読んでいる間は ← → が 1 文ずつ前後へ移り（スライドもまたぐ）、空白で一時停止と再開（止めた文の頭から）、PageUp・PageDown がめくる。E か字幕のクリックで止めて今の文を字幕の場所で直し、Enter で書き戻してその文から読み直す（Shift+Enter は改行、Tab は直さずに戻る）。
   区切りの前には空行を置く（--- の直前が文の行だと、Markdown は見出しにしてしまう）。
 -->
 <script lang="ts">
   import { onMount, type Snippet } from 'svelte';
-    import { Scripts } from '../app/scripts.svelte.ts';
+  import type { Attachment } from 'svelte/attachments';
+  import { Scripts } from '../app/scripts.svelte.ts';
   import { narrator, sentences, type Sentence, type Voice } from '../app/voice.ts';
   import { PALETTE } from './palette.ts';
   import ScriptRow from './script.svelte';
@@ -45,6 +46,10 @@
   /** スライドごとの読む長さ [s]。VOICEVOX が開いていなければ空。 */
   let seconds = $state.raw<number[]>([]);
   let trouble = $state('');
+  /** 読み上げを止めて直している文。at 枚目の line 文目で、原稿の start から end の字を draft に置き換える。 */
+  /** 読み上げを空白で止めているか。今の文の頭から読み直して続ける。 */
+  let paused = $state(false);
+  let editing = $state<{ at: number; line: number; start: number; end: number; draft: string } | null>(null);
 
   /** 本文の要素を <hr> で区切り、区切りごとに section.slide に移す。直下の <aside>（原稿）は抜いて、文字だけを返す。中身の無い区切りは捨てる。 */
   function split(): { slides: HTMLElement[]; texts: string[] } {
@@ -165,7 +170,8 @@
   /** 通しで読む長さ [s]。原稿のあるスライドだけを、めくる間も入れて足す。 */
   const total = $derived(seconds.reduce((sum, s, at) => sum + (s > 0 ? s + (at > 0 ? (reader?.flip ?? 0) : 0) : 0), 0));
 
-  function stop(): void {
+  /** 鳴らしている音を止め、古い読み上げが先へ進まないようにする。画面は読み上げのまま。 */
+  function halt(): void {
     turn++;
     if (playing) {
       playing.source.onended = null;
@@ -173,6 +179,12 @@
       playing.done();
       playing = undefined;
     }
+  }
+
+  function stop(): void {
+    halt();
+    editing = null;
+    paused = false;
     reading = false;
     solo = -1;
     now = null;
@@ -237,15 +249,14 @@
     }
   }
 
-  /** 今のスライドの原稿を読み、終わったらめくって、最後のスライドまで続ける。 */
-  async function narrate(): Promise<void> {
+  /** start 枚目の原稿を from 文目から読み、終わったらめくって、最後のスライドまで続ける。 */
+  async function narrate(start = index, from = 0): Promise<void> {
     if (!reader) return;
     stop();
     const mine = turn;
     trouble = '';
     reading = true;
     try {
-      const start = index;
       for (let at = start; at < count; at++) {
         index = at;
         now = null;
@@ -253,7 +264,7 @@
         const rest = linesOf(at).length === 0 ? SILENT : at === start ? 0 : reader.flip * 1000;
         if (rest > 0) await new Promise(done => setTimeout(done, rest));
         if (mine !== turn) return;
-        if (!(await readSlide(at, 0, mine, true))) return;
+        if (!(await readSlide(at, at === start ? from : 0, mine, true))) return;
       }
       stop();
     } catch (e) {
@@ -266,6 +277,53 @@
     index = Math.min(Math.max(index + step, 0), count - 1);
     if (reading) void narrate();
   }
+  /** 読み上げ中に、文を 1 つ前（-1）か次（1）へ移って読み直す。スライドの端を越えたら、原稿のある隣のスライドへ。両端では動かない。 */
+  function skip(step: 1 | -1): void {
+    let at = now?.at ?? index;
+    let line = (now?.line ?? (step > 0 ? -1 : 0)) + step;
+    while (line < 0 || line >= linesOf(at).length) {
+      at += step;
+      if (at < 0 || at >= count) return;
+      line = step > 0 ? 0 : linesOf(at).length - 1;
+    }
+    void narrate(at, line);
+  }
+  /** 読み上げを一時停止するか、止めた文の頭から続ける。 */
+  function pause(): void {
+    if (paused) void narrate(now?.at ?? index, now?.line ?? 0);
+    else {
+      halt();
+      paused = true;
+    }
+  }
+  /** 読み上げを止めて、今の文を字幕の場所で直す。 */
+  function beginEdit(): void {
+    if (!reading || !now || !scripts.editable) return;
+    const sentence = linesOf(now.at)[now.line];
+    if (!sentence) return;
+    halt();
+    const text = scripts.texts[now.at]!;
+    editing = { at: now.at, line: now.line, start: sentence.start, end: sentence.end, draft: text.slice(sentence.start, sentence.end) };
+  }
+  /** 直した文を原稿に入れて書き戻し、その文から読み直す。 */
+  function commitEdit(): void {
+    if (!editing) return;
+    const { at, line, start, end, draft } = editing;
+    const text = scripts.texts[at]!;
+    scripts.edit(at, text.slice(0, start) + draft.trim() + text.slice(end));
+    scripts.flush();
+    editing = null;
+    void narrate(at, line);
+  }
+  /** 直すのをやめて、その文から読み直す。 */
+  function cancelEdit(): void {
+    if (!editing) return;
+    const { at, line } = editing;
+    editing = null;
+    void narrate(at, line);
+  }
+  /** 開いた欄にすぐ打てるようにする。 */
+  const focus: Attachment<HTMLTextAreaElement> = node => node.focus();
   const present = () => void stage.requestFullscreen();
   /** 番号の欄で n 枚目（1 始まり）へ飛ぶ。範囲の外は端に寄せる。 */
   function jump(n: number): void {
@@ -283,11 +341,15 @@
 
   function onKey(event: KeyboardEvent): void {
     const target = event.target as HTMLElement | null;
-    if (target?.closest('input, select, textarea') && !presenting) return;
+    if (editing || (target?.closest('input, select, textarea') && !presenting)) return;
     if (event.metaKey || event.ctrlKey || event.altKey) return;
     if (event.key === 'Escape' && solo >= 0) stop();
     else if (event.key === 'f') present();
     else if (event.key === 'v' && reader) void toggle();
+    else if (reading && event.key === ' ') pause();
+    else if (reading && event.key === 'e') beginEdit();
+    else if (reading && event.key === 'ArrowRight') skip(1);
+    else if (reading && event.key === 'ArrowLeft') skip(-1);
     else if (presenting && ['ArrowRight', 'PageDown', ' '].includes(event.key)) go(1);
     else if (presenting && ['ArrowLeft', 'PageUp'].includes(event.key)) go(-1);
     else return;
@@ -323,16 +385,33 @@
     {#if scripts.editable}<span class="ml-auto text-subtle">{scripts.status === '同じ' ? '保存済み' : scripts.status}</span>{/if}
     {#if trouble || scripts.trouble}<p class="w-full text-rust" role="alert">{trouble || scripts.trouble}</p>{/if}
   </div>
-  <div class={['deck-stage', { reading }]} bind:this={stage} style:--deck-ink={PALETTE.ink} style:--deck-accent={BEAMER_STRUCTURE}
-    style:--deck-alert={BEAMER_ALERT}>
+  <div class={['deck-stage', { reading }]} bind:this={stage} style:--deck-ink={PALETTE.ink} style:--deck-accent={BEAMER_STRUCTURE} style:--deck-alert={BEAMER_ALERT}>
     {#each scripts.texts as text, at (at)}
       {#if scripts.editable || text}
-        <ScriptRow {at} {text} seconds={seconds[at] ? clock(seconds[at]) : undefined} now={now?.at === at ? now.line : -1} playing={solo === at}
-          editable={scripts.editable} speaks={reader !== undefined} onedit={next => scripts.edit(at, next)} onleave={() => scripts.flush()}
-          onread={from => void readOne(at, from)} onstop={stop} />
+        <ScriptRow {at} {text} seconds={seconds[at] ? clock(seconds[at]) : undefined} now={now?.at === at ? now.line : -1} playing={solo === at} editable={scripts.editable} speaks={reader !== undefined} onedit={next => scripts.edit(at, next)} onleave={() => scripts.flush()} onread={from => void readOne(at, from)} onstop={stop} />
       {/if}
     {/each}
-    {#if reading}<p class="caption">{now?.text ?? ''}</p>{/if}
+    {#if reading && editing}
+      <textarea
+        class="caption caption-edit"
+        aria-label="今の文を直す"
+        bind:value={editing.draft}
+        {@attach focus}
+        onkeydown={event => {
+          // 変換中の Enter は確定なので拾わない。Shift+Enter は改行
+          if (event.isComposing) return;
+          if (event.key === 'Enter' && !event.shiftKey) {
+            event.preventDefault();
+            commitEdit();
+          } else if (event.key === 'Tab') {
+            event.preventDefault();
+            cancelEdit();
+          }
+        }}></textarea>
+    {:else if reading}
+      <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
+      <p class={['caption', { paused }]} onclick={beginEdit}>{now?.text ?? ''}</p>
+    {/if}
   </div>
 </div>
 <!-- 本文はいったんここに組み、onMount で section.slide に移す -->
@@ -511,5 +590,19 @@
     font-size: 3.4vh;
     line-height: 1.5;
     text-align: center;
+  }
+  /* 一時停止中は字幕を薄くする */
+  .caption.paused {
+    opacity: 0.5;
+  }
+  /* 読み上げ中に直す文。字幕と同じ場所と大きさで、打てることが分かるよう枠を付ける */
+  .caption-edit {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 1vh 4vw;
+    border: 1px solid #888;
+    background: #222;
+    font-family: inherit;
+    resize: none;
   }
 </style>

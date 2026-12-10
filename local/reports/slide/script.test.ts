@@ -2,7 +2,7 @@
 import { expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { readScript, withScript, withVoice } from './script.ts';
+import { plainScript, readScript, withScript, withVoice } from './script.ts';
 
 const VOICE = { speaker: '誰か', style: '普通', speed: 1, pause: 0.5, slidePause: 1.5, readings: { 'dz/dt': 'ディーゼット' } };
 const SOURCE = `---
@@ -68,4 +68,8 @@ test('声の設定は変えた欄だけを書き、コメントを残す', () =>
 test('今のスライドも、同じ設定を書けば 1 字も変わらない', () => {
   const real = readFileSync(join(import.meta.dir, '../slide.svx'), 'utf8');
   expect(withVoice(real, readScript(real).voice!)).toBe(real);
+});
+
+test('原稿を、番号と見出しの付いた文字にする', () => {
+  expect(plainScript(SOURCE)).toBe('[1 / 3] 表紙\n一文目。\n二文目。\n\n[2 / 3] 中身\n（原稿なし）\n\n[3 / 3] 最後\n（原稿なし）\n');
 });

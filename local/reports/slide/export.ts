@@ -1,6 +1,7 @@
 // 研究報告のスライド（../slide.svx）を、1 枚ずつ画像に撮って 1 枚 1 ページの PDF に綴じる。印刷の CSS を通さないので、画面の見え方（3D も）がそのまま写る。
 // 起こすのはエージェントの入口 ../../cli.ts の slides。手元の Google Chrome を裏で開くので、ビューアを置く画面と API が動いている間だけ書き出せる。
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { PDFDocument } from 'pdf-lib';
 import { chromium } from 'playwright-core';
@@ -14,7 +15,7 @@ const PAGE = { width: 720, height: 405 };
 const LOAD_TIMEOUT = 180_000;
 
 /** スライドを 1 枚ずつ PNG に撮る。 */
-async function capture(url: string): Promise<Buffer[]> {
+export async function capture(url: string): Promise<Buffer[]> {
   const browser = await chromium.launch({ channel: 'chrome' });
   try {
     const page = await browser.newPage({ viewport: VIEWPORT, deviceScaleFactor: SCALE });
@@ -50,8 +51,8 @@ async function bind(shots: Buffer[]): Promise<Uint8Array> {
   return await pdf.save();
 }
 
-/** 書き出す PDF（Git の外）。 */
-const PDF = join(import.meta.dirname, 'out/slide.pdf');
+/** 書き出す PDF。人に渡すものなので、手元の Downloads に置く。 */
+const PDF = join(homedir(), 'Downloads/slide.pdf');
 
 /** スライドを開いた URL から PDF を書き出し、枚数と置き場の文を返す。 */
 export async function exportSlides(url: string): Promise<string> {
