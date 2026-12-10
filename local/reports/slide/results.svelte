@@ -27,7 +27,7 @@
     name,
     children,
     stacked = false,
-  }: { name: 'vram' | 'if' | 'tests' | 'net' | 'coef' | 'space' | 'field'; children?: Snippet; stacked?: boolean } = $props();
+  }: { name: 'vram' | 'if' | 'tests' | 'net' | 'closure' | 'coef' | 'space' | 'field'; children?: Snippet; stacked?: boolean } = $props();
 
   /** 図にする実験とモデルと入力。 */
   const EXPERIMENT = 'limits-by-current';
@@ -64,6 +64,25 @@
     { input: `traub19-${NET_KISTLER}-in.soma-sub.c05+c07+soma+c09+c11`, used: undefined, replaced: NA_DR, title: '19 区画全部' },
   ];
 
+  /** 補正（UDE）を足したモデルを同じ 4 つの形で見る実験。7 区画と 19 区画は揺らぎの平均を 15 にずらす（平均 0 では元のモデルがほとんど発火しない）。 */
+  const CLOSURE = 'closure-by-net';
+  const CLOSURE_KISTLER_15 = 'kistler.duration=2000.mean=15.seed=0.sigma=20.silence_duration=10';
+  const CLOSURE_SHAPES = [
+    SHAPES[0],
+    SHAPES[1],
+    { ...SHAPES[2], input: `traub19.c05+c06+c07+soma+c09+c10+c11-${CLOSURE_KISTLER_15}-in.soma-sub.c05+c07+soma+c09+c11`, title: 'soma を挟む 7 区画（平均 15）' },
+    { ...SHAPES[3], input: `traub19-${CLOSURE_KISTLER_15}-in.soma-sub.c05+c07+soma+c09+c11`, title: '19 区画全部（平均 15）' },
+  ];
+  /** 補正の図で並べる列と呼び名（補正は 7 区画の細胞で学んだもの）。 */
+  const CLOSURE_LABELS: Record<string, string> = {
+    'kam.h+n+c': 'KAM',
+    'pca-sindy.h+n+c': 'PCA + SINDy',
+    'pca-closure-fit-traub19-soma.h+n+c': 'Galerkin + 補正',
+    'kam-closure-anchor-fit-traub19-soma.h+n+c': 'KAM + 補正',
+  };
+  /** 列の呼び名。 */
+  const labelOf = (m: string) => LABELS[m] ?? CLOSURE_LABELS[m] ?? m;
+
   /** GPU の実測の実験。 */
   const GPU = 'gpu-memory';
 
@@ -77,7 +96,7 @@
         r => (bench = r),
         e => (bench = String(e)),
       );
-    } else if (name === 'if' || name === 'tests' || name === 'net') {
+    } else if (name === 'if' || name === 'tests' || name === 'net' || name === 'closure') {
       Promise.all(inputRequests(name)).then(
         r => (inputs = r),
         e => (inputs = String(e)),
@@ -91,8 +110,8 @@
   });
 
   /** 図 name が読む入力を頼む（答えは頼んだ順に並ぶ）。 */
-  function inputRequests(name: 'if' | 'tests' | 'net'): Promise<InputsReply>[] {
-    const models = Object.keys(LABELS);
+  function inputRequests(name: 'if' | 'tests' | 'net' | 'closure'): Promise<InputsReply>[] {
+    const models = Object.keys(name === 'closure' ? CLOSURE_LABELS : LABELS);
     const out = [];
     if (name === 'if') {
       out.push(ask('inputs', { experiment: EXPERIMENT, input: STEADY, models }));
@@ -100,6 +119,8 @@
     } else if (name === 'tests') {
       out.push(ask('inputs', { experiment: EXPERIMENT, input: KISTLER, models, window: KISTLER_WINDOW }));
       out.push(ask('inputs', { experiment: EXPERIMENT, input: QUASI, models }));
+    } else if (name === 'closure') {
+      for (const shape of CLOSURE_SHAPES) out.push(ask('inputs', { experiment: CLOSURE, input: shape.input, models, window: KISTLER_WINDOW }));
     } else {
       for (const shape of SHAPES) out.push(ask('inputs', { experiment: NET, input: shape.input, models, window: KISTLER_WINDOW }));
     }
@@ -139,7 +160,7 @@
     const parts = [];
     for (const c of r.columns) {
       const gamma = r.crossings[c.model]?.[k]?.gamma;
-      parts.push(`${LABELS[c.model] ?? c.model} ${gamma ? gamma.value.toFixed(2) : '—'}`);
+      parts.push(`${labelOf(c.model)} ${gamma ? gamma.value.toFixed(2) : '—'}`);
     }
     return `Γ：${parts.join('、')}`;
   }
@@ -304,7 +325,7 @@
   {:else}
     <p>（図を読んでいる）</p>
   {/if}
-{:else if name === 'if' || name === 'tests' || name === 'net'}
+{:else if name === 'if' || name === 'tests' || name === 'net' || name === 'closure'}
   {#if typeof inputs === 'string'}
     <p>（図を読めない：{inputs}）</p>
   {:else if inputs}
@@ -313,7 +334,7 @@
       {#each labels as label, i (label)}
         <span style="display: inline-flex; align-items: center; gap: 0.5cqw;">
           <svg width="28" height="10" viewBox="0 0 28 10"><line x1="0" y1="5" x2="28" y2="5" stroke={SERIES[i % SERIES.length]} stroke-width="3" stroke-dasharray={i > 0 ? '6 4' : undefined} /></svg>
-          {LABELS[label] ?? label}
+          {labelOf(label)}
         </span>
       {/each}
     </div>
@@ -347,6 +368,17 @@
             <div {@attach fitted(size => currentChart(size, c.r, c.k, c.window), 360, 60)}></div>
             <div {@attach fitted(size => voltageChart(size, c.r, c.k, labels, c.window), 360, 170)}></div>
             <span style="font-size: 0.85em; white-space: nowrap;">{@html math(c.formula)}</span><br /><span style="font-size: 0.85em;">（{c.title}）</span><br />{gammaText(c.r, c.k)}
+          </div>
+        {/each}
+      </div>
+    {:else if name === 'closure'}
+      <!-- 形ごとに電流の平均が違うので、電流の図は置かず、形の名前に添える -->
+      <div style="display: grid; grid-template-columns: 1fr 1fr; column-gap: 3cqw; row-gap: 1cqw; font-size: 1.3cqw; text-align: center; align-items: start;">
+        {#each CLOSURE_SHAPES as shape, i (shape.input)}
+          {@const r = inputs[i]}
+          <div>
+            <div {@attach fitted(size => voltageChart(size, r, 0, labels, KISTLER_WINDOW), 360, 100)}></div>
+            {shape.title}<br />{gammaText(r, 0)}
           </div>
         {/each}
       </div>

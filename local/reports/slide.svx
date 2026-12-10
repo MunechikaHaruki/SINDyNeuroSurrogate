@@ -281,6 +281,24 @@ $$
 
 ---
 
+## UDE：Galerkin 射影に学習する補正を足す
+
+<div style="width: 92%; margin: 0 auto;">
+
+<Diagram name="pipeline/step-ude" />
+
+</div>
+
+<p style="font-size: 0.8em;">係数 $\xi_k$：7 区画の細胞で置き換えて走らせた膜電位 $V(t)$ が元のモデルに重なるように、シミュレーションを通して微分し勾配法で決める（前回は各点の $d\textcolor{#1f6fd1}{z}/dt$ に最小二乗）</p>
+
+---
+
+## 補正を足した場合
+
+<Results name="closure" />
+
+---
+
 ## まとめと今後
 
 - 手法：ゲート $\textcolor{#1f6fd1}{h, n, c}$ を PCA で $\textcolor{#1f6fd1}{z}$ 1 本にまとめ、$dz/dt$ を SINDy で同定
