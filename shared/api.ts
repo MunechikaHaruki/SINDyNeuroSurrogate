@@ -7,6 +7,7 @@ import type { CompareReply, CompareRequest } from './api/compare.ts';
 import type { Experiments, ExperimentView } from './api/experiments.ts';
 import type { InputsReply, InputsRequest } from './api/inputs.ts';
 import type { ModelReply, ModelRequest } from './api/model.ts';
+import type { TalkReply, TalkRequest } from './api/talk.ts';
 
 /** 口ごとの受け取りと返事。 */
 export type Api = {
@@ -22,4 +23,6 @@ export type Api = {
   model: { body: ModelRequest; reply: ModelReply };
   /** GPU の実測 1 本。 */
   bench: { body: BenchRequest; reply: BenchReply };
+  /** 発表の中継。Mac の発表と iPad の発表者の画面の間で、今のスライドと「次へ・前へ」を渡す（runs は読まない）。 */
+  talk: { body: TalkRequest; reply: TalkReply };
 };

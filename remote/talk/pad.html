@@ -1,0 +1,263 @@
+<!doctype html>
+<!--
+  iPad の発表者の画面。Mac で発表（F）している間、今のスライドの原稿を大きく出し、読み上げている文に色を付ける。下のボタンで Mac のスライドをめくる。
+  中継は計算する機械の API の口 talk（./talk.ts）。0.7 秒ごとに読み直す。全部の原稿は一度受け取って手元に持ち、中継か Mac から 3 秒届かなければ、
+  手元の原稿をボタンで iPad の中だけめくる（Mac は Mac のキーでめくる）。届くようになったら Mac の位置に戻る。字の大きさは A− A+ で変え、この iPad に覚えておく。
+-->
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>発表</title>
+    <style>
+      :root {
+        --ink: #1f2328;
+        --subtle: #6e7781;
+        --line: #d0d7de;
+        --mark: #fff1b8;
+        --size: 26px;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #fff;
+        color: var(--ink);
+        font-family: 'Hiragino Sans', system-ui, sans-serif;
+        -webkit-text-size-adjust: 100%;
+        touch-action: manipulation;
+      }
+      body {
+        display: flex;
+        flex-direction: column;
+        height: 100dvh;
+      }
+      header {
+        display: flex;
+        align-items: baseline;
+        gap: 16px;
+        padding: 14px 20px 10px;
+        border-bottom: 1px solid var(--line);
+      }
+      #where {
+        font-variant-numeric: tabular-nums;
+        color: var(--subtle);
+        font-size: 20px;
+        white-space: nowrap;
+      }
+      #title {
+        flex: 1;
+        font-size: 24px;
+        font-weight: 600;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      #clock {
+        font-variant-numeric: tabular-nums;
+        font-size: 24px;
+      }
+      #state {
+        font-size: 15px;
+        color: var(--subtle);
+      }
+      main {
+        flex: 1;
+        overflow-y: auto;
+        padding: 12px 24px 40px;
+        -webkit-overflow-scrolling: touch;
+      }
+      main p {
+        margin: 0;
+        padding: 6px 8px;
+        font-size: var(--size);
+        line-height: 1.65;
+        border-radius: 4px;
+      }
+      main p.now {
+        background: var(--mark);
+      }
+      main .empty {
+        color: var(--subtle);
+      }
+      footer {
+        border-top: 1px solid var(--line);
+        padding: 10px 16px calc(12px + env(safe-area-inset-bottom));
+      }
+      #next {
+        color: var(--subtle);
+        font-size: 18px;
+        margin: 0 4px 10px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .row {
+        display: flex;
+        gap: 12px;
+      }
+      button {
+        font: inherit;
+        color: var(--ink);
+        background: #f6f8fa;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+      }
+      button:active {
+        background: #e6e9ed;
+      }
+      .size {
+        width: 64px;
+        font-size: 18px;
+      }
+      .go {
+        flex: 1;
+        height: 76px;
+        font-size: 24px;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <span id="where">— / —</span>
+      <span id="title">Mac で発表（F）を始めると、ここに原稿が出る</span>
+      <span id="state"></span>
+      <span id="clock">0:00</span>
+    </header>
+    <main id="lines"></main>
+    <footer>
+      <div id="next"></div>
+      <div class="row">
+        <button type="button" class="size" data-size="-2">A−</button>
+        <button type="button" class="size" data-size="2">A+</button>
+        <button type="button" class="go" data-command="prev">◀ 前へ</button>
+        <button type="button" class="go" data-command="next">次へ ▶</button>
+      </div>
+    </footer>
+    <script>
+      /** 読み直す間隔 [ms]、Mac から届いていないとみなす長さ [ms]、中継を待つ長さ [ms]。 */
+      const EVERY = 700;
+      const STALE = 3000;
+      const WAIT = 2000;
+      const $ = id => document.getElementById(id);
+      /** 手元に持つ原稿（中継が落ちても消さない）。 */
+      let deck = null;
+      /** Mac から最後に届いた位置と、それを受けた時刻。 */
+      let synced = null;
+      let heard = 0;
+      /** 今見せている位置。Mac とつながっている間は Mac に合わせ、届かない間は iPad のボタンで動かす。 */
+      let at = 0;
+      let line = null;
+      let size = Number(localStorage.getItem('talk-size')) || 26;
+      let drawn = '';
+
+      function setSize(next) {
+        size = Math.min(Math.max(next, 16), 48);
+        localStorage.setItem('talk-size', String(size));
+        document.documentElement.style.setProperty('--size', `${size}px`);
+      }
+
+      /** 口 talk へ送る（この画面と同じ場所の /talk）。待ちすぎない。 */
+      async function send(command) {
+        const body = { from: 'pad', have: deck ? deck.version : null };
+        if (command) body.command = command;
+        const response = await fetch('/talk', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(body),
+          signal: AbortSignal.timeout(WAIT),
+        });
+        if (!response.ok) throw new Error(await response.text());
+        return response.json();
+      }
+
+      const live = () => synced !== null && Date.now() - heard < STALE;
+      const clock = ms => {
+        const s = Math.max(0, Math.floor(ms / 1000));
+        return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+      };
+
+      /** 今の位置を描く。めくったら上へ戻し、読んでいる文が変わったらそこへ寄せる。 */
+      function draw() {
+        $('state').textContent = !deck ? '' : live() ? '' : 'Mac から届いていない：iPad の中でめくる';
+        if (!deck) return;
+        const count = deck.titles.length;
+        at = Math.min(Math.max(at, 0), count - 1);
+        const lines = deck.lines[at] ?? [];
+        const key = `${deck.version}/${at}`;
+        $('where').textContent = `${at + 1} / ${count}`;
+        $('title').textContent = deck.titles[at] || '（見出しなし）';
+        $('next').textContent = at + 1 < count ? `次：${deck.titles[at + 1] || '（見出しなし）'}` : '最後のスライド';
+        const box = $('lines');
+        if (key !== drawn) {
+          box.replaceChildren();
+          if (lines.length === 0) {
+            const p = document.createElement('p');
+            p.className = 'empty';
+            p.textContent = '（原稿なし）';
+            box.append(p);
+          }
+          for (const text of lines) {
+            const p = document.createElement('p');
+            p.textContent = text;
+            box.append(p);
+          }
+          box.scrollTop = 0;
+        }
+        const ps = box.querySelectorAll('p');
+        const lit = live() ? line : null;
+        ps.forEach((p, i) => {
+          const now = i === lit;
+          if (now && !p.classList.contains('now') && key === drawn) p.scrollIntoView({ block: 'center', behavior: 'smooth' });
+          p.classList.toggle('now', now);
+        });
+        drawn = key;
+      }
+
+      /** 中継に問い合わせ、原稿が新しければ受け取り、Mac とつながっていれば Mac の位置に合わせる。 */
+      async function tick(command) {
+        try {
+          const reply = await send(command);
+          if (reply.deck) deck = reply.deck;
+          if (reply.slide && reply.age < STALE) {
+            synced = reply.slide;
+            heard = Date.now() - reply.age;
+            at = synced.at;
+            line = synced.line;
+          }
+        } catch {
+          // 届かなくても、手元の原稿のまま続ける
+        }
+        draw();
+      }
+
+      /** ボタン。Mac とつながっていれば Mac をめくり、届かなければ iPad の中だけでめくる。 */
+      function press(command) {
+        if (live()) return void tick(command);
+        at += command === 'next' ? 1 : -1;
+        line = null;
+        draw();
+      }
+
+      setSize(size);
+      for (const button of document.querySelectorAll('[data-size]'))
+        button.addEventListener('click', () => setSize(size + Number(button.dataset.size)));
+      for (const button of document.querySelectorAll('[data-command]'))
+        button.addEventListener('click', () => press(button.dataset.command));
+      setInterval(() => {
+        if (synced) $('clock').textContent = clock(Date.now() - synced.started);
+      }, 500);
+      let busy = false;
+      setInterval(async () => {
+        if (busy) return;
+        busy = true;
+        await tick();
+        busy = false;
+      }, EVERY);
+      void tick();
+    </script>
+  </body>
+</html>

@@ -8,6 +8,7 @@ import type { WaveMeta } from '../shared/runs.ts';
 import type { ExperimentView, Experiments } from '../shared/api/experiments.ts';
 import type { CompareReply } from '../shared/api/compare.ts';
 import type { InputsReply } from '../shared/api/inputs.ts';
+import type { TalkDeck, TalkReply, TalkSlide } from '../shared/api/talk.ts';
 import type { Learner, ModelReply } from '../shared/api/model.ts';
 import { seriesComparison } from './read/lib/comparison.ts';
 import type { Context } from './read/lib/context.ts';
@@ -499,6 +500,27 @@ test('a KAM pair gives the equivalent potentials of the original gates on the sa
   // 図 4 の形：全区間の (V, v_i) と、置換系の (V, ψ)
   expect(group.gates[0].phase.length).toBeGreaterThan(0);
   expect(group.psiPhase?.length).toBeGreaterThan(0);
+});
+
+test('talk hands the script once and the position to the pad, and the pad presses back to the deck once', async () => {
+  expect((await post<TalkReply>('talk', { from: 'pad', have: null })).reply.slide).toBeNull();
+  const deck: TalkDeck = { version: 'v1', titles: ['表紙', '題'], lines: [[], ['一文目。', '二文目。']] };
+  const slide: TalkSlide = { at: 1, line: 1, started: 1 };
+  // 中継が原稿を持っていなければ、deck は原稿を添える。持っている印は返事の version で分かる
+  expect((await post<TalkReply>('talk', { from: 'deck', slide, version: 'v1', deck })).reply).toMatchObject({ version: 'v1', commands: [] });
+  // iPad は原稿を持っていなければ受け取り、同じ印を持っていれば受け取らない
+  const first = (await post<TalkReply>('talk', { from: 'pad', have: null, command: 'next' })).reply;
+  expect(first.deck).toEqual(deck);
+  expect(first.slide).toEqual(slide);
+  expect((await post<TalkReply>('talk', { from: 'pad', have: 'v1', command: 'prev' })).reply.deck).toBeNull();
+  // 押したものは deck に一度だけ渡る
+  expect((await post<TalkReply>('talk', { from: 'deck', slide, version: 'v1' })).reply.commands).toEqual(['next', 'prev']);
+  expect((await post<TalkReply>('talk', { from: 'deck', slide, version: 'v1' })).reply.commands).toEqual([]);
+  // iPad の画面は GET で返す（ほかの口は POST だけ）
+  const page = await handle(new Request('http://x/talk/'));
+  expect(page.status).toBe(200);
+  expect(page.headers.get('content-type')).toContain('text/html');
+  expect((await handle(new Request('http://x/model'))).status).toBe(405);
 });
 
 test('unknown ops are refused', async () => {

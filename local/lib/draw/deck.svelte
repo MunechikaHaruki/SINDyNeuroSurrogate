@@ -4,12 +4,15 @@
   1 枚目が # の題で始まれば表紙（中央寄せ）にする。本文のスライドは ## を左上の見出しにし、右下に番号を置く（表紙には置かない）。飾りは置かない。<div class="cols"> で 2 段組み、<strong> は beamer の alert の赤。
   F で全画面の発表になり、← → でめくる。URL の #<名前>/<番号>（1 始まり）で何枚目かを指す。PDF は reports/slide/export.ts がスライドを 1 枚ずつ撮って綴じる。
   原稿は、スライドごとに <aside> の中に書く（前後に空行）。スライドには出さず、すぐ下の欄（./script.svelte）に並べ、置いた画面に口があればそこで直せて、手を止めると svx に書き戻す（../app/scripts.svelte.ts）。欄のボタンはその 1 枚だけを、全画面にせずに読む。
+  発表している間は、今の位置を計算する機械の API の口 talk へ送り続け（全部の原稿は変わったときだけ）、iPad の発表者の画面（remote/talk/pad.html）で押された「次へ・前へ」でめくる。iPad は原稿を手元に持つので、途中で中継が落ちても原稿は消えない。
   V で全画面にして、frontmatter の voice の声（VOICEVOX。../app/voice.ts、設定の欄は ./voice.svelte）が今のスライドから原稿を読み、字幕を出し、読み終えたらめくる。読んでいる間は ← → が 1 文ずつ前後へ移り（スライドもまたぐ）、空白で一時停止と再開（止めた文の頭から）、PageUp・PageDown がめくる。E か字幕のクリックで止めて今の文を字幕の場所で直し、Enter で書き戻してその文から読み直す（Shift+Enter は改行、Tab は直さずに戻る）。
   区切りの前には空行を置く（--- の直前が文の行だと、Markdown は見出しにしてしまう）。
 -->
 <script lang="ts">
   import { onMount, type Snippet } from 'svelte';
   import type { Attachment } from 'svelte/attachments';
+  import type { TalkDeck, TalkSlide } from '../../../shared/api/talk.ts';
+  import { call } from '../app/api.ts';
   import { Scripts } from '../app/scripts.svelte.ts';
   import { narrator, sentences, type Sentence, type Voice } from '../app/voice.ts';
   import { PALETTE } from './palette.ts';
@@ -24,6 +27,8 @@
   const SILENT = 2000;
   /** 原稿か声を変える手が止まってから、読む長さを測り直すまで [ms]。 */
   const MEASURE_AFTER = 400;
+  /** 発表している間に、今のスライドを iPad へ送り、押されたものを受け取る間隔 [ms]。 */
+  const TALK_EVERY = 700;
 
   /** name は report の名前（URL の # の頭）、voice は原稿を読み上げる声（無ければ読み上げない）、children は svx の本文。 */
   let { name, voice, children }: { name: string; voice?: Voice; children: Snippet } = $props();
@@ -332,6 +337,53 @@
     index = to;
     slides[to]?.scrollIntoView({ block: 'start' });
   }
+  /** 発表を始めた時刻 [ms]。iPad の画面の時計の起点。 */
+  let started = 0;
+  /** at 枚目の見出しの文字。数式は見えている字だけを取る（KaTeX の読み上げ用の MathML を除く）。 */
+  function titleOf(at: number): string {
+    const heading = slides[at]?.querySelector('h1, h2')?.cloneNode(true) as HTMLElement | undefined;
+    if (!heading) return '';
+    heading.querySelectorAll('.katex-mathml').forEach(node => node.remove());
+    return (heading.textContent ?? '').replace(/\u200b/g, '').trim();
+  }
+  /** 文字列の短い印（FNV-1a）。原稿が変わったかを中継と iPad が見分けるのに使う。 */
+  function mark(text: string): string {
+    let h = 0x811c9dc5;
+    for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193);
+    return (h >>> 0).toString(16);
+  }
+  /** iPad へ渡す、全部のスライドの見出しと原稿の文。 */
+  function talkDeck(): TalkDeck {
+    const titles = slides.map((_, at) => titleOf(at));
+    const lines = slides.map((_, at) => linesOf(at).map(s => s.text));
+    return { version: mark(JSON.stringify([titles, lines])), titles, lines };
+  }
+  /** 発表している間、今の位置を送り続け、iPad で押された「次へ・前へ」でめくる。原稿は、中継の持つ印が違うときだけ添える。届かなくても発表は止めない。 */
+  $effect(() => {
+    if (!presenting) return;
+    started = Date.now();
+    /** 中継が持っている原稿の印（分からなければ null）。 */
+    let held: string | null = null;
+    let busy = false;
+    const timer = setInterval(async () => {
+      if (busy) return;
+      busy = true;
+      try {
+        const deck = talkDeck();
+        const slide: TalkSlide = { at: index, line: reading && now?.at === index ? now.line : null, started };
+        const reply = await call('talk', { from: 'deck', slide, version: deck.version, ...(held === deck.version ? {} : { deck }) });
+        held = reply.version;
+        for (const command of reply.commands) go(command === 'next' ? 1 : -1);
+      } catch {
+        // iPad の中継に届かなくても、Mac の発表はそのまま続ける
+        held = null;
+      } finally {
+        busy = false;
+      }
+    }, TALK_EVERY);
+    return () => clearInterval(timer);
+  });
+
   /** 読み上げを始めるか止める。始めるときは全画面にする。 */
   async function toggle(): Promise<void> {
     if (reading) return stop();

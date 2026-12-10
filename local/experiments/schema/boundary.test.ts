@@ -23,6 +23,7 @@ const ALLOWED: Record<string, string[]> = {
   'local/reports/papers/kepler-abbott-marder': LOCAL,
   'local/reports/papers/kistler-gerstner-van-hemmen': LOCAL,
   'remote/run': ['remote/', 'shared/'],
+  'remote/talk': ['shared/'],
   'remote/read': ['remote/', 'shared/'],
   'remote/read/lib': ['remote/', 'shared/'],
   'remote/read/inputs': ['remote/', 'shared/'],
