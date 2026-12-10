@@ -143,7 +143,7 @@ Traubモデルに対して代理モデルを構築。
 
 </div>
 
-オリジナルのTraubモデルの計算の中から、ゲート変数 $\textcolor{#1f6fd1}{h, n, c}$ の時間発展と保存について、
+元のモデルの計算の中から、ゲート変数 $\textcolor{#1f6fd1}{h, n, c}$ の時間発展と保存について、
 $\textcolor{#1f6fd1}{h, n, c}$ を圧縮したzの計算に置き換える。
 
 ---
@@ -155,7 +155,10 @@ $\textcolor{#1f6fd1}{h, n, c}$ を圧縮したzの計算に置き換える。
 
 </div>
 
-zの計算は、PCAのdecoder部とSINDyが担う。
+PCAによって圧縮・復元の学習をし、SINDyでz の時間発展を元のゲートの式<br />
+$\dot x = \alpha_x(V)(1 - x) - \beta_x(V)x (x=h,n,c)$ の右辺の項の線形和として学習
+
+
 
 ---
 
