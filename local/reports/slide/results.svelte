@@ -23,11 +23,7 @@
   import Cell from './cell.svelte';
 
   /** children は図に添える文（if だけが切り替えの図の下に置く）。stacked は field の 2 枚を縦に積む（左に別の図を置くとき）。 */
-  let {
-    name,
-    children,
-    stacked = false,
-  }: { name: 'vram' | 'if' | 'tests' | 'net' | 'closure' | 'coef' | 'space' | 'field'; children?: Snippet; stacked?: boolean } = $props();
+  let { name, children, stacked = false }: { name: 'vram' | 'if' | 'tests' | 'net' | 'closure' | 'coef' | 'space' | 'field'; children?: Snippet; stacked?: boolean } = $props();
 
   /** 図にする実験とモデルと入力。 */
   const EXPERIMENT = 'limits-by-current';
@@ -55,10 +51,12 @@
   /** テスト電流のページで描く範囲 [ms]。初見で追える長さに絞る（Γ は全区間の値）。 */
   const TESTS_WINDOW: [number, number] = [0, 200];
 
-  /** 細胞の形を変えた図と補正の図で見せる、区画を増やした 2 つの形（入力、使った区画、置き換えた Na と DR を持つ 5 区画、呼び名）。
+  /** 区画を増やした図と補正の図で見せる、区画を増やした 2 つの形（入力、使った区画、置き換えた Na と DR を持つ 5 区画、呼び名）。
    * 電流はどちらも Kistler の揺らぐ電流（σ=20）の平均を 15 にずらしたもの（平均 0 では元のモデルがほとんど発火しない）を soma に入れる。補正と同じ入力なので、補正の実験から読む。 */
   const CLOSURE = 'closure-by-net';
   const KISTLER_15 = 'kistler.duration=2000.mean=15.seed=0.sigma=20.silence_duration=10';
+  /** その電流で走らせる長さ [ms]。張り付きは、この長さに対する割合で見せる。 */
+  const NET_DURATION = Number(/duration=(\d+)/.exec(KISTLER_15)![1]);
   const NA_DR = ['c05', 'c07', 'soma', 'c09', 'c11'];
   const NET_SHAPES = [
     { input: `traub19.c05+c06+c07+soma+c09+c10+c11-${KISTLER_15}-in.soma-sub.c05+c07+soma+c09+c11`, used: ['c05', 'c06', 'c07', 'soma', 'c09', 'c10', 'c11'], replaced: NA_DR, title: 'soma を挟む 7 区画' },
@@ -204,13 +202,14 @@
     return [row('元のモデル', s.spikes.original[0]), ...s.columns.map(c => row(c.model, s.spikes.columns[c.model]?.[0]))];
   }
 
-  /** 形 1 つの表の行（元のモデルと列の順）。張り付き [ms]（−40 mV を越えたまま 5 ms より長く続いた時間の合計）、Γ（元のモデルは無し）、発火の数。 */
+  /** 形 1 つの表の行（元のモデルと列の順）。張り付き [%]（−40 mV を越えたまま 5 ms より長く続いた時間の合計の、走らせた長さに対する割合）、Γ（元のモデルは無し）、発火の数。 */
   function netRows(r: InputsReply): { label: string; stuck: number; gamma: number | null; count: number }[] {
+    const percent = (ms: number) => (100 * ms) / NET_DURATION;
     const first = r.crossings[r.columns[0]!.model]![0]!;
-    const rows = [{ label: '元のモデル', stuck: first.stuck[0], gamma: null as number | null, count: first.count[0] }];
+    const rows = [{ label: '元のモデル', stuck: percent(first.stuck[0]), gamma: null as number | null, count: first.count[0] }];
     for (const c of r.columns) {
       const x = r.crossings[c.model]![0]!;
-      rows.push({ label: c.model, stuck: x.stuck[1], gamma: x.gamma?.value ?? null, count: x.count[1] });
+      rows.push({ label: c.model, stuck: percent(x.stuck[1]), gamma: x.gamma?.value ?? null, count: x.count[1] });
     }
     return rows;
   }
@@ -266,7 +265,9 @@
       // 一番高い棒の上の数字が見出しにかからないように、上に余白を取る
       y: { ...axis('1 細胞あたりの VRAM (B)'), grid: true, domain: [0, top * 1.12] },
       color: { domain: [STATE, KERNEL], range: [SERIES[0], SERIES[1]] },
-      marks: [Plot.barY(bars, { fx: 'cells', x: 'model', y: 'bytes', fill: 'part', order: [STATE, KERNEL] }), Plot.ruleY([0]),
+      marks: [
+        Plot.barY(bars, { fx: 'cells', x: 'model', y: 'bytes', fill: 'part', order: [STATE, KERNEL] }),
+        Plot.ruleY([0]),
         // 遠くからでも差が読めるように、棒の上に 1 細胞あたりの合計 [B] を書く
         Plot.text(totals, { fx: 'cells', x: 'model', y: 'bytes', text: (d: { bytes: number }) => Math.round(d.bytes).toLocaleString(), dy: -7, fontSize: 11 }),
       ],
@@ -301,10 +302,7 @@
       x: { domain: [v[1], v[v.length - 2]], ...axis('膜電位 V (mV)') },
       y: { domain: [entry.z[1], entry.z[entry.z.length - 2]], ...axis('z') },
       color: { type: 'linear', scheme: 'rdbu', domain: [-limit, limit], clamp: true },
-      marks: [
-        Plot.raster(shown, { ...grid, fill: Plot.identity, imageRendering: 'pixelated', clip: true }),
-        Plot.contour(shown, { ...grid, thresholds: [0], stroke: PALETTE.ink, strokeWidth: 2, strokeDasharray: '6 4', fill: 'none', clip: true }),
-      ],
+      marks: [Plot.raster(shown, { ...grid, fill: Plot.identity, imageRendering: 'pixelated', clip: true }), Plot.contour(shown, { ...grid, thresholds: [0], stroke: PALETTE.ink, strokeWidth: 2, strokeDasharray: '6 4', fill: 'none', clip: true })],
     });
   }
 
@@ -333,9 +331,7 @@
     {@const r = bench}
     <div style="display: flex; gap: 2cqw; justify-content: center; font-size: 2.1cqw;">
       {#each [STATE, KERNEL] as part, i (part)}
-        <span style="display: inline-flex; align-items: center; gap: 0.5cqw;"
-          ><svg width="14" height="14" viewBox="0 0 14 14"><rect width="14" height="14" fill={SERIES[i]} /></svg>{part}</span
-        >
+        <span style="display: inline-flex; align-items: center; gap: 0.5cqw;"><svg width="14" height="14" viewBox="0 0 14 14"><rect width="14" height="14" fill={SERIES[i]} /></svg>{part}</span>
       {/each}
     </div>
     <div {@attach fitted(size => vramChart(size, r), 470, 290)}></div>
@@ -417,7 +413,7 @@
       <div style="position: absolute; top: 1.5cqw; right: 5cqw; width: 30cqw; font-size: 1.8cqw; text-align: center;">
         <div {@attach fitted(size => currentChart(size, first, 0, KISTLER_WINDOW), 360, 60)}></div>
         <span style="white-space: nowrap;">soma に入れる電流（Kistler、平均 15）</span>
-        <div style="font-size: 0.85em; white-space: nowrap;">張り付き：−40 mV 超が 5 ms 以上続いた時間</div>
+        <div style="font-size: 0.85em; white-space: nowrap;">張り付き：−40 mV 超が 5 ms 以上続いた割合</div>
       </div>
       <div style="display: grid; grid-template-columns: 1fr 1fr; column-gap: 3cqw; font-size: 2cqw; text-align: center; align-items: start;">
         {#each NET_SHAPES as shape, i (shape.input)}
@@ -431,20 +427,12 @@
               <tbody>
                 <tr>
                   <th></th>
-                  {#each ['張り付き (ms)', 'Γ', '発火の数'] as head (head)}<th style="padding: 0 0.8cqw; font-weight: normal; white-space: nowrap;">{head}</th>{/each}
+                  {#each ['張り付き (%)', 'Γ', '発火の数'] as head (head)}<th style="padding: 0 0.8cqw; font-weight: normal; white-space: nowrap;">{head}</th>{/each}
                 </tr>
                 {#each netRows(r) as row, j (row.label)}
                   <tr>
-                    <th style="padding: 0 0.8cqw; font-weight: normal; text-align: left;"
-                      ><button
-                        type="button"
-                        title="膜電位の線を出し入れする"
-                        onclick={() => toggle(row.label)}
-                        style="display: inline-flex; align-items: center; gap: 0.5cqw; white-space: nowrap; padding: 0; border: none; background: none; font: inherit; color: inherit; cursor: pointer; opacity: {hidden.includes(row.label) ? 0.35 : 1};"
-                        >{@render swatch(j)}{labelOf(row.label)}</button
-                      ></th
-                    >
-                    <td style="padding: 0 0.8cqw;">{row.stuck.toFixed(0)}</td>
+                    <th style="padding: 0 0.8cqw; font-weight: normal; text-align: left;"><button type="button" title="膜電位の線を出し入れする" onclick={() => toggle(row.label)} style="display: inline-flex; align-items: center; gap: 0.5cqw; white-space: nowrap; padding: 0; border: none; background: none; font: inherit; color: inherit; cursor: pointer; opacity: {hidden.includes(row.label) ? 0.35 : 1};">{@render swatch(j)}{labelOf(row.label)}</button></th>
+                    <td style="padding: 0 0.8cqw;">{row.stuck.toFixed(1)}</td>
                     <td style="padding: 0 0.8cqw;">{row.gamma === null ? '—' : row.gamma.toFixed(2)}</td>
                     <td style="padding: 0 0.8cqw;">{row.count}</td>
                   </tr>
@@ -497,13 +485,15 @@
   {:else if name === 'field' && r.field}
     {@const field = r.field}
     {#each field.latents as entry (entry.latent)}
-      <div
-        style="display: grid; grid-template-columns: {stacked ? '250fr 45fr' : '250fr 250fr 45fr'}; gap: {stacked
-          ? '0.5cqw 1.5cqw'
-          : '1.5cqw'}; width: 100%; margin: 0 auto; font-size: 2.1cqw; text-align: center; align-items: start;"
-      >
-        {#snippet learned()}<div><div {@attach fitted(size => fieldPanel(size, field.V, entry, 'learned'), 250, 190)}></div>SINDy による {@html math('dz/dt')}</div>{/snippet}
-        {#snippet projected()}<div><div {@attach fitted(size => fieldPanel(size, field.V, entry, 'original'), 250, 190)}></div>Galerkin 射影</div>{/snippet}
+      <div style="display: grid; grid-template-columns: {stacked ? '250fr 45fr' : '250fr 250fr 45fr'}; gap: {stacked ? '0.5cqw 1.5cqw' : '1.5cqw'}; width: 100%; margin: 0 auto; font-size: 2.1cqw; text-align: center; align-items: start;">
+        {#snippet learned()}<div>
+            <div {@attach fitted(size => fieldPanel(size, field.V, entry, 'learned'), 250, 190)}></div>
+            SINDy による {@html math('dz/dt')}
+          </div>{/snippet}
+        {#snippet projected()}<div>
+            <div {@attach fitted(size => fieldPanel(size, field.V, entry, 'original'), 250, 190)}></div>
+            Galerkin 射影
+          </div>{/snippet}
         {#if stacked}
           <!-- 縦に積むときは Galerkin 射影を上、SINDy を下に置き、凡例は右に 2 段ぶち抜く -->
           {@render projected()}
