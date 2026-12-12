@@ -504,10 +504,19 @@ test('a KAM pair gives the equivalent potentials of the original gates on the sa
 
 test('talk hands the script once and the position to the pad, and the pad presses back to the deck once', async () => {
   expect((await post<TalkReply>('talk', { from: 'pad', have: null })).reply.slide).toBeNull();
-  const deck: TalkDeck = { version: 'v1', titles: ['表紙', '題'], lines: [[], ['一文目。', '二文目。']], seconds: [2, 5] };
+  const deck: TalkDeck = {
+    version: 'v1',
+    titles: ['表紙', '題'],
+    lines: [[], ['一文目。', '二文目。']],
+    points: [[], ['要点']],
+    seconds: [2, 5],
+  };
   const slide: TalkSlide = { at: 1, line: 1, started: 1 };
   // 中継が原稿を持っていなければ、deck は原稿を添える。持っている印は返事の version で分かる
-  expect((await post<TalkReply>('talk', { from: 'deck', slide, version: 'v1', deck })).reply).toMatchObject({ version: 'v1', commands: [] });
+  expect((await post<TalkReply>('talk', { from: 'deck', slide, version: 'v1', deck })).reply).toMatchObject({
+    version: 'v1',
+    commands: [],
+  });
   // iPad は原稿を持っていなければ受け取り、同じ印を持っていれば受け取らない
   const first = (await post<TalkReply>('talk', { from: 'pad', have: null, command: 'next' })).reply;
   expect(first.deck).toEqual(deck);
@@ -517,7 +526,11 @@ test('talk hands the script once and the position to the pad, and the pad presse
   await post('talk', { from: 'pad', have: 'v1', command: 1 });
   await post('talk', { from: 'pad', have: 'v1', command: 'rm' });
   // 押したものは deck に一度だけ渡る
-  expect((await post<TalkReply>('talk', { from: 'deck', slide, version: 'v1' })).reply.commands).toEqual(['next', 'prev', 1]);
+  expect((await post<TalkReply>('talk', { from: 'deck', slide, version: 'v1' })).reply.commands).toEqual([
+    'next',
+    'prev',
+    1,
+  ]);
   expect((await post<TalkReply>('talk', { from: 'deck', slide, version: 'v1' })).reply.commands).toEqual([]);
   // iPad の画面は GET で返す（ほかの口は POST だけ）
   const page = await handle(new Request('http://x/talk/'));

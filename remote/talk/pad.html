@@ -1,6 +1,7 @@
 <!doctype html>
 <!--
-  iPad の発表者の画面。Mac で発表（F）している間、今のスライドの原稿を大きく出し、読み上げている文に色を付ける。下のボタンで Mac のスライドをめくる。
+  iPad の発表者の画面。Mac で発表（F）している間、今のスライドの要点（svx の <aside class="points">）を上に大きく出し、その下に原稿を並べて、
+  読み上げている文に色を付ける。下のボタンで Mac のスライドをめくる。
   上のシークバーはスライドを話す予定の長さの比で並べ、今のスライドを濃く、経過時間が予定のどこに当たるかを赤い線で示す。押せばそのスライドへ飛ぶ。
   目標の時間（押して分で直す。この iPad に覚えておく）に合わせて予定の長さを伸び縮みさせ、予定より遅れているか早いかと、今のスライドにかけた時間を出す。
   中継は計算する機械の API の口 talk（./talk.ts）。0.7 秒ごとに読み直す。全部の原稿と予定の長さは一度受け取って手元に持ち、中継か Mac から 3 秒届かなければ、
@@ -140,6 +141,17 @@
       }
       main .empty {
         color: var(--subtle);
+      }
+      main ul.points {
+        margin: 0 0 12px;
+        padding: 4px 8px 12px 1.4em;
+        border-bottom: 1px solid var(--line);
+      }
+      main ul.points li {
+        margin: 0.5em 0;
+        font-size: calc(var(--size) * 1.35);
+        font-weight: 600;
+        line-height: 1.5;
       }
       footer {
         border-top: 1px solid var(--line);
@@ -304,13 +316,14 @@
         }
       }
 
-      /** 今の位置を描く。めくったら上へ戻し、読んでいる文が変わったらそこへ寄せる。 */
+      /** 今の位置を描く。要点を上に、その下に原稿を並べる。めくったら上へ戻し、読んでいる文が変わったらそこへ寄せる。 */
       function draw() {
         $('state').textContent = !deck ? '' : live() ? '' : 'Mac から届いていない：iPad の中でめくる';
         if (!deck) return;
         const count = deck.titles.length;
         at = Math.min(Math.max(at, 0), count - 1);
         const lines = deck.lines[at] ?? [];
+        const points = (deck.points ?? [])[at] ?? [];
         const key = `${deck.version}/${at}`;
         if (`/${at}` !== drawn.slice(drawn.lastIndexOf('/'))) since = Date.now();
         $('where').textContent = `${at + 1} / ${count}`;
@@ -319,7 +332,17 @@
         const box = $('lines');
         if (key !== drawn) {
           box.replaceChildren();
-          if (lines.length === 0) {
+          if (points.length > 0) {
+            const list = document.createElement('ul');
+            list.className = 'points';
+            for (const text of points) {
+              const item = document.createElement('li');
+              item.textContent = text;
+              list.append(item);
+            }
+            box.append(list);
+          }
+          if (lines.length === 0 && points.length === 0) {
             const p = document.createElement('p');
             p.className = 'empty';
             p.textContent = '（原稿なし）';

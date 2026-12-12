@@ -2,8 +2,8 @@
 // deck は発表している間、今の位置を送り続け、iPad で押された「次へ・前へ」を受け取る。全部のスライドの見出しと原稿（TalkDeck）は、変わったときと中継が持っていないときだけ送る。
 // iPad は原稿を一度受け取って手元に持ち、中継に届かなくなっても、手元の原稿を自分でめくって発表を続けられる。
 
-/** 全部のスライドの見出しと原稿の文と、話す予定の長さ [s]（読み上げで測った長さ。測れなければ字数からの見積もり）。version は中身から作る印で、同じ中身なら同じ。 */
-export type TalkDeck = { version: string; titles: string[]; lines: string[][]; seconds: number[] };
+/** 全部のスライドの見出しと原稿の文と要点（<aside class="points"> の箇条書き。無ければ空）と、話す予定の長さ [s]（読み上げで測った長さ。測れなければ字数からの見積もり）。version は中身から作る印で、同じ中身なら同じ。 */
+export type TalkDeck = { version: string; titles: string[]; lines: string[][]; points: string[][]; seconds: number[] };
 
 /** 今の位置。at は何枚目（0 始まり）、line は読み上げている文（読んでいなければ null）、started は発表を始めた時刻 [ms]（Unix 時刻）。 */
 export type TalkSlide = { at: number; line: number | null; started: number };

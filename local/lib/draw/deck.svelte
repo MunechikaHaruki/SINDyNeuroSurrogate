@@ -4,6 +4,7 @@
   1 枚目が # の題で始まれば表紙（中央寄せ）にする。本文のスライドは ## を左上の見出しにし、右下に番号を置く（表紙には置かない）。飾りは置かない。<div class="cols"> で 2 段組み、<strong> は beamer の alert の赤。
   F で全画面の発表になり、← → でめくる。URL の #<名前>/<番号>（1 始まり）で何枚目かを指す。PDF は reports/slide/export.ts がスライドを 1 枚ずつ撮って綴じる。
   原稿は、スライドごとに <aside> の中に書く（前後に空行）。スライドには出さず、すぐ下の欄（./script.svelte）に並べ、置いた画面に口があればそこで直せて、手を止めると svx に書き戻す（../app/scripts.svelte.ts）。欄のボタンはその 1 枚だけを、全画面にせずに読む。
+  話すときの要点は、原稿とは別の <aside class="points"> に箇条書きで書く（1 枚に 3 つまで、語句だけ。../../reports/slide/script.test.ts が確かめる）。スライドにも原稿の欄にも出さず、読み上げもせず、発表中に iPad へ渡すだけ。
   発表している間は、今の位置を計算する機械の API の口 talk へ送り続け（全部の原稿は変わったときだけ）、iPad の発表者の画面（remote/talk/pad.html）で押された「次へ・前へ」とシークバーで選んだスライドへめくる。iPad は原稿と話す予定の長さを手元に持つので、途中で中継が落ちても原稿は消えない。
   V で全画面にして、frontmatter の voice の声（VOICEVOX。../app/voice.ts、設定の欄は ./voice.svelte）が今のスライドから原稿を読み、字幕を出し、読み終えたらめくる。読んでいる間は ← → が 1 文ずつ前後へ移り（スライドもまたぐ）、空白で一時停止と再開（止めた文の頭から）、PageUp・PageDown がめくる。E か字幕のクリックで止めて今の文を字幕の場所で直し、Enter で書き戻してその文から読み直す（Shift+Enter は改行、Tab は直さずに戻る）。
   区切りの前には空行を置く（--- の直前が文の行だと、Markdown は見出しにしてしまう）。
@@ -38,6 +39,8 @@
   let source: HTMLElement;
   let stage: HTMLElement;
   let slides: HTMLElement[] = [];
+  /** スライドごとの要点（iPad へ渡すだけで、この画面には出さない）。 */
+  let points: string[][] = [];
   // svelte-ignore state_referenced_locally
   const scripts = new Scripts(name, voice);
   let count = $state(0);
@@ -58,8 +61,15 @@
   let paused = $state(false);
   let editing = $state<{ at: number; line: number; start: number; end: number; draft: string } | null>(null);
 
-  /** 本文の要素を <hr> で区切り、区切りごとに section.slide に移す。直下の <aside>（原稿）は抜いて、文字だけを返す。中身の無い区切りは捨てる。 */
-  function split(): { slides: HTMLElement[]; texts: string[] } {
+  /** 要素の見えている字（KaTeX の読み上げ用の MathML を除く）。 */
+  function visibleText(element: Element): string {
+    const copy = element.cloneNode(true) as HTMLElement;
+    copy.querySelectorAll('.katex-mathml').forEach(node => node.remove());
+    return (copy.textContent ?? '').replace(/​/g, '').trim();
+  }
+
+  /** 本文の要素を <hr> で区切り、区切りごとに section.slide に移す。直下の <aside>（原稿）と <aside class="points">（要点）は抜いて、原稿の文字と要点の並びを返す。中身の無い区切りは捨てる。 */
+  function split(): { slides: HTMLElement[]; texts: string[]; points: string[][] } {
     const groups: Node[][] = [[]];
     for (const node of Array.from(source.childNodes)) {
       if (node instanceof HTMLHRElement) groups.push([]);
@@ -67,14 +77,18 @@
     }
     const filled = groups.filter(g => g.some(n => n instanceof Element || (n.textContent ?? '').trim() !== ''));
     const texts: string[] = [];
+    const points: string[][] = [];
     const made = filled.map((group, i) => {
       const slide = document.createElement('section');
       slide.className = 'slide';
       const body = document.createElement('div');
       body.className = 'slide-body';
-      const aside = group.find(n => n instanceof HTMLElement && n.tagName === 'ASIDE');
-      body.append(...group.filter(n => n !== aside));
+      const asides = group.filter((n): n is HTMLElement => n instanceof HTMLElement && n.tagName === 'ASIDE');
+      const listed = asides.find(n => n.classList.contains('points'));
+      const aside = asides.find(n => n !== listed);
+      body.append(...group.filter(n => !asides.includes(n as HTMLElement)));
       texts.push((aside?.textContent ?? '').trim());
+      points.push(listed ? Array.from(listed.querySelectorAll('li'), visibleText) : []);
       slide.append(body);
       const cover = i === 0 && body.firstElementChild?.tagName === 'H1';
       if (cover) slide.classList.add('cover');
@@ -89,12 +103,13 @@
       stage.append(slide);
       return slide;
     });
-    return { slides: made, texts };
+    return { slides: made, texts, points };
   }
 
   onMount(() => {
     const made = split();
     slides = made.slides;
+    points = made.points;
     count = slides.length;
     void scripts.start(made.texts);
     // URL の番号のスライドへ。描き直し（svx を直したとき）では、組み直す間に縮んだページのまま下の方に残らないよう、1 枚目でも合わせる
@@ -343,10 +358,8 @@
   let started = 0;
   /** at 枚目の見出しの文字。数式は見えている字だけを取る（KaTeX の読み上げ用の MathML を除く）。 */
   function titleOf(at: number): string {
-    const heading = slides[at]?.querySelector('h1, h2')?.cloneNode(true) as HTMLElement | undefined;
-    if (!heading) return '';
-    heading.querySelectorAll('.katex-mathml').forEach(node => node.remove());
-    return (heading.textContent ?? '').replace(/\u200b/g, '').trim();
+    const heading = slides[at]?.querySelector('h1, h2');
+    return heading ? visibleText(heading) : '';
   }
   /** 文字列の短い印（FNV-1a）。原稿が変わったかを中継と iPad が見分けるのに使う。 */
   function mark(text: string): string {
@@ -354,7 +367,7 @@
     for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193);
     return (h >>> 0).toString(16);
   }
-  /** iPad へ渡す、全部のスライドの見出しと原稿の文と、話す予定の長さ（測った読む長さ、無ければ字数からの見積もりに、めくる間を足したもの。原稿が無ければ SILENT）。 */
+  /** iPad へ渡す、全部のスライドの見出しと原稿の文と要点と、話す予定の長さ（測った読む長さ、無ければ字数からの見積もりに、めくる間を足したもの。原稿が無ければ SILENT）。 */
   function talkDeck(): TalkDeck {
     const titles = slides.map((_, at) => titleOf(at));
     const lines = slides.map((_, at) => linesOf(at).map(s => s.text));
@@ -363,7 +376,7 @@
       const spoken = seconds[at] || texts.join('').length * SECONDS_PER_CHAR;
       return Math.round(spoken + (at > 0 ? (reader?.flip ?? 0) : 0));
     });
-    return { version: mark(JSON.stringify([titles, lines, planned])), titles, lines, seconds: planned };
+    return { version: mark(JSON.stringify([titles, lines, points, planned])), titles, lines, points, seconds: planned };
   }
   /** at 枚目（0 始まり）へ飛ぶ。読み上げていれば、そこから読み直す。 */
   function goTo(at: number): void {
